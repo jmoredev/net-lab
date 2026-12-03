@@ -112,6 +112,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.portFree': '{port} · libre',
   'canvas.portOccupied': 'Ocupado por {device}',
 
+  // Las dos bandas del WiFi (D69, D65): el rótulo del círculo y la fila del panel dicen lo mismo.
+  'band.24': '2,4 GHz',
+  'band.5': '5 GHz',
+
   // Shared state words
   'status.online': 'Con salida a Internet',
   'status.offline': 'Sin salida a Internet',
@@ -141,6 +145,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'panel.send': 'Enviar un paquete de prueba',
   'panel.noTargets': 'No hay ningún otro dispositivo al que enviar.',
   'panel.allConcepts': 'Todos los conceptos',
+  // D65 y D67: la banda y el emisor del enlace de un equipo, y el repetidor sin unir.
+  'panel.wifiBand': 'Conectado por {band} al {device}',
+  'panel.repeaterUplink': 'Unido al {device} por {band}',
+  'panel.repeaterOutside': 'Fuera de la cobertura del router',
 
   // The glossary of the panel (D46): the question of the «?» and the term it asks about.
   'glossary.question': '¿Qué es {term}?',
@@ -150,6 +158,9 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'glossary.gateway': 'la puerta de enlace',
   'glossary.wifi': 'la WiFi',
   'glossary.cable': 'el cable frente a la WiFi',
+  // D73: las dos bandas llevan su propia «?», con sus ventajas y sus desventajas.
+  'glossary.band24': 'la banda de 2,4 GHz',
+  'glossary.band5': 'la banda de 5 GHz',
 
   // Fields
   'field.name': 'Nombre',

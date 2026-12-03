@@ -1,4 +1,5 @@
 import { useEffect, useState, type Dispatch, type ReactNode } from 'react';
+import { repeaterUplink, wifiLinkFor, type WifiBand, type WifiLink } from '../../domain/coverage';
 import type { DeviceStatus, Diagnosis } from '../../domain/diagnostics';
 import { availablePorts, getDevice, portsOf, type Lab, type Link } from '../../domain/lab';
 import {
@@ -124,6 +125,11 @@ export function DevicePanel({
         </span>
         {t(online ? 'status.online' : 'status.offline')}
       </p>
+
+      {/* D65 and D67: the band and the emitter a client reaches the network with, or the join
+          of a repeater. A client out of coverage says nothing here: its diagnosis already does
+          (D66), and a repeater outside the router says exactly that. */}
+      <WifiLinkRow device={device} lab={lab} glossary={glossary} />
 
       {/* D47.3: the diagnosis of S22, or the question of S76, right under the state. */}
       {status?.reason ? (
@@ -255,6 +261,8 @@ const GLOSSARY_TERM: Partial<Record<AnalogyKey, UiKey>> = {
   gateway: 'glossary.gateway',
   wifi: 'glossary.wifi',
   cable: 'glossary.cable',
+  band24: 'glossary.band24',
+  band5: 'glossary.band5',
 };
 
 /** The id the button points at with `aria-controls`, and the explanation carries. */
@@ -299,6 +307,96 @@ function GlossaryPanel({ term, glossary }: { term: AnalogyKey; glossary: Glossar
       <p className="glossary__analogy">{entry.analogy}</p>
       <AnalogyLists entry={entry} />
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------------------------
+ * The band and the emitter of a link (D65, D67)
+ * ---------------------------------------------------------------------------------- */
+
+/** The term of the analogy that explains one band, which is also the label of its «?» (D73). */
+function bandTerm(band: WifiBand): AnalogyKey {
+  return band === '5' ? 'band5' : 'band24';
+}
+
+/** The name of the key that writes a band: the canvas and the panel say the same two words. */
+function bandKey(band: WifiBand): UiKey {
+  return band === '5' ? 'band.5' : 'band.24';
+}
+
+/**
+ * The link of a device, derived on every read (D64, D65, D67): a client shows the band and the
+ * emitter it is connected through while its association and the coverage both hold, and a
+ * repeater shows the band it joined the router on, or that the router does not reach it.
+ *
+ * Nothing is written on the device by this row: dragging it out of a circle takes the line away
+ * and brings the diagnosis back, and dragging it in restores the line, with no action between.
+ */
+function WifiLinkRow({
+  device,
+  lab,
+  glossary,
+}: {
+  device: Device;
+  lab: Lab;
+  glossary: Glossary;
+}) {
+  const { t } = useI18n();
+  if (device.kind === 'repeater') {
+    const uplink = repeaterUplink(lab, device);
+    if (uplink === null) {
+      return <p className="panel__row panel__band">{t('panel.repeaterOutside')}</p>;
+    }
+    const term = bandTerm(uplink.band);
+    return (
+      <BandRow
+        text={t('panel.repeaterUplink', { band: t(bandKey(uplink.band)), device: emitterName(t, lab, uplink) })}
+        term={term}
+        glossary={glossary}
+      />
+    );
+  }
+
+  // A client that is not associated has no band to show: its diagnosis says why (S95, D66).
+  const link = device.wifiAssociated ? wifiLinkFor(lab, device) : null;
+  if (link === null) return null;
+  return (
+    <BandRow
+      text={t('panel.wifiBand', { band: t(bandKey(link.band)), device: emitterName(t, lab, link) })}
+      term={bandTerm(link.band)}
+      glossary={glossary}
+    />
+  );
+}
+
+/** The name of the emitter of a link, as the student reads it on the canvas (D44). */
+function emitterName(t: (key: UiKey) => string, lab: Lab, link: WifiLink): string {
+  return getDevice(lab, link.emitterId)?.name ?? t('canvas.unknownDevice');
+}
+
+/**
+ * One row of the panel with the band and its «?» (D73): the explanation of the band opens right
+ * below the line it belongs to, like every other glossary of the panel (D46).
+ */
+function BandRow({
+  text,
+  term,
+  glossary,
+}: {
+  text: string;
+  term: AnalogyKey;
+  glossary: Glossary;
+}) {
+  return (
+    <>
+      <p className="panel__row panel__band">
+        <span className="panel__key">
+          {text}
+          <GlossaryToggle term={term} glossary={glossary} />
+        </span>
+      </p>
+      <GlossaryPanel term={term} glossary={glossary} />
+    </>
   );
 }
 

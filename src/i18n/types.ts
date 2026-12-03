@@ -106,6 +106,10 @@ export type UiKey =
   | 'canvas.deviceStatus'
   | 'canvas.portFree'
   | 'canvas.portOccupied'
+  // The two bands of the WiFi, named once and read by the labels of the circles (D69) and by
+  // the rows that say on which band a client or a repeater reached the network (D65, D67).
+  | 'band.24'
+  | 'band.5'
   // Shared state words: the panel rows and the hover summary say the same thing (S22, S29).
   | 'status.online'
   | 'status.offline'
@@ -134,6 +138,11 @@ export type UiKey =
   | 'panel.send'
   | 'panel.noTargets'
   | 'panel.allConcepts'
+  // D65 and D67: the band and the emitter of a link, the join of a repeater and the repeater
+  // that stands outside the circles of the router.
+  | 'panel.wifiBand'
+  | 'panel.repeaterUplink'
+  | 'panel.repeaterOutside'
   // The «?» of the glossary (D46): the question it asks, and the short name of each term.
   | 'glossary.question'
   | 'glossary.ip'
@@ -142,6 +151,9 @@ export type UiKey =
   | 'glossary.gateway'
   | 'glossary.wifi'
   | 'glossary.cable'
+  // D73 and D69: the two bands carry their own «?», with their advantages and disadvantages.
+  | 'glossary.band24'
+  | 'glossary.band5'
   // Field labels.
   | 'field.name'
   | 'field.mac'

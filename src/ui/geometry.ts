@@ -30,6 +30,11 @@ export const PORT_HIT_RADIUS = 20;
 export const DEVICE_CAPTION_FONT = 22;
 export const PORT_LABEL_FONT = 16;
 export const STATUS_TAG_FONT = 18;
+/**
+ * Size of the label written on a coverage circle (D69), in viewBox units: above the 16 units a
+ * port label uses, because these two words are read at a glance from the whole canvas (D59).
+ */
+export const WIFI_LABEL_FONT = 18;
 
 const INTERNET_AT: Point = { x: CANVAS.width - 150, y: 40 };
 const MARGIN = 48;
@@ -123,6 +128,130 @@ export function portAnchorFor(lab: Lab, port: PortRef): Point | null {
   if (!device) return null;
   const anchor = portAnchors(device).find((candidate) => candidate.portId === port.portId);
   return anchor ? { ...anchor.point } : null;
+}
+
+/**
+ * Room kept between the anchor of a coverage label and the border of the canvas (D69). The text
+ * is anchored to the side it is written from, so it always grows inwards: horizontally only the
+ * anchor itself has to stay inside, and vertically the box has to hold the ascent of the text.
+ */
+const WIFI_LABEL_MARGIN_X = 8;
+const WIFI_LABEL_MARGIN_Y = 20;
+
+/**
+ * Half of the widest label («2,4 GHz», seven characters at 18 units), in viewBox units. A label
+ * whose anchor is further than this from both sides is centred; closer to one of them, it grows
+ * towards the middle of the canvas instead of leaving the viewBox.
+ */
+const WIFI_LABEL_HALF_WIDTH = 40;
+
+/** The rectangle a label may be written in: the canvas without the room of its text. */
+interface LabelBox {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+const WIFI_LABEL_BOX: LabelBox = {
+  left: WIFI_LABEL_MARGIN_X,
+  right: CANVAS.width - WIFI_LABEL_MARGIN_X,
+  top: WIFI_LABEL_MARGIN_Y,
+  bottom: CANVAS.height - WIFI_LABEL_MARGIN_Y,
+};
+
+/** Where the label of a coverage circle is written, and the side its text grows towards (D69). */
+export interface WifiLabel {
+  point: Point;
+  anchor: 'start' | 'middle' | 'end';
+}
+
+/**
+ * The label of a coverage circle (D69), or `null` when no point of the circle can hold one.
+ *
+ * Two circles of 700 and 420 units on a viewBox of 1240×800 do not fit inside it when their
+ * emitter stands near the middle: most of their stroke is off the canvas. What always fits is an
+ * arc of the stroke, so the label is written on the highest point of the circle that stays
+ * inside the canvas — the highest, because the caption of the device is written under its box,
+ * and the highest point keeps the label away from it. The crossing points of the circle with the
+ * box that holds the text delimit the arcs where the stroke is inside; one probe in the middle
+ * of each arc is enough to know whether that whole arc is inside, and the highest of those probes
+ * wins, ties going to the left.
+ */
+export function wifiLabel(centre: Point, radius: number): WifiLabel | null {
+  const crossings = crossingAngles(centre, radius);
+  const probes: Point[] = [];
+  if (crossings.length === 0) {
+    // No border crosses the circle: it lies wholly inside the box or wholly outside it.
+    probes.push(pointAt(centre, radius, -Math.PI / 2));
+  } else {
+    crossings.forEach((angle, index) => {
+      const next = index + 1 < crossings.length ? crossings[index + 1] : crossings[0] + Math.PI * 2;
+      probes.push(pointAt(centre, radius, angle + (next - angle) / 2));
+    });
+  }
+
+  let best: Point | null = null;
+  for (const probe of probes) {
+    if (!holdsLabel(probe)) continue;
+    const higher = best === null || probe.y < best.y || (probe.y === best.y && probe.x < best.x);
+    if (higher) best = probe;
+  }
+  if (best === null) return null;
+  return { point: best, anchor: anchorFor(best.x) };
+}
+
+/** The side the text of a label grows towards, so it never leaves the viewBox (D69). */
+function anchorFor(x: number): WifiLabel['anchor'] {
+  if (x <= WIFI_LABEL_HALF_WIDTH) return 'start';
+  if (x >= CANVAS.width - WIFI_LABEL_HALF_WIDTH) return 'end';
+  return 'middle';
+}
+
+function holdsLabel(point: Point): boolean {
+  return (
+    point.x >= WIFI_LABEL_BOX.left &&
+    point.x <= WIFI_LABEL_BOX.right &&
+    point.y >= WIFI_LABEL_BOX.top &&
+    point.y <= WIFI_LABEL_BOX.bottom
+  );
+}
+
+function pointAt(centre: Point, radius: number, angle: number): Point {
+  return { x: centre.x + radius * Math.cos(angle), y: centre.y + radius * Math.sin(angle) };
+}
+
+/**
+ * Angles where the circle crosses a side of the label box, in order and without repetitions
+ * (radians, y downwards like the viewBox). The stroke is inside the box or outside it along
+ * whole arcs between two of these, so no other angle needs to be probed.
+ */
+function crossingAngles(centre: Point, radius: number): number[] {
+  const angles: number[] = [];
+  for (const x of [WIFI_LABEL_BOX.left, WIFI_LABEL_BOX.right]) {
+    const offset = (x - centre.x) / radius;
+    if (Math.abs(offset) > 1) continue;
+    const base = Math.acos(offset);
+    angles.push(base, -base);
+  }
+  for (const y of [WIFI_LABEL_BOX.top, WIFI_LABEL_BOX.bottom]) {
+    const offset = (y - centre.y) / radius;
+    if (Math.abs(offset) > 1) continue;
+    const base = Math.asin(offset);
+    angles.push(base, Math.PI - base);
+  }
+
+  const distinct: number[] = [];
+  for (const angle of angles.map(normalizeAngle).sort((a, b) => a - b)) {
+    if (distinct.length === 0 || angle - distinct[distinct.length - 1] > 1e-9) distinct.push(angle);
+  }
+  return distinct;
+}
+
+/** The same angle in `[0, 2π)`, so the crossing points can be read in drawing order. */
+function normalizeAngle(angle: number): number {
+  const turn = Math.PI * 2;
+  return ((angle % turn) + turn) % turn;
 }
 
 /** Nearest port to a canvas point, within `radius`; `null` when nothing is that close. */

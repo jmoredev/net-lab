@@ -8,7 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { DeviceStatus } from '../../domain/diagnostics';
-import { repeaterUplink } from '../../domain/coverage';
+import { WIFI_RANGE, repeaterUplink, wifiEmitters, type WifiBand } from '../../domain/coverage';
 import { getDevice, portIsFree, type Lab, type Link } from '../../domain/lab';
 import { CAPABILITIES, type Device, type DeviceKind, type Point, type PortRef } from '../../domain/types';
 import { deviceNames } from '../../i18n';
@@ -24,12 +24,14 @@ import {
   PORT_LABEL_FONT,
   PORT_RADIUS,
   STATUS_TAG_FONT,
+  WIFI_LABEL_FONT,
   clampPosition,
   deviceCenter,
   findPortAt,
   portAnchorFor,
   portAnchors,
   renderPosition,
+  wifiLabel,
   type PortAnchor,
   type PortSide,
 } from '../geometry';
@@ -430,6 +432,19 @@ export function LabCanvas({
           </g>
         ) : null}
 
+        {/* D69: the two circles of every emitter, behind the devices and without taking the
+            pointer. The router draws nothing while its WiFi is off and an unjoined repeater
+            draws nothing, because both are absent from `wifiEmitters` (D67). */}
+        <g className="wifi-coverage" pointerEvents="none" aria-hidden="true">
+          {wifiEmitters(lab).map((emitter) => (
+            <WifiCoverage
+              key={emitter.deviceId}
+              emitterId={emitter.deviceId}
+              centre={{ x: emitter.position.x + DEVICE_SIZE / 2, y: emitter.position.y + DEVICE_SIZE / 2 }}
+            />
+          ))}
+        </g>
+
         {isEmpty ? (
           <g className="canvas__empty">
             <text x={CANVAS.width / 2} y={CANVAS.height / 2 - 8}>
@@ -648,6 +663,57 @@ export function LabCanvas({
         ) : null}
       </svg>
     </section>
+  );
+}
+
+/** The two circles of D69, in the order they are drawn: the big 2,4 GHz one first. */
+const COVERAGE_CIRCLES: readonly { band: WifiBand; radius: number; label: UiKey; className: string }[] = [
+  { band: '2.4', radius: WIFI_RANGE['2.4'], label: 'band.24', className: 'wifi-coverage__band--2-4' },
+  { band: '5', radius: WIFI_RANGE['5'], label: 'band.5', className: 'wifi-coverage__band--5' },
+];
+
+/**
+ * The two circles of one emitter (S92, D69): 2,4 GHz first, because it is the big one, and
+ * 5 GHz inside it. Both are hidden from the reader and from the pointer: the same information
+ * is written in the panel, so nothing is lost and no press is stolen from the canvas.
+ */
+function WifiCoverage({ emitterId, centre }: { emitterId: string; centre: Point }) {
+  const { t } = useI18n();
+
+  return (
+    <g className="wifi-coverage__emitter" data-emitter-id={emitterId}>
+      {COVERAGE_CIRCLES.map(({ band, radius, label, className }) => {
+        // The label sits on the circle, at the highest point of it that holds the text (D69).
+        const placed = wifiLabel(centre, radius);
+        return (
+          <g key={band} className="wifi-coverage__band">
+            <circle
+              className={`wifi-coverage__circle ${className}`}
+              data-band={band}
+              cx={centre.x}
+              cy={centre.y}
+              r={radius}
+              pointerEvents="none"
+              aria-hidden="true"
+            />
+            {placed === null ? null : (
+              <text
+                className={`wifi-coverage__label ${className}`}
+                data-band={band}
+                x={placed.point.x}
+                y={placed.point.y}
+                textAnchor={placed.anchor}
+                fontSize={WIFI_LABEL_FONT}
+                pointerEvents="none"
+                aria-hidden="true"
+              >
+                {t(label)}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </g>
   );
 }
 
