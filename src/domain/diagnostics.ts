@@ -1,5 +1,5 @@
 import { getDevice, isWanLink, type Lab } from './lab';
-import { isCovered } from './coverage';
+import { isCovered, repeaterUplink } from './coverage';
 import { hostOctet, isInSubnet, withHostOctet } from './subnet';
 import { CAPABILITIES, type Device, type DiagnosticMessageCode, type MessageParams } from './types';
 
@@ -40,8 +40,12 @@ function isReachableWith(lab: Lab, device: Device, routerDevice: Device | undefi
  * and the router radio on, and inside one of the circles. The association is remembered and
  * never cleared, so a device dragged out of the coverage keeps it and stops reaching the router
  * until it comes back, with no action in between.
+ *
+ * A repeater is the exception (D67): it has no association to remember, because it joins on its
+ * own, so its reach is exactly its uplink — the router, on the band D65 gives it.
  */
 export function wifiReachesRouter(lab: Lab, device: Device, routerDevice: Device | undefined): boolean {
+  if (device.kind === 'repeater') return repeaterUplink(lab, device) !== null;
   return Boolean(
     device.wifiAssociated &&
       device.wifiEnabled &&
@@ -134,6 +138,12 @@ export function computeStatus(lab: Lab): Record<string, DeviceStatus> {
       };
       continue;
     }
+    // D67: a repeater is not a client and has no address, so it reports its join the way a
+    // switch reports its cable: in the network and online while it is joined to the router.
+    if (device.kind === 'repeater') {
+      statuses[device.id] = repeaterStatus(lab, device, routerDevice);
+      continue;
+    }
     if (device.kind === 'router') {
       statuses[device.id] = routerStatus(lab);
       continue;
@@ -167,6 +177,30 @@ function routerStatus(lab: Lab): DeviceStatus {
     };
   }
   return status;
+}
+
+/**
+ * The state of a repeater (D67): joined and online while it is inside the router circles with
+ * its radio on, exactly like a switch that is plugged in — neither of them is a client, neither
+ * of them holds an address, and both read their state from the way they reach the router, which
+ * is what the rest of the lab already does with the cable of a switch. Unjoined, it says why:
+ * the radio of the router, the circles the router draws, or the missing router itself.
+ */
+function repeaterStatus(lab: Lab, device: Device, routerDevice: Device | undefined): DeviceStatus {
+  const wiring = { inNetwork: false, ip: null, gateway: null, hasInternet: false };
+  if (!device.wifiEnabled) {
+    return blocked(wiring, 'wifi-disabled', 'La conexión WiFi está desactivada en este dispositivo.');
+  }
+  if (!routerDevice) {
+    return blocked(wiring, 'not-connected', 'Este dispositivo no está conectado a ninguna red.');
+  }
+  if (!routerDevice.wifiEnabled) {
+    return blocked(wiring, 'router-wifi-off', 'El WiFi del router está desactivado.');
+  }
+  if (repeaterUplink(lab, device) === null) {
+    return blocked(wiring, 'out-of-coverage', 'Este dispositivo está fuera de la cobertura WiFi.');
+  }
+  return { inNetwork: true, ip: null, gateway: null, hasInternet: true, reason: null };
 }
 
 function clientStatus(

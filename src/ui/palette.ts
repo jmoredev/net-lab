@@ -5,7 +5,14 @@ import type { UiKey } from '../i18n/types';
  * Addable kinds, in the order the palette shows them (S6, S7, D1). Lives outside the
  * component module so Fast Refresh keeps working: a component module exports components only.
  */
-export const PALETTE_KINDS: readonly DeviceKind[] = ['router', 'switch', 'laptop', 'desktop', 'phone'];
+export const PALETTE_KINDS: readonly DeviceKind[] = [
+  'router',
+  'switch',
+  'laptop',
+  'desktop',
+  'phone',
+  'repeater',
+];
 
 /** Drag payload used between the palette and the canvas. */
 export const PALETTE_MIME = 'application/x-net-lab-kind';
@@ -21,5 +28,6 @@ export const PALETTE_ABOUT: Record<DeviceKind, UiKey | null> = {
   laptop: 'palette.aboutLaptop',
   desktop: 'palette.aboutDesktop',
   phone: 'palette.aboutPhone',
+  repeater: 'palette.aboutRepeater',
   internet: null,
 };

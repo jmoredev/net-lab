@@ -49,6 +49,17 @@ const DRAWINGS: Record<DeviceKind, ReactNode> = {
       <ellipse cx="12" cy="12" rx="4.2" ry="9" />
     </>
   ),
+  // D67: the plug-in repeater of the classroom — a box with its two prongs, the LEDs of the
+  // front and the waves it repeats — drawn with the same stroke as every other icon.
+  repeater: (
+    <>
+      <rect x="6" y="8.4" width="11.5" height="11.1" rx="2.5" />
+      <path d="M9.4 8.4V5M14.1 8.4V5" />
+      <path d="M9.1 16.4h1.5M13 16.4h1.5" />
+      <path d="M18.7 10.8a4.6 4.6 0 0 1 0 6.4" />
+      <path d="M21 8.6a7.8 7.8 0 0 1 0 10.8" />
+    </>
+  ),
 };
 
 /** Inline SVG icon per device kind; no external assets, no images to download (S8). */

@@ -222,6 +222,10 @@ export function setWifiEnabled(lab: Lab, deviceId: string, enabled: boolean): Re
   const device = getDevice(lab, deviceId);
   if (!device) return fail('device-missing', 'Ese dispositivo ya no existe.');
   if (!CAPABILITIES[device.kind].wifi) return fail('no-wifi', 'Este dispositivo no tiene WiFi.');
+  // D67: a repeater has neither a WiFi switch nor a join of its own — it is born repeating and
+  // joins by standing inside the circles of the router — so this action leaves it as it was
+  // instead of letting a stray flag contradict the geometry. See `repeaterUplink`.
+  if (device.kind === 'repeater') return ok(lab);
 
   const withFlag = replaceDevice(lab, deviceId, {
     ...device,
@@ -244,6 +248,10 @@ export function connectWifi(lab: Lab, deviceId: string, associated: boolean): Re
   const device = getDevice(lab, deviceId);
   if (!device) return fail('device-missing', 'Ese dispositivo ya no existe.');
   if (!CAPABILITIES[device.kind].wifi) return fail('no-wifi', 'Este dispositivo no tiene WiFi.');
+  // D67: the join of a repeater is derived, never remembered, so there is nothing this action
+  // could write on it. It answers ok without touching the lab, which keeps every caller that
+  // still offers the button from turning a repeater into a client with a stale association.
+  if (device.kind === 'repeater') return ok(lab);
   if (associated) {
     const router = lab.router ? getDevice(lab, lab.router.deviceId) : undefined;
     if (!router) return fail('no-wifi-network', 'No hay ninguna red WiFi disponible.');

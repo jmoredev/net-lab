@@ -1,4 +1,4 @@
-export type DeviceKind = 'router' | 'switch' | 'laptop' | 'desktop' | 'phone' | 'internet';
+export type DeviceKind = 'router' | 'switch' | 'laptop' | 'desktop' | 'phone' | 'repeater' | 'internet';
 
 export type AddressingMode = 'dhcp' | 'manual';
 
@@ -146,6 +146,9 @@ export const CAPABILITIES: Record<DeviceKind, Capabilities> = {
   laptop: { ports: ['eth'], wifi: true, addressable: true, label: 'Laptop' },
   desktop: { ports: ['eth'], wifi: false, addressable: true, label: 'PC' },
   phone: { ports: [], wifi: true, addressable: true, label: 'Smartphone' },
+  // D67: no sockets to plug and no address of its own — the leases stay the router's work — but
+  // one radio, because repeating is what it does.
+  repeater: { ports: [], wifi: true, addressable: false, label: 'WiFi repeater' },
   internet: { ports: ['wan'], wifi: false, addressable: false, label: 'Internet' },
 };
 
@@ -167,6 +170,9 @@ export const DEFAULT_LABELS: Record<DeviceKind, readonly string[]> = {
   laptop: ['Laptop', 'Portátil'],
   desktop: ['PC', 'Ordenador'],
   phone: ['Smartphone', 'Móvil'],
+  // D67: the label of the kind is «Repetidor WiFi» / «WiFi repeater», but its default names are
+  // «Repetidor-N» / «Repeater-N», so the words a name starts with are these two.
+  repeater: ['Repetidor', 'Repeater'],
   internet: ['Internet'],
 };
 
@@ -181,6 +187,7 @@ export const DEFAULT_DEVICE_NAMES: DeviceNames = {
   laptop: CAPABILITIES.laptop.label,
   desktop: CAPABILITIES.desktop.label,
   phone: CAPABILITIES.phone.label,
+  repeater: 'Repeater',
   internet: CAPABILITIES.internet.label,
 };
 

@@ -37,21 +37,66 @@ export interface WifiLink {
 }
 
 /**
- * The emitters of a lab (D65, D67, D69): the router while its WiFi is on, then — added by T3 —
- * the repeaters joined to it. One function so the circles of the canvas, the band of a client
- * and the join of a repeater all read the same list.
+ * The emitters of a lab (D65, D67, D69): the router while its WiFi is on, then every repeater
+ * joined to it. One function so the circles of the canvas, the band of a client and the join of
+ * a repeater all read the same list.
  *
- * T3 must keep two rules here, because they are the ones that cannot chain: a repeater is
- * judged against the circles of the router alone, so it never counts itself or another
- * repeater when deciding whether it is covered, and a repeater without WiFi or without a join
+ * The two rules that cannot chain live here: a repeater is judged against the circles of the
+ * router alone (`repeaterUplink` never reads this list), so it never counts itself or another
+ * repeater when deciding whether it is covered; and a repeater without WiFi or without a join
  * emits nothing at all.
  */
 export function wifiEmitters(lab: Lab): WifiEmitter[] {
   const emitters: WifiEmitter[] = [];
-  const routerId = lab.router?.deviceId;
-  const router = routerId === undefined ? undefined : lab.devices.find((device) => device.id === routerId);
+  const router = routerDeviceOf(lab);
   if (router?.wifiEnabled) emitters.push({ deviceId: router.id, kind: 'router', position: router.position });
+  for (const join of joinedRepeaters(lab)) {
+    emitters.push({ deviceId: join.device.id, kind: 'repeater', position: join.device.position });
+  }
   return emitters;
+}
+
+/** A repeater that did join, with the uplink D65 gave it: always to the router, never a chain. */
+export interface JoinedRepeater {
+  device: Device;
+  uplink: WifiLink;
+}
+
+/** The router of the lab, when the lab has one. */
+function routerDeviceOf(lab: Lab): Device | undefined {
+  const routerId = lab.router?.deviceId;
+  return routerId === undefined ? undefined : lab.devices.find((device) => device.id === routerId);
+}
+
+/**
+ * The uplink of a repeater (D67, S97): the router alone, on the band D65 gives it, or `null`
+ * while the router does not broadcast or the repeater stands outside both of its circles.
+ *
+ * It is derived on every read and never stored: dragging the repeater into the coverage joins
+ * it, and dragging it out takes the join away, with no action in between. It reads the router
+ * and nothing else, which is what makes a chain impossible — another repeater is never an
+ * emitter here, not even a joined one.
+ */
+export function repeaterUplink(lab: Lab, device: Device): WifiLink | null {
+  if (device.kind !== 'repeater') return null;
+  const router = routerDeviceOf(lab);
+  // A repeater with its radio off does not repeat, and only a lab written by hand can turn it
+  // off: the two WiFi actions of `lab.ts` leave a repeater exactly as they found it.
+  if (!router?.wifiEnabled || !device.wifiEnabled) return null;
+  const routerEmitter: WifiEmitter = { deviceId: router.id, kind: 'router', position: router.position };
+  const band = bandOf(routerEmitter, device.position);
+  return band === null ? null : { emitterId: router.id, band };
+}
+
+/** The repeaters joined to the router right now, in the order of the lab (D67, D68, D69). */
+export function joinedRepeaters(lab: Lab): JoinedRepeater[] {
+  const joined: JoinedRepeater[] = [];
+  for (const device of lab.devices) {
+    if (device.kind !== 'repeater') continue;
+    const uplink = repeaterUplink(lab, device);
+    if (uplink !== null) joined.push({ device, uplink });
+  }
+  return joined;
 }
 
 /** The distance coverage is measured with: between positions, both axes at once. */
@@ -103,9 +148,9 @@ export function isCoveredBy(emitters: readonly WifiEmitter[], position: Point): 
 }
 
 /**
- * Whether a position is inside at least one circle of the lab. A repeater about to join asks
- * this, and it works because an unjoined repeater is not an emitter yet: only the circles of
- * the router can cover it (D67, no chaining).
+ * Whether a position is inside at least one circle of the lab: the router and every repeater
+ * that joined it (D67). A repeater about to join does not ask this, it asks
+ * `repeaterUplink`, which reads the router alone: that is what keeps repeaters from chaining.
  */
 export function isCovered(lab: Lab, position: Point): boolean {
   return isCoveredBy(wifiEmitters(lab), position);

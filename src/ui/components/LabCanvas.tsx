@@ -8,6 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { DeviceStatus } from '../../domain/diagnostics';
+import { repeaterUplink } from '../../domain/coverage';
 import { getDevice, portIsFree, type Lab, type Link } from '../../domain/lab';
 import { CAPABILITIES, type Device, type DeviceKind, type Point, type PortRef } from '../../domain/types';
 import { deviceNames } from '../../i18n';
@@ -446,7 +447,7 @@ export function LabCanvas({
           const selected = state.selectedId === device.id;
           const offline = Boolean(status?.reason);
           const online = status?.hasInternet === true;
-          const wifiState = wifiStateOf(device);
+          const wifiState = wifiStateOf(lab, device);
           const anchors = portAnchors(device);
           const local = anchors.map((anchor) => ({
             ...anchor,
@@ -672,13 +673,15 @@ const WIFI_STATE_TITLE: Record<WifiState, UiKey> = {
 /**
  * WiFi state of a device (S34, D48): the router is connected while it broadcasts, a client is
  * connected when it is associated, off while its interface is down — and then nothing is drawn —
- * and idle when the interface is up but it has not joined the network. `null` for the devices
- * without WiFi, which keep no mark at all.
+ * and idle when the interface is up but it has not joined the network. A repeater has no
+ * association to remember: it is connected while it is joined to the router (D67). `null` for
+ * the devices without WiFi, which keep no mark at all.
  */
-function wifiStateOf(device: Device): WifiState | null {
+function wifiStateOf(lab: Lab, device: Device): WifiState | null {
   if (!CAPABILITIES[device.kind].wifi) return null;
   if (!device.wifiEnabled) return 'off';
   if (device.kind === 'router') return 'online';
+  if (device.kind === 'repeater') return repeaterUplink(lab, device) === null ? 'idle' : 'online';
   return device.wifiAssociated ? 'online' : 'idle';
 }
 

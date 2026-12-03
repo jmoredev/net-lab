@@ -89,6 +89,10 @@ export function DevicePanel({
   const status = statuses[device.id];
   const isInternet = device.kind === 'internet';
   const online = status?.hasInternet === true;
+  /** Whether the device has any way to connect: a socket to plug or an address to configure. */
+  const hasConnections = caps.addressable || caps.ports.length > 0;
+  /** D47.7: the send block needs an endpoint, and a device with no address cannot be one. */
+  const canSend = device.kind !== 'switch' && device.kind !== 'repeater';
 
   return (
     <aside className="panel" aria-label={t('panel.label')}>
@@ -150,16 +154,20 @@ export function DevicePanel({
       ) : null}
 
       {/* D47.4 and D52: the connections. A client chooses the medium and then reads the
-          controls of that medium; a router, a switch or the Internet node only use a cable. */}
-      <section className="panel__section" data-block="connections">
-        <h3 className="panel__subtitle">{t('panel.connections')}</h3>
-        {caps.addressable ? (
-          <ClientConnections device={device} lab={lab} dispatch={dispatch} glossary={glossary} />
-        ) : (
-          <CableConnections lab={lab} device={device} dispatch={dispatch} glossary={glossary} />
-        )}
-        <PanelFailure failure={state.panelFailure} block="connections" />
-      </section>
+          controls of that medium; a router, a switch or the Internet node only use a cable.
+          A device with neither a socket nor an address — the repeater of D67 — connects to
+          nothing, so the block is not drawn for it. */}
+      {hasConnections ? (
+        <section className="panel__section" data-block="connections">
+          <h3 className="panel__subtitle">{t('panel.connections')}</h3>
+          {caps.addressable ? (
+            <ClientConnections device={device} lab={lab} dispatch={dispatch} glossary={glossary} />
+          ) : (
+            <CableConnections lab={lab} device={device} dispatch={dispatch} glossary={glossary} />
+          )}
+          <PanelFailure failure={state.panelFailure} block="connections" />
+        </section>
+      ) : null}
 
       {/* D47.5: its address on the network, always in sight, with the mode and the manual
           fields the levels ask the student to write. */}
@@ -189,8 +197,9 @@ export function DevicePanel({
         <CableList lab={lab} device={device} dispatch={dispatch} />
       </Disclosure>
 
-      {/* D47.7: sending a test packet, folded and closed. A switch cannot be an endpoint (D1). */}
-      {device.kind === 'switch' ? null : (
+      {/* D47.7: sending a test packet, folded and closed. A switch cannot be an endpoint (D1),
+          and neither can a repeater, which has no address to send from (D67). */}
+      {canSend ? (
         <Disclosure title={t('panel.send')} block="send" resetKey={device.id}>
           <SendSection
             device={device}
@@ -202,7 +211,7 @@ export function DevicePanel({
             inLevel={inLevel}
           />
         </Disclosure>
-      )}
+      ) : null}
 
       {/* D47.8: removing the device, after the disclosures and never inside one. */}
       {isInternet ? null : (
@@ -484,6 +493,8 @@ function conceptsFor(device: Device): AnalogyKey[] {
   if (device.kind === 'router') return ['router', 'gateway', 'wan', 'lan', 'dhcp', 'subnet', 'nat'];
   if (device.kind === 'switch') return ['switch', 'lan', 'cable'];
   if (device.kind === 'internet') return ['internet', 'wan'];
+  // D67: a repeater has no address of its own, so it teaches what it does and not the IP.
+  if (device.kind === 'repeater') return ['repeater', 'coverage', 'wifi', 'band24', 'band5'];
 
   const caps = CAPABILITIES[device.kind];
   const keys: AnalogyKey[] = ['ip', 'mac', device.addressing === 'manual' ? 'manualIp' : 'dhcp', 'gateway'];
@@ -1288,7 +1299,11 @@ function sendTargets(
   const targets = lab.devices
     .filter(
       (candidate) =>
-        candidate.id !== origin.id && candidate.kind !== 'internet' && candidate.kind !== 'switch',
+        candidate.id !== origin.id &&
+        candidate.kind !== 'internet' &&
+        candidate.kind !== 'switch' &&
+        // D67: a repeater has no address, so a packet cannot be sent to it nor from it.
+        candidate.kind !== 'repeater',
     )
     .map((candidate) => ({
       id: candidate.id,

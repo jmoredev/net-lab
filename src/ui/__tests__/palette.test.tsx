@@ -95,7 +95,7 @@ describe('DevicePalette: the palette of the artboard 05 (D45)', () => {
     renderPalette(createLab());
 
     expect(screen.getByText('Añadir')).toBeTruthy();
-    for (const label of ['Router', 'Switch', 'Portátil', 'Ordenador', 'Móvil']) {
+    for (const label of ['Router', 'Switch', 'Portátil', 'Ordenador', 'Móvil', 'Repetidor WiFi']) {
       expect(screen.getByRole('button', { name: label })).toBeTruthy();
     }
     // The old vocabulary is gone from the palette (S86).
@@ -111,6 +111,7 @@ describe('DevicePalette: the palette of the artboard 05 (D45)', () => {
     expect(descriptionOf('Portátil')).toBe('Cable o WiFi');
     expect(descriptionOf('Ordenador')).toBe('Solo por cable');
     expect(descriptionOf('Móvil')).toBe('Solo por WiFi');
+    expect(descriptionOf('Repetidor WiFi')).toBe('Amplía la WiFi del router hasta donde no llega.');
   });
 
   it('replaces the red router note with «Ya hay uno» on the disabled button', () => {
@@ -128,13 +129,16 @@ describe('DevicePalette: the palette of the artboard 05 (D45)', () => {
     renderPalette(withRouter());
 
     expect(screen.getByText('Add')).toBeTruthy();
-    for (const label of ['Router', 'Switch', 'Laptop', 'PC', 'Smartphone']) {
+    for (const label of ['Router', 'Switch', 'Laptop', 'PC', 'Smartphone', 'WiFi repeater']) {
       expect(screen.getByRole('button', { name: label })).toBeTruthy();
     }
     expect(descriptionOf('Switch')).toBe('More cable sockets');
     expect(descriptionOf('Laptop')).toBe('Cable or WiFi');
     expect(descriptionOf('PC')).toBe('Cable only');
     expect(descriptionOf('Smartphone')).toBe('WiFi only');
+    expect(descriptionOf('WiFi repeater')).toBe(
+      'Extends the router WiFi where it does not reach.',
+    );
     expect(descriptionOf('Router')).toBe('There is one already');
   });
 });

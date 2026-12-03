@@ -48,6 +48,8 @@ const DEVICE_NAMES: Record<Lang, DeviceNames> = {
     laptop: ES['kind.laptop'],
     desktop: ES['kind.desktop'],
     phone: ES['kind.phone'],
+    // D67: a repeater is called «Repetidor WiFi» and its devices are born «Repetidor-N».
+    repeater: ES['name.repeater'],
     internet: ES['kind.internet'],
   },
   en: {
@@ -56,6 +58,7 @@ const DEVICE_NAMES: Record<Lang, DeviceNames> = {
     laptop: EN['kind.laptop'],
     desktop: EN['kind.desktop'],
     phone: EN['kind.phone'],
+    repeater: EN['name.repeater'],
     internet: EN['kind.internet'],
   },
 };

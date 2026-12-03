@@ -72,13 +72,18 @@ export type UiKey =
   | 'palette.aboutLaptop'
   | 'palette.aboutDesktop'
   | 'palette.aboutPhone'
+  | 'palette.aboutRepeater'
   // Device names of the palette, resolved instead of `CAPABILITIES[kind].label` (S40).
   | 'kind.router'
   | 'kind.switch'
   | 'kind.laptop'
   | 'kind.desktop'
   | 'kind.phone'
+  | 'kind.repeater'
   | 'kind.internet'
+  // D67: the word a default name starts with, when it differs from the label of the kind. The
+  // repeater is called «Repetidor WiFi» and its devices are born «Repetidor-N».
+  | 'name.repeater'
   // Canvas.
   | 'canvas.zone'
   | 'canvas.description'

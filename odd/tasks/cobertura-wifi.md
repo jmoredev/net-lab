@@ -81,7 +81,7 @@ El punto de acceso por cable. El PLC. Repetidores encadenados. Paredes y obstác
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
 | T1 — Analogías con la temática de correos (14 actuales + 4 nuevas, es/en), `pros`/`cons` en el tipo, mostrados en el diccionario y en la «?» | S93, S99, D72–D74 | worker | 5c2d3e6 |
-| T2 — Cobertura y bandas en el dominio: radios, banda derivada, `connectWifi` que falla fuera de cobertura, diagnóstico `out-of-coverage` con catálogo y quiz | S92, S95, S96, S98, D63–D66 | worker | |
+| T2 — Cobertura y bandas en el dominio: radios, banda derivada, `connectWifi` que falla fuera de cobertura, diagnóstico `out-of-coverage` con catálogo y quiz | S92, S95, S96, S98, D63–D66 | worker | 4f2afe6 |
 | T3 — Repetidor WiFi: tipo nuevo en todos los sitios que dependen del tipo, unión automática, clientes servidos por él, camino del paquete, guardado y casos | S94, S97, D67, D68, D70 | worker | |
 | T4 — Lienzo y panel: dos círculos por emisor con rótulos, banda y emisor en el panel del cliente y del repetidor | S92, S95, S97, D65, D67, D69 | worker | |
 | T5 — Nivel 11 «El móvil del fondo», resolubilidad, README y suite completa | S94, S98, D71 | worker | |

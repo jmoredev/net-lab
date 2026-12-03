@@ -166,6 +166,9 @@ function placementsOf(kind: DeviceKind): Placement[] {
       return [{ portId: 'wan', side: 'bottom', at: 0.5, label: 'WAN' }];
     case 'phone':
       return [];
+    // D67: a repeater has no socket to plug a cable into, so it draws no port at all.
+    case 'repeater':
+      return [];
   }
 }
 
