@@ -97,6 +97,16 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.wifiOnline': 'WiFi conectado',
   'canvas.wifiOff': 'WiFi desactivado',
   'canvas.wifiDisconnected': 'WiFi sin conectar',
+  // D60: la etiqueta bajo cada equipo lleva el símbolo y la palabra, nunca solo el color.
+  'canvas.tagOnline': '✓ Navega',
+  'canvas.tagOffline': '✕ Sin Internet',
+  // D60: el nombre accesible del equipo dice también su estado.
+  'canvas.statusWordOnline': 'navega',
+  'canvas.statusWordOffline': 'sin Internet',
+  'canvas.deviceStatus': '{device}, {status}',
+  // D59: la etiqueta flotante de un enchufe, libre u ocupado.
+  'canvas.portFree': '{port} · libre',
+  'canvas.portOccupied': 'Ocupado por {device}',
 
   // Shared state words
   'status.online': 'Con salida a Internet',

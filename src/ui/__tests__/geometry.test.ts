@@ -3,6 +3,7 @@ import { INTERNET_ID, addDevice, createLab, type Lab } from '../../domain/lab';
 import { CAPABILITIES, type Device, type DeviceKind, type Point } from '../../domain/types';
 import {
   DEVICE_SIZE,
+  PORT_HIT_RADIUS,
   PORT_RADIUS,
   deviceCenter,
   findPortAt,
@@ -169,14 +170,25 @@ describe('geometry: port anchors (S32)', () => {
 describe('geometry: findPortAt', () => {
   const POSITION = { x: 100, y: 60 };
 
-  it('resolves a point one hit radius away from a dot', () => {
+  /**
+   * D59 grew the dot to 11 units and set the hit zone to 20, so the two are no longer a
+   * multiple of each other: the pin states the two numbers the spec names instead of the old
+   * `PORT_RADIUS * 3`, which would now be 33 units.
+   */
+  it('resolves a point inside the 20-unit hit zone and refuses one outside it (D59)', () => {
     const { lab, device: router } = place('router', POSITION);
     const lan1 = portAnchors(router).find((anchor) => anchor.portId === 'lan1');
     if (!lan1) throw new Error('lan1 is missing');
+    expect(PORT_HIT_RADIUS).toBeGreaterThanOrEqual(20);
 
-    const nearby = { x: lan1.point.x, y: lan1.point.y + PORT_RADIUS * 3 };
-    expect(findPortAt(lab, nearby)).toEqual({ deviceId: router.id, portId: 'lan1' });
-    expect(findPortAt(lab, nearby, PORT_RADIUS)).toBeNull();
+    const inside = { x: lan1.point.x, y: lan1.point.y + 19 };
+    expect(findPortAt(lab, inside)).toEqual({ deviceId: router.id, portId: 'lan1' });
+
+    const outside = { x: lan1.point.x, y: lan1.point.y + 21 };
+    expect(findPortAt(lab, outside)).toBeNull();
+
+    // An explicit radius still wins over the default.
+    expect(findPortAt(lab, inside, PORT_RADIUS)).toBeNull();
   });
 
   it('returns null far away from every port', () => {

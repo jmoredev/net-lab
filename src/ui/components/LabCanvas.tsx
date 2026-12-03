@@ -12,13 +12,17 @@ import { getDevice, portIsFree, type Lab, type Link } from '../../domain/lab';
 import { CAPABILITIES, type Device, type DeviceKind, type Point, type PortRef } from '../../domain/types';
 import { deviceNames } from '../../i18n';
 import { useI18n } from '../../i18n/LanguageProvider';
-import type { UiKey } from '../../i18n/types';
+import type { Lang, MessageParams, UiKey } from '../../i18n/types';
 import { ROUND_TRIP_MS, pointAlong, roundTripProgress, routePolyline, routeSegments, type Travel } from '../animation';
 import { deviceLabel, portLabel } from '../format';
 import {
   CANVAS,
+  DEVICE_CAPTION_FONT,
   DEVICE_SIZE,
+  PORT_HIT_RADIUS,
+  PORT_LABEL_FONT,
   PORT_RADIUS,
+  STATUS_TAG_FONT,
   clampPosition,
   deviceCenter,
   findPortAt,
@@ -34,13 +38,22 @@ import { DeviceGlyph } from './DeviceGlyph';
 
 const GLYPH_SIZE = 40;
 const PACKET_RADIUS = 7;
-const CAPTION_GAP = 16;
-/** Extra room under the box when a bottom port with its name sits there (S32). */
-const PORT_LABEL_CLEARANCE = 13;
+/**
+ * Room between the box and the caption under it (S17, D59). The caption is 22 units tall and the
+ * rows of the grid are 144 units apart with an 88-unit box, so the caption, the status tag and
+ * the box of the next row have 56 units to share: 18 + 24 leaves the tag clear of the row below.
+ */
+const CAPTION_GAP = 18;
+const STATUS_TAG_GAP = 24;
 const SELECTION_INSET = 5;
-const TOOLTIP_LINE_HEIGHT = 14;
+/** The hover summary and the floating label of a port share these numbers (S29, D59). */
+const TOOLTIP_LINE_HEIGHT = 20;
 const TOOLTIP_PADDING = 10;
-const TOOLTIP_CHAR_WIDTH = 6.2;
+const TOOLTIP_CHAR_WIDTH = 8.6;
+/** Height of the one-line floating label of a port (D59). */
+const PORT_TOOLTIP_HEIGHT = 28;
+/** The ring that highlights a port while the pointer is over it or it has the focus (D59). */
+const PORT_RING_GAP = 5;
 const DELETE_BADGE_RADIUS = 9;
 /** Dash pattern of the fictitious wireless leg (S23): there is no cable to draw. */
 const WIFI_DASH = '7 6';
@@ -74,7 +87,7 @@ interface Marker {
 }
 
 /** The helpers below only ever render interface strings, never a domain message. */
-type Translate = (key: UiKey) => string;
+type Translate = (key: UiKey, params?: MessageParams) => string;
 
 export function LabCanvas({
   state,
@@ -90,6 +103,8 @@ export function LabCanvas({
   const cableDragRef = useRef<{ from: PortRef; anchor: Point } | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [cableDrag, setCableDrag] = useState<{ from: Point; to: Point } | null>(null);
+  /** Port under the pointer or holding the focus: it is ringed and named (D59). */
+  const [portHover, setPortHover] = useState<PortRef | null>(null);
   const [marker, setMarker] = useState<Marker | null>(null);
   const { t, lang } = useI18n();
   const { lab } = state;
@@ -179,8 +194,42 @@ export function LabCanvas({
     return { x: local.x, y: local.y };
   }
 
-  function startDrag(event: ReactPointerEvent<SVGGElement>, device: Device) {
+  /**
+   * The port of `device` under the pointer, if there is one (D59).
+   *
+   * The hit zone is a radius of 20 viewBox units, bigger than the dot, and it is resolved by
+   * distance instead of by drawing a second circle over the first: the LAN sockets of a router
+   * sit 17.6 units apart, so two rings of 20 would overlap and the topmost one would always
+   * take the press, whatever the student aimed at.
+   */
+  function portAt(device: Device, clientX: number, clientY: number): PortAnchor | null {
+    const found = findPortAt(lab, toCanvasPoint(clientX, clientY));
+    if (found === null || found.deviceId !== device.id) return null;
+    return portAnchors(device).find((anchor) => anchor.portId === found.portId) ?? null;
+  }
+
+  /** The port under the pointer of a pointer event, or `null` when the pointer is in the void. */
+  function portHoverAt(device: Device, clientX: number, clientY: number): PortRef | null {
+    const anchor = portAt(device, clientX, clientY);
+    return anchor === null ? null : { deviceId: device.id, portId: anchor.portId };
+  }
+
+  /**
+   * A press on a device: inside the ring of a free port it starts a cable (S13, D59), which is
+   * still the drag of S13; anywhere else it moves the box of S27.
+   */
+  function pressDevice(event: ReactPointerEvent<SVGGElement>, device: Device) {
     if (busy) return;
+    const anchor = portAt(device, event.clientX, event.clientY);
+    if (anchor !== null && portIsFree(lab, device.id, anchor.portId)) {
+      cableDragRef.current = {
+        from: { deviceId: device.id, portId: anchor.portId },
+        anchor: anchor.point,
+      };
+      setCableDrag({ from: anchor.point, to: anchor.point });
+      event.currentTarget.setPointerCapture(event.pointerId);
+      return;
+    }
     // The Internet node keeps its fixed place (S27).
     if (device.kind === 'internet') return;
     const position = renderPosition(device);
@@ -191,75 +240,59 @@ export function LabCanvas({
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  function continueDrag(event: ReactPointerEvent<SVGGElement>) {
+  /** One pointer move for both gestures: the cable preview, the dragged box, or a port's label. */
+  function movePointer(event: ReactPointerEvent<SVGGElement>, device: Device) {
+    const cable = cableDragRef.current;
+    if (cable !== null) {
+      setCableDrag({ from: cable.anchor, to: toCanvasPoint(event.clientX, event.clientY) });
+      return;
+    }
     const drag = dragRef.current;
-    if (!drag) return;
-    const point = toCanvasPoint(event.clientX, event.clientY);
-    dispatch({
-      type: 'move-device',
-      id: drag.id,
-      position: clampPosition({ x: point.x - drag.offset.x, y: point.y - drag.offset.y }),
-    });
+    if (drag !== null) {
+      const point = toCanvasPoint(event.clientX, event.clientY);
+      dispatch({
+        type: 'move-device',
+        id: drag.id,
+        position: clampPosition({ x: point.x - drag.offset.x, y: point.y - drag.offset.y }),
+      });
+      return;
+    }
+    // Nothing is being dragged: the pointer is only pointing, and a port announces itself (D59).
+    setPortHover(portHoverAt(device, event.clientX, event.clientY));
   }
 
-  function endDrag(event: ReactPointerEvent<SVGGElement>) {
+  /**
+   * The pointer is released, or the gesture is cancelled (S11, S13). A cable dropped in the void
+   * or on the port it started from is cancelled without a word; a device dropped on the palette
+   * is removed.
+   */
+  function releasePointer(event: ReactPointerEvent<SVGGElement>, cancelled = false) {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+
+    const cable = cableDragRef.current;
+    if (cable !== null) {
+      cableDragRef.current = null;
+      setCableDrag(null);
+      if (cancelled) return;
+      const target = findPortAt(lab, toCanvasPoint(event.clientX, event.clientY));
+      if (target === null) return;
+      if (target.deviceId === cable.from.deviceId && target.portId === cable.from.portId) return;
+      // The reducer answers with the exact reason when the pair is not valid (S13, S14).
+      dispatch({ type: 'connect-cable', a: cable.from, b: target });
+      return;
+    }
+
     const drag = dragRef.current;
-    if (!drag) return;
+    if (drag === null) return;
     dragRef.current = null;
     setDraggingId(null);
     onDeviceDragChange(null);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-    // Dropped back on the palette: the device is removed instead of staying on the
-    // canvas (S11). The Internet node never gets here, so it is never deleted this way.
+    // Dropped back on the palette: the device is removed instead of staying on the canvas
+    // (S11). The Internet node never gets here, so it is never deleted this way.
     if (isOverTrash(event.clientX, event.clientY)) {
       dispatch({ type: 'delete-device', id: drag.id });
-    }
-  }
-
-  /** Cable drag (S13): only from a free port, and never instead of a device drag. */
-  function startCableDrag(event: ReactPointerEvent<SVGCircleElement>, device: Device, anchor: PortAnchor) {
-    if (busy) return;
-    if (!portIsFree(lab, device.id, anchor.portId)) return;
-    event.stopPropagation();
-    cableDragRef.current = { from: { deviceId: device.id, portId: anchor.portId }, anchor: anchor.point };
-    setCableDrag({ from: anchor.point, to: anchor.point });
-    event.currentTarget.setPointerCapture(event.pointerId);
-  }
-
-  function continueCableDrag(event: ReactPointerEvent<SVGCircleElement>) {
-    const drag = cableDragRef.current;
-    if (!drag) return;
-    event.stopPropagation();
-    setCableDrag({ from: drag.anchor, to: toCanvasPoint(event.clientX, event.clientY) });
-  }
-
-  function endCableDrag(event: ReactPointerEvent<SVGCircleElement>) {
-    const drag = cableDragRef.current;
-    if (!drag) return;
-    cableDragRef.current = null;
-    setCableDrag(null);
-    event.stopPropagation();
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-
-    const target = findPortAt(lab, toCanvasPoint(event.clientX, event.clientY));
-    // Dropped in the void or on the port it started from: cancelled, with no message.
-    if (target === null) return;
-    if (target.deviceId === drag.from.deviceId && target.portId === drag.from.portId) return;
-    // The reducer answers with the exact reason when the pair is not valid (S13, S14).
-    dispatch({ type: 'connect-cable', a: drag.from, b: target });
-  }
-
-  function cancelCableDrag(event: ReactPointerEvent<SVGCircleElement>) {
-    if (!cableDragRef.current) return;
-    cableDragRef.current = null;
-    setCableDrag(null);
-    event.stopPropagation();
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
     }
   }
 
@@ -280,7 +313,10 @@ export function LabCanvas({
   }
 
   const hovered = state.hoveredId ? getDevice(lab, state.hoveredId) : undefined;
-  const tooltip = hovered ? tooltipFor(t, hovered, statuses[hovered.id]) : null;
+  // A port of the hovered device speaks for itself, so the summary of the device stays away
+  // while a socket is being pointed at (D59).
+  const tooltip = hovered && portHover === null ? tooltipFor(t, hovered, statuses[hovered.id]) : null;
+  const portTip = portHover === null ? null : portTooltipFor(t, lang, lab, portHover);
   const caption = travel
     ? t('canvas.sending', { from: nameOf(t, lab, travel.from), to: nameOf(t, lab, travel.to) })
     : '';
@@ -406,26 +442,38 @@ export function LabCanvas({
           const status = statuses[device.id];
           const selected = state.selectedId === device.id;
           const offline = Boolean(status?.reason);
+          const online = status?.hasInternet === true;
           const wifiState = wifiStateOf(device);
           const anchors = portAnchors(device);
           const local = anchors.map((anchor) => ({
             ...anchor,
             local: { x: anchor.point.x - position.x, y: anchor.point.y - position.y },
           }));
-          const hasBottomPort = anchors.some((anchor) => anchor.side === 'bottom');
-          const captionY = DEVICE_SIZE + CAPTION_GAP + (hasBottomPort ? PORT_LABEL_CLEARANCE : 0);
+          const captionY = DEVICE_SIZE + CAPTION_GAP;
+          const overPort = portHover?.deviceId === device.id;
           return (
             <g
               key={device.id}
-              className={`device${draggingId === device.id ? ' device--dragging' : ''}`}
+              className={`device${draggingId === device.id ? ' device--dragging' : ''}${overPort ? ' device--over-port' : ''}`}
               transform={`translate(${position.x} ${position.y})`}
               data-device-id={device.id}
-              onPointerDown={(event) => startDrag(event, device)}
-              onPointerMove={continueDrag}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-              onPointerEnter={() => dispatch({ type: 'hover', id: device.id })}
-              onPointerLeave={() => dispatch({ type: 'hover', id: null })}
+              // D60: the name of the device carries its state, so colour is never the answer.
+              // A group, and not a button, because the sockets inside it are buttons of their
+              // own and a button may not hold another one.
+              role="group"
+              aria-label={deviceAriaLabel(t, device, online)}
+              onPointerDown={(event) => pressDevice(event, device)}
+              onPointerMove={(event) => movePointer(event, device)}
+              onPointerUp={(event) => releasePointer(event)}
+              onPointerCancel={(event) => releasePointer(event, true)}
+              onPointerEnter={(event) => {
+                dispatch({ type: 'hover', id: device.id });
+                setPortHover(portHoverAt(device, event.clientX, event.clientY));
+              }}
+              onPointerLeave={() => {
+                dispatch({ type: 'hover', id: null });
+                setPortHover(null);
+              }}
               onClick={(event) => {
                 event.stopPropagation();
                 if (busy) return;
@@ -457,9 +505,25 @@ export function LabCanvas({
                 x={DEVICE_SIZE / 2}
                 y={captionY}
                 textAnchor="middle"
+                fontSize={DEVICE_CAPTION_FONT}
               >
                 {deviceLabel(lang, device, status)}
               </text>
+
+              {/* D60: the state of the device in words, symbol and word together. The Internet
+                  node is the exception: it has no state to announce. */}
+              {device.kind === 'internet' ? null : (
+                <text
+                  className={`device__tag device__tag--${online ? 'online' : 'offline'}`}
+                  x={DEVICE_SIZE / 2}
+                  y={captionY + STATUS_TAG_GAP}
+                  textAnchor="middle"
+                  fontSize={STATUS_TAG_FONT}
+                  fontWeight={600}
+                >
+                  {t(online ? 'canvas.tagOnline' : 'canvas.tagOffline')}
+                </text>
+              )}
 
               {/* Ports on the border of the box, each with its name (S32). */}
               {local.map((anchor) => {
@@ -467,19 +531,39 @@ export function LabCanvas({
                 const label = portLabelPlacement(anchor.side);
                 // Resolved from the catalogue: the geometry only places the dot, it does not name it.
                 const portName = portLabel(lang, device, anchor.portId);
+                const active = portHover?.deviceId === device.id && portHover.portId === anchor.portId;
                 return (
                   <g key={anchor.portId}>
+                    {/* The ring of D59, under the dot so the dot itself stays readable. */}
+                    {active ? (
+                      <circle
+                        className="port__ring"
+                        cx={anchor.local.x}
+                        cy={anchor.local.y}
+                        r={PORT_RADIUS + PORT_RING_GAP}
+                        aria-hidden="true"
+                      />
+                    ) : null}
                     <circle
-                      className={`port ${free ? 'port--free' : 'port--used'}`}
+                      className={`port ${free ? 'port--free' : 'port--used'}${active ? ' port--active' : ''}`}
                       cx={anchor.local.x}
                       cy={anchor.local.y}
                       r={PORT_RADIUS}
+                      aria-hidden="true"
+                    />
+                    {/* The invisible hit zone of D59 and the keyboard door to its label. The
+                        press itself is resolved by distance on the device group, so two
+                        neighbouring rings never fight over the same point. */}
+                    <circle
+                      className="port__hit"
+                      cx={anchor.local.x}
+                      cy={anchor.local.y}
+                      r={PORT_HIT_RADIUS}
                       role="button"
+                      tabIndex={0}
                       aria-label={t('canvas.portLabel', { device: device.name, port: portName })}
-                      onPointerDown={(event) => startCableDrag(event, device, anchor)}
-                      onPointerMove={continueCableDrag}
-                      onPointerUp={endCableDrag}
-                      onPointerCancel={cancelCableDrag}
+                      onFocus={() => setPortHover({ deviceId: device.id, portId: anchor.portId })}
+                      onBlur={() => setPortHover(null)}
                     >
                       <title>{portName}</title>
                     </circle>
@@ -488,6 +572,7 @@ export function LabCanvas({
                       x={anchor.local.x + label.dx}
                       y={anchor.local.y + label.dy}
                       textAnchor={label.anchor}
+                      fontSize={PORT_LABEL_FONT}
                     >
                       {anchor.label}
                     </text>
@@ -541,6 +626,20 @@ export function LabCanvas({
                 {line.text}
               </text>
             ))}
+          </g>
+        ) : null}
+
+        {/* The floating label of a port (D59): «LAN 3 · libre» or «Ocupado por Portátil-1». */}
+        {portTip ? (
+          <g
+            className="tooltip tooltip--port"
+            transform={`translate(${portTip.x} ${portTip.y})`}
+            pointerEvents="none"
+          >
+            <rect width={portTip.width} height={portTip.height} rx={8} />
+            <text className="tooltip__line tooltip__line--plain" x={TOOLTIP_PADDING} y={TOOLTIP_PADDING + 8}>
+              {portTip.text}
+            </text>
           </g>
         ) : null}
       </svg>
@@ -629,7 +728,15 @@ function cableMidpoint(lab: Lab, link: Link): Point | null {
   return { x: (ends.start.x + ends.end.x) / 2, y: (ends.start.y + ends.end.y) / 2 };
 }
 
-/** Port name next to the dot, pushed away from the box so it never covers the icon. */
+/**
+ * Port name next to the dot, pushed away from the box so it never covers the icon (S32).
+ *
+ * The two ports that hang on the bottom edge (the LAN sockets of the router and the WAN of the
+ * Internet node) write their name *inside* the box instead: with the 22-unit captions and the
+ * 18-unit status tag of D59 and D60, the 56 units between two rows of the frozen grid no longer
+ * hold a name below the dot, the caption and the tag. Only the label moves; the dot and the box
+ * stay exactly where they were.
+ */
 function portLabelPlacement(side: PortSide): {
   dx: number;
   dy: number;
@@ -639,7 +746,7 @@ function portLabelPlacement(side: PortSide): {
     case 'top':
       return { dx: 0, dy: -PORT_RADIUS - 4, anchor: 'middle' };
     case 'bottom':
-      return { dx: 0, dy: PORT_RADIUS + 8, anchor: 'middle' };
+      return { dx: 0, dy: -PORT_RADIUS - 4, anchor: 'middle' };
     case 'left':
       return { dx: -PORT_RADIUS - 4, dy: 3.5, anchor: 'end' };
     case 'right':
@@ -664,6 +771,63 @@ function prefersReducedMotion(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+/** The one-line floating label of a port (D59), in canvas coordinates. */
+interface PortTip {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  text: string;
+}
+
+/**
+ * Label of the port under the pointer or holding the focus (D59): `LAN 3 · libre` while it is
+ * free, `Ocupado por Portátil-1` while a cable is plugged into it. It is placed next to the dot
+ * and kept inside the canvas, so it never covers the socket it names.
+ */
+function portTooltipFor(t: Translate, lang: Lang, lab: Lab, port: PortRef): PortTip | null {
+  const device = getDevice(lab, port.deviceId);
+  if (device === undefined) return null;
+  const anchor = portAnchors(device).find((candidate) => candidate.portId === port.portId);
+  if (anchor === undefined) return null;
+
+  const free = portIsFree(lab, device.id, anchor.portId);
+  const text = free
+    ? t('canvas.portFree', { port: portLabel(lang, device, anchor.portId) })
+    : t('canvas.portOccupied', { device: occupantOf(lab, port) ?? t('canvas.unknownDevice') });
+
+  const width = text.length * TOOLTIP_CHAR_WIDTH + TOOLTIP_PADDING * 2;
+  const height = PORT_TOOLTIP_HEIGHT;
+  const right = anchor.point.x + PORT_RADIUS + 10;
+  const x = right + width <= CANVAS.width - 8 ? right : anchor.point.x - PORT_RADIUS - 10 - width;
+  const y = Math.min(Math.max(anchor.point.y - height - 6, 8), CANVAS.height - height - 8);
+  return { x: Math.max(x, 8), y, width, height, text };
+}
+
+/** Name of the device plugged into a port, or `null` while it is free (D59). */
+function occupantOf(lab: Lab, port: PortRef): string | null {
+  for (const link of lab.links) {
+    const other = samePort(link.a, port) ? link.b : samePort(link.b, port) ? link.a : null;
+    if (other === null) continue;
+    return getDevice(lab, other.deviceId)?.name ?? null;
+  }
+  return null;
+}
+
+function samePort(a: PortRef, b: PortRef): boolean {
+  return a.deviceId === b.deviceId && a.portId === b.portId;
+}
+
+/**
+ * Accessible name of a device (D60): its name and its state, `Router, navega`. The Internet node
+ * has no state, so it announces its name alone.
+ */
+function deviceAriaLabel(t: Translate, device: Device, online: boolean): string {
+  if (device.kind === 'internet') return device.name;
+  const status = t(online ? 'canvas.statusWordOnline' : 'canvas.statusWordOffline');
+  return t('canvas.deviceStatus', { device: device.name, status });
+}
+
 /** Hover summary (S29): name, IP when it has one and whether it has Internet access. */
 function tooltipFor(
   t: Translate,
@@ -686,7 +850,7 @@ function tooltipFor(
   const centred = position.x + DEVICE_SIZE / 2 - width / 2;
   const x = Math.min(Math.max(centred, 8), CANVAS.width - width - 8);
   const above = position.y - height - 12;
-  const y = above >= 8 ? above : position.y + DEVICE_SIZE + CAPTION_GAP + 12;
+  const y = above >= 8 ? above : position.y + DEVICE_SIZE + CAPTION_GAP + STATUS_TAG_GAP + 12;
 
   return { x, y, width, height, lines };
 }

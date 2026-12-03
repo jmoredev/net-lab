@@ -91,6 +91,15 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.wifiOnline': 'WiFi connected',
   'canvas.wifiOff': 'WiFi switched off',
   'canvas.wifiDisconnected': 'WiFi not joined',
+  // D60: the tag under each device carries the symbol and the word, never the colour alone.
+  'canvas.tagOnline': '✓ Online',
+  'canvas.tagOffline': '✕ No Internet',
+  'canvas.statusWordOnline': 'online',
+  'canvas.statusWordOffline': 'no Internet',
+  'canvas.deviceStatus': '{device}, {status}',
+  // D59: the floating label of a socket, free or taken.
+  'canvas.portFree': '{port} · free',
+  'canvas.portOccupied': 'Occupied by {device}',
 
   // Shared state words
   'status.online': 'Has Internet access',

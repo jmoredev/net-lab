@@ -92,6 +92,15 @@ export type UiKey =
   | 'canvas.wifiOnline'
   | 'canvas.wifiOff'
   | 'canvas.wifiDisconnected'
+  // State and sockets written in words on the canvas (D59, D60): the tag under each device,
+  // the state inside its accessible name, and the floating label of a port.
+  | 'canvas.tagOnline'
+  | 'canvas.tagOffline'
+  | 'canvas.statusWordOnline'
+  | 'canvas.statusWordOffline'
+  | 'canvas.deviceStatus'
+  | 'canvas.portFree'
+  | 'canvas.portOccupied'
   // Shared state words: the panel rows and the hover summary say the same thing (S22, S29).
   | 'status.online'
   | 'status.offline'

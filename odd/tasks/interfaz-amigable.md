@@ -121,6 +121,33 @@ El router mantiene visible su configuración (IP LAN y rango DHCP, con «?» en 
 - Cada nivel gana una línea «Qué vas a practicar: …» en español y en inglés. El worker la redacta a partir de la consigna y los objetivos del nivel, y el usuario puede retocarla.
 - Esa línea aparece en la franja del nivel y en la tarjeta del nivel dentro del selector de Desafíos.
 
+**D59 — Lienzo legible y enchufes fáciles de acertar (S89, S90; artboard 05).**
+- El `viewBox` 1240×800 y la geometría de las posiciones no cambian: hay laboratorios y casos guardados que dependen de ellas.
+- Lo que crece, en unidades del `viewBox`, para que a unos 800 px de ancho (escala de unos 0,65) se lea a 14 px o más:
+  - Nombres e IP bajo cada equipo: 22 unidades o más.
+  - Etiquetas de los puertos: 16 unidades o más.
+  - Círculo visible del puerto: radio 8, enmendado en L17 (antes «11 o más»). Dos enchufes vecinos nunca se solapan.
+  - Zona de acierto invisible del puerto: radio 20 o más.
+- Al pasar el puntero o enfocar un puerto, se resalta con un anillo de `--accent` y una etiqueta flotante: «LAN 3 · libre» u «Ocupado por {equipo}», con su versión en inglés.
+- El arrastre entre puertos sigue funcionando.
+
+**D60 — Estado del equipo en el lienzo, con palabras (S87, S89; artboard 05).**
+- Bajo cada cliente y bajo el router aparece una etiqueta «✓ Navega» (verde) o «✕ Sin Internet» (rojo). El símbolo y la palabra siempre van juntos.
+- El nodo Internet no lleva etiqueta.
+- El nombre accesible del equipo incluye el estado.
+- Todo lleva su versión en inglés.
+
+**D61 — Textos del panel y de la paleta legibles (S89).**
+- Los títulos de sección dejan las mayúsculas de 12 px: pasan a 1rem, peso 600, en minúscula normal.
+- Las etiquetas de campo miden 0.875rem o más, y el texto de filas y objetivos 0.9375rem o más.
+- Los botones del panel y de la barra tienen al menos 40 px de alto.
+
+**D62 — Cabe en el aula (S90).**
+- A 1366×620 no hay desplazamiento de página: solo se desplaza el panel. La barra superior va en una sola fila, sin desbordar en horizontal.
+- A 1536×730 el lienzo aprovecha el espacio de más.
+- Entre 1280 y 1366 px de ancho no hay desbordamiento horizontal.
+- Se comprueba con reglas CSS y tests de estructura, porque jsdom no mide. La comprobación visual queda para el navegador del usuario.
+
 ## Tasks
 
 | ID | Specs | Ruta | Commit |
@@ -128,8 +155,8 @@ El router mantiene visible su configuración (IP LAN y rango DHCP, con «?» en 
 | T1 — Propuesta de diseño: sincronizar el sistema de diseño y tres direcciones en `design/interfaz-aula/` | S91, S86–S90 | inline | 4422dc4 |
 | T2 — Bloque 1: vocabulario unificado, glosario «?» y panel por niveles de detalle | S86, S90, D44–D47 | worker + inline | 7ecd004, d8216a7, b9f7f43 |
 | T3 — Bloque 2: estados y mensajes que no confunden, y cableado por clics | S87, S90, D48–D54 | worker | 30a2f32 |
-| T4 — Bloque 3: bienvenida, Desafíos destacado, «Más opciones», diccionario y franja del nivel | S88, S89, S90, D55–D58 | worker | (este commit) |
-| T5 — Bloque 4: legible en 1366×768 y en el proyector | S89, S90 | pendiente de T1 | — |
+| T4 — Bloque 3: bienvenida, Desafíos destacado, «Más opciones», diccionario y franja del nivel | S88, S89, S90, D55–D58 | worker | 6ec8935 |
+| T5 — Bloque 4: legible en 1366×620 y en el proyector, con enchufes grandes | S89, S90, D59–D62 | worker + inline | (este commit) |
 
 ## Log
 
@@ -158,3 +185,18 @@ El router mantiene visible su configuración (IP LAN y rango DHCP, con «?» en 
   - Decisiones del worker, pendientes de visto bueno del usuario: si en «Empezar el nivel 1» se rechaza la confirmación, la bienvenida sigue abierta; la clave `header.caseGroup` («Caso») se retiró porque el menú es plano; en el diccionario solo hay una entrada abierta a la vez.
   - Las pruebas que renderizan la app arrancan con la bienvenida ya vista (`startWithWelcomeSeen`).
   - Las diez líneas «Qué vas a practicar» las redactó el worker y quedan a revisión del usuario.
+- **L16** — Assess de T4 (`30a2f32..6ec8935`): riesgo medio, sin revisión pendiente. T4 queda cerrado. D59–D62 concretan el bloque 4 a partir de S89, S90 y el artboard 05. Los objetivos con palabra ya quedaron resueltos en D58.
+- **L17** — T5 hecho por el worker: 35 tests nuevos (18 en RED). Decisiones del worker:
+  - Las etiquetas de los enchufes de abajo se dibujan dentro de la caja.
+  - El equipo es `role="group"` con un nombre accesible que incluye su estado.
+  - El acierto se resuelve por el enchufe más cercano dentro de 20 unidades.
+  - El «?» mide 40 px.
+  - Los diálogos tienen altura máxima con scroll.
+
+  El worker avisó de que, con radio 11 y los enchufes del router a 17,6 unidades (posiciones fijas), los puntos se solapan. Era un defecto de mi D59, que pedía «11 o más» sin tener en cuenta la separación. Arreglo inline con RED→GREEN: un test de no-solape (fallaba con 17,6 < 22) y radio visible 8. La zona de acierto de 20 es la que facilita apuntar con el touchpad.
+
+  Lo que no se puede verificar sin navegador:
+  - Con la franja del nivel visible, a 1366×620 la escala vertical es de alrededor de 0,5, así que los nombres miden unos 11 px en pantalla, no 14.
+  - Si no hay desplazamiento de página.
+
+  Resultado: **707 tests**, `typecheck` y build OK.

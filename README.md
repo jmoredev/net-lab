@@ -6,20 +6,22 @@ Aplicación web estática (React + TypeScript + Vite), pensada para publicarse e
 
 El diagnóstico no se regala: al abrir un equipo que falla, el panel pregunta primero por qué crees que no llega a Internet, ofrece una pista si se pide y enseña la frase completa del problema real —con su IP, su puerto o el nombre del equipo— solo después de que arriesgues tu predicción, y sin guardar nada: el quiz vive en la memoria de la sesión y al recargar la página se vuelve a preguntar.
 
+El lienzo se lee a 1366×620 y en proyector: cada equipo lleva su nombre y su IP, debajo la etiqueta «✓ Navega» o «✕ Sin Internet» —el símbolo y la palabra, nunca solo el color—, y cada enchufe se dibuja con su número y una zona de acierto amplia: al pasar el puntero o al llegar con el tabulador, el enchufe se rodea de azul y dice «LAN 3 · libre» u «Ocupado por Portátil-1». Los nombres se leen en unidades del lienzo (22) y las etiquetas de los enchufes en 16, así que siguen creciendo con la ventana sin mover ni un equipo ni un puerto de su sitio: los laboratorios y los casos guardados dependen de esa geometría. La barra superior va en una sola fila y la página no se desplaza: lo que se desplaza es el panel.
+
 El panel de un equipo pone delante lo que hace falta —el tipo, si llega a Internet, el diagnóstico, cómo se conecta y su dirección en la red— y deja plegado lo técnico: la MAC, los enchufes y los cables, el envío de un paquete de prueba y el diccionario de conceptos. Cada término con analogía (IP, MAC, DHCP, puerta de enlace, WiFi, cable) lleva un «?» que abre su explicación justo debajo, y las secciones plegadas se cierran al cambiar de equipo.
 
 Cablear no exige arrastrar: en «¿Cómo se conecta?» se elige «Con cable» y se pulsa el equipo de destino —con sus enchufes libres a la vista, o «Internet» para el WAN del router— y el cable entra por el primer enchufe libre; el mismo sitio dice a dónde va y permite desenchufarlo. El enchufe concreto se elige en «Detalles técnicos». El WiFi tiene un solo botón: «Conectar por WiFi», que enciende la radio si estaba apagada y se une a la red del router en un solo paso, y «Desconectar de la WiFi», que solo deja la red. Los errores de esas acciones se leen junto al botón que los provoca, no en el aviso de arriba.
 
 La primera vez que se abre la aplicación aparece una bienvenida que explica qué es Net-Lab en tres pasos y ofrece el primer desafío; se recuerda en el navegador, no vuelve a salir y nunca se abre encima de un enlace de caso. La barra superior deja una sola acción principal, `Desafíos`, con `Deshacer` y `Rehacer` al lado y el resto —`Diccionario de redes`, `Cómo funciona`, `Cargar ejemplo`, `Vaciar laboratorio`, `Abrir caso` y `Compartir caso`— dentro de `Más opciones`, un menú que se abre con Enter o Espacio, se recorre con las flechas y se cierra con Escape. El diccionario reúne en un solo diálogo todas las analogías del panel, cada concepto plegado y en el idioma en pantalla. Los objetivos de cada nivel se leen como pasos numerados, con su palabra visible («Conseguido», «Estás aquí» en el primero que queda, «Pendiente» en el resto) y una línea de qué se practica en ese nivel, tanto en la franja como en su tarjeta.
 
-**Estado:** en construcción sobre una especificación cerrada. Dominio y UI funcionando, con 671 tests en verde.
+**Estado:** en construcción sobre una especificación cerrada. Dominio y UI funcionando, con 707 tests en verde.
 
 ## Uso en el aula
 
 ```
 pnpm install
 pnpm dev        # laboratorio en http://localhost:5173
-pnpm test       # 671 tests: dominio, estado de UI, animación, casos y niveles
+pnpm test       # 707 tests: dominio, estado de UI, animación, casos y niveles
 pnpm build      # estático listo para publicar
 ```
 
