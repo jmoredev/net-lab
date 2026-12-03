@@ -32,7 +32,7 @@ async function addDevice(user: User, label: string): Promise<void> {
 /** Router and laptop joined by cable from the panel, which lists the free ports (S13). */
 async function cableRouterAndLaptop(user: User): Promise<void> {
   await addDevice(user, 'Router');
-  await addDevice(user, 'Laptop');
+  await addDevice(user, 'Portátil');
   await user.click(screen.getByRole('button', { name: 'LAN 1' }));
 }
 
@@ -74,7 +74,7 @@ describe('the language switcher', () => {
     renderApp();
 
     expect(screen.getByRole('button', { name: 'Cargar ejemplo' })).not.toBeNull();
-    expect(screen.getByRole('button', { name: 'Laptop' })).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Portátil' })).not.toBeNull();
     expect(document.documentElement.lang).toBe('es');
     expect(document.title).toBe(ES['app.title']);
   });
@@ -83,6 +83,9 @@ describe('the language switcher', () => {
     const { user } = renderApp();
     await addDevice(user, 'Router');
     expect(screen.getByText('Configuración')).not.toBeNull();
+    // The concepts are one of the closed disclosures of the panel (D46): the test opens it
+    // so the didactic text of the router is really on screen in both languages.
+    await user.click(screen.getByText(ES['panel.allConcepts']));
 
     await switchLanguage(user, 'ENG');
 
@@ -140,7 +143,7 @@ describe('validation messages in English', () => {
   it('shows the duplicate-name banner in English after the switch', async () => {
     const { user } = renderApp();
     await addDevice(user, 'Router');
-    await addDevice(user, 'Laptop');
+    await addDevice(user, 'Portátil');
     await switchLanguage(user, 'ENG');
 
     const nameField = screen.getByLabelText('Name');
@@ -212,14 +215,14 @@ const ONE_SCREEN: UiKey[] = [
   'header.clearLab',
   'palette.title',
   'palette.hint',
-  'palette.routerTaken',
+  'palette.taken',
   'panel.configuration',
-  'panel.ports',
+  'panel.details',
   'panel.send',
-  'panel.concepts',
-  'field.gateway',
+  'panel.allConcepts',
   'field.routerLanIp',
   'field.dhcpStart',
+  // The send controls live inside «Enviar un paquete de prueba», which the test opens (D47.7).
   'field.destination',
   'action.send',
   'action.deleteDevice',
@@ -242,6 +245,9 @@ describe('one language on one screen', () => {
       screen.getByRole('button', { name: new RegExp(ES['levels.falta-cable-internet.title']) }),
     );
     selectDeviceByCaption('Router');
+    // The send is one of the closed disclosures of the panel (D47.7): opening it puts its
+    // controls on screen, which is what this list has to check in both languages.
+    await user.click(screen.getByText(ES['panel.send']));
 
     // The list is only worth asserting if every sentence is really on screen in Spanish.
     for (const key of ONE_SCREEN) expect(pageText()).toContain(ES[key]);

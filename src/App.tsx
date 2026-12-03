@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { computeStatus } from './domain/diagnostics';
 import { createExampleLab } from './domain/example';
 import { getDevice } from './domain/lab';
-import { LEVELS, type Level } from './domain/levels';
+import { levelsIn, type Level } from './domain/levels';
 import { findHops } from './domain/path';
 import { LanguageProvider, useI18n } from './i18n/LanguageProvider';
-import { resolveStoredMessage } from './i18n';
+import { deviceNames, resolveStoredMessage } from './i18n';
 import type { Travel } from './ui/animation';
 import { caseFailureText } from './ui/caseMessage';
 import { CasePanel } from './ui/components/CasePanel';
@@ -41,8 +41,8 @@ function initialState() {
  * The level after this one by `order`, or `null` on the last (S69). The order of S67 is a
  * suggestion for the walk, so "next level" is nothing more than the next number.
  */
-function nextLevelOf(level: Level): Level | null {
-  const ordered = [...LEVELS].sort((a, b) => a.order - b.order);
+function nextLevelOf(level: Level, levels: Level[]): Level | null {
+  const ordered = [...levels].sort((a, b) => a.order - b.order);
   const index = ordered.findIndex((candidate) => candidate.id === level.id);
   return index === -1 ? null : (ordered[index + 1] ?? null);
 }
@@ -105,11 +105,17 @@ function NetLab() {
   const refreshQuiz = useCallback(() => setQuizRevision((revision) => revision + 1), []);
   const statuses = useMemo(() => computeStatus(state.lab), [state.lab]);
   const hasDevices = state.lab.devices.some((device) => device.kind !== 'internet');
+  /**
+   * The ten levels in the language on screen (D44): the labs of the levels are built with the
+   * names of that language, and switching language only builds the other set. The list is
+   * cached per language in the domain, so this is not a new build on every render.
+   */
+  const levels = levelsIn(deviceNames(lang));
   const activeLevel =
     activeLevelId === null
       ? null
-      : (LEVELS.find((level) => level.id === activeLevelId) ?? null);
-  const followingLevel = activeLevel === null ? null : nextLevelOf(activeLevel);
+      : (levels.find((level) => level.id === activeLevelId) ?? null);
+  const followingLevel = activeLevel === null ? null : nextLevelOf(activeLevel, levels);
   /**
    * True while a level is being played: the lab on screen was handed over broken on purpose,
    * so every reason is a planted fault and opens the quiz (D41).
@@ -242,7 +248,8 @@ function NetLab() {
   /** Loads the preconfigured example of S24, asking first when that would throw work away. */
   function loadExample() {
     if (hasDevices && !window.confirm(t('confirm.loadExample'))) return;
-    dispatch({ type: 'load', lab: createExampleLab() });
+    // The example is born with the names of the language on screen (D44).
+    dispatch({ type: 'load', lab: createExampleLab(deviceNames(lang)) });
     setTravel(null);
     leaveLevel();
   }

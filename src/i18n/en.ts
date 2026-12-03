@@ -55,15 +55,19 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'lang.es': 'ES',
   'lang.en': 'ENG',
 
-  // Palette
+  // Palette (D45)
   'palette.label': 'Device palette',
-  'palette.title': 'Devices',
-  'palette.routerTaken': 'The lab already has a router.',
+  'palette.title': 'Add',
+  'palette.taken': 'There is one already',
   'palette.full': 'The lab already holds {max} devices.',
   'palette.hint': 'Click a device to add it, or drag it onto the canvas.',
   'palette.trashHint': 'Drop here to delete',
+  'palette.aboutSwitch': 'More cable sockets',
+  'palette.aboutLaptop': 'Cable or WiFi',
+  'palette.aboutDesktop': 'Cable only',
+  'palette.aboutPhone': 'WiFi only',
 
-  // Device kinds
+  // Device kinds: the names of the palette and the names a device is born with (D44, D45).
   'kind.router': 'Router',
   'kind.switch': 'Switch',
   'kind.laptop': 'Laptop',
@@ -90,20 +94,30 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'status.online': 'Has Internet access',
   'status.offline': 'No Internet access',
 
-  // Device panel
+  // Device panel (D47)
   'panel.label': 'Selected device panel',
   'panel.internetFixed': 'The Internet node is fixed: it cannot be moved or removed.',
   'panel.connections': 'Connections',
-  'panel.addressing': 'Addressing',
+  'panel.address': 'Its address on the network',
   'panel.configuration': 'Settings',
+  'panel.details': 'Technical details',
   'panel.ports': 'Ports',
   'panel.cable': 'Cable',
   'panel.phoneNoCable': 'A phone takes no cable: it connects over WiFi only.',
   'panel.connectByCable': 'Connect with a cable',
   'panel.cables': 'Cables',
-  'panel.send': 'Send a packet',
+  'panel.send': 'Send a test packet',
   'panel.noTargets': 'There is no other device to send to.',
-  'panel.concepts': 'Key ideas',
+  'panel.allConcepts': 'All key ideas',
+
+  // The glossary of the panel (D46): the question of the «?» and the term it asks about.
+  'glossary.question': 'What is {term}?',
+  'glossary.ip': 'the IP',
+  'glossary.mac': 'the MAC',
+  'glossary.dhcp': 'DHCP',
+  'glossary.gateway': 'the gateway',
+  'glossary.wifi': 'the WiFi',
+  'glossary.cable': 'a cable versus WiFi',
 
   // Fields
   'field.name': 'Name',

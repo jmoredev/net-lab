@@ -181,10 +181,17 @@ function cableHitTarget(container: HTMLElement): Element {
   return hit;
 }
 
+/** Opens «Detalles técnicos», where the MAC, the ports and the cables live now (D47.6). */
+async function openTechnicalDetails(user: User): Promise<void> {
+  const summary = screen.getByText('Detalles técnicos');
+  const details = summary.closest('details');
+  if (details?.hasAttribute('open') !== true) await user.click(summary);
+}
+
 /** Router and laptop cabled through the panel, which lists the free ports (S13). */
 async function cableRouterAndLaptop(user: User): Promise<void> {
   await addDevice(user, 'Router');
-  await addDevice(user, 'Laptop');
+  await addDevice(user, 'Portátil');
   await user.click(screen.getByRole('button', { name: 'LAN 1' }));
 }
 
@@ -197,15 +204,16 @@ describe('adding a device', () => {
     const { user } = renderApp();
     expect(screen.getByText('El laboratorio está vacío.')).not.toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Laptop' }));
+    await user.click(screen.getByRole('button', { name: 'Portátil' }));
 
-    // The empty state is gone and the device is drawn with the default name of S25.
+    // The empty state is gone and the device is drawn with the default name of S25, in
+    // Spanish, which is the language it is being created in (D44).
     expect(screen.queryByText('El laboratorio está vacío.')).toBeNull();
-    expect(canvasCaption('Laptop-1')).not.toBeNull();
+    expect(canvasCaption('Portátil-1')).not.toBeNull();
 
     const panel = screen.getByRole('complementary', { name: 'Panel del dispositivo seleccionado' });
-    expect(panel.textContent).toContain('Laptop');
-    expect((screen.getByLabelText('Nombre') as HTMLInputElement).value).toBe('Laptop-1');
+    expect(panel.textContent).toContain('Portátil');
+    expect((screen.getByLabelText('Nombre') as HTMLInputElement).value).toBe('Portátil-1');
   });
 
   it('refuses a second router and says so on the palette (D17)', async () => {
@@ -215,7 +223,9 @@ describe('adding a device', () => {
 
     const routerButton = screen.getByRole('button', { name: 'Router' });
     expect((routerButton as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.getByText('Ya hay un router en el laboratorio.')).not.toBeNull();
+    // The line under the label says «Ya hay uno», and the old red note is gone (S87, D45).
+    expect(screen.getByText('Ya hay uno')).not.toBeNull();
+    expect(screen.queryByText('Ya hay un router en el laboratorio.')).toBeNull();
 
     // Pressing it again changes nothing: there is still exactly one router on the canvas.
     await user.click(routerButton);
@@ -230,27 +240,27 @@ describe('adding a device', () => {
 describe('renaming a device', () => {
   it('shows the new name on the canvas after Enter in the name field', async () => {
     const { user } = renderApp();
-    await addDevice(user, 'Laptop');
+    await addDevice(user, 'Portátil');
 
     const nameField = screen.getByLabelText('Nombre');
     await user.clear(nameField);
     await user.type(nameField, 'Equipo de Ana{Enter}');
 
     expect(canvasCaption('Equipo de Ana')).not.toBeNull();
-    expect(screen.queryByText('Laptop-1')).toBeNull();
+    expect(screen.queryByText('Portátil-1')).toBeNull();
   });
 
   it('rejects an empty name with the exact message and keeps the old one', async () => {
     const { user } = renderApp();
-    await addDevice(user, 'Laptop');
+    await addDevice(user, 'Portátil');
 
     const nameField = screen.getByLabelText('Nombre');
     await user.clear(nameField);
     await user.type(nameField, '{Enter}');
 
     expect(screen.getByText('El nombre no puede estar vacío.')).not.toBeNull();
-    expect(canvasCaption('Laptop-1')).not.toBeNull();
-    expect((screen.getByLabelText('Nombre') as HTMLInputElement).value).toBe('Laptop-1');
+    expect(canvasCaption('Portátil-1')).not.toBeNull();
+    expect((screen.getByLabelText('Nombre') as HTMLInputElement).value).toBe('Portátil-1');
   });
 });
 
@@ -262,6 +272,7 @@ describe('manual addressing', () => {
   it('reports an IP outside the router subnet as row 6 of S22', async () => {
     const { user } = renderApp();
     await cableRouterAndLaptop(user);
+    await openTechnicalDetails(user);
     expect(screen.getAllByText('Ocupado por Router')).toHaveLength(1);
 
     await user.selectOptions(screen.getByLabelText('Dirección IP'), 'manual');
@@ -326,7 +337,7 @@ describe('WiFi states', () => {
   it('goes from the red mark to green when the phone joins and back to red when the router turns WiFi off', async () => {
     const { user } = renderApp();
     await addDevice(user, 'Router');
-    await addDevice(user, 'Smartphone');
+    await addDevice(user, 'Móvil');
 
     // The phone has WiFi on but has not joined yet: red mark. The router emits: green mark.
     expect(wifiMarks('WiFi sin conectar')).toHaveLength(1);
@@ -357,15 +368,17 @@ describe('cabling from port to port', () => {
   it('creates one cable and shows both ports as occupied in the panel', async () => {
     const { user } = renderApp();
     await addDevice(user, 'Router');
-    await addDevice(user, 'Laptop');
+    await addDevice(user, 'Portátil');
 
-    dragPortToPort(portDot('Laptop-1, Ethernet'), portDot('Router, LAN 1'));
+    dragPortToPort(portDot('Portátil-1, Ethernet'), portDot('Router, LAN 1'));
 
-    // The laptop panel lists its only port as taken by the router.
+    // The laptop panel lists its only port as taken by the router (D47.6).
+    await openTechnicalDetails(user);
     expect(screen.getAllByText('Ocupado por Router')).toHaveLength(1);
 
     await clickDevice(user, 'Router · 192.168.1.1');
-    expect(screen.getAllByText('Ocupado por Laptop-1')).toHaveLength(1);
+    await openTechnicalDetails(user);
+    expect(screen.getAllByText('Ocupado por Portátil-1')).toHaveLength(1);
     // WAN, LAN 2, LAN 3 and LAN 4 are still free.
     expect(screen.getAllByText('Libre')).toHaveLength(4);
   });
@@ -373,17 +386,19 @@ describe('cabling from port to port', () => {
   it('refuses to start a second cable from a port that is already taken', async () => {
     const { user } = renderApp();
     await addDevice(user, 'Router');
-    await addDevice(user, 'Laptop');
-    dragPortToPort(portDot('Laptop-1, Ethernet'), portDot('Router, LAN 1'));
+    await addDevice(user, 'Portátil');
+    dragPortToPort(portDot('Portátil-1, Ethernet'), portDot('Router, LAN 1'));
 
-    dragPortToPort(portDot('Laptop-1, Ethernet'), portDot('Router, LAN 2'));
+    dragPortToPort(portDot('Portátil-1, Ethernet'), portDot('Router, LAN 2'));
 
     // No cable was created and no reason was raised: the port is simply not a source.
     expect(screen.queryByRole('status')).toBeNull();
+    await openTechnicalDetails(user);
     expect(screen.getAllByText('Ocupado por Router')).toHaveLength(1);
 
     await clickDevice(user, 'Router · 192.168.1.1');
-    expect(screen.getAllByText('Ocupado por Laptop-1')).toHaveLength(1);
+    await openTechnicalDetails(user);
+    expect(screen.getAllByText('Ocupado por Portátil-1')).toHaveLength(1);
     expect(screen.getAllByText('Libre')).toHaveLength(4);
   });
 });
@@ -396,8 +411,9 @@ describe('deleting a cable with the keyboard', () => {
   it('removes the selected cable with Supr and keeps it when the key comes from a text field', async () => {
     const { user, container } = renderApp();
     await addDevice(user, 'Router');
-    await addDevice(user, 'Laptop');
-    dragPortToPort(portDot('Laptop-1, Ethernet'), portDot('Router, LAN 1'));
+    await addDevice(user, 'Portátil');
+    dragPortToPort(portDot('Portátil-1, Ethernet'), portDot('Router, LAN 1'));
+    await openTechnicalDetails(user);
     expect(screen.getAllByText('Ocupado por Router')).toHaveLength(1);
 
     // Clicking the cable selects it and shows its delete badge.
@@ -411,7 +427,7 @@ describe('deleting a cable with the keyboard', () => {
     expect(screen.queryByText(/^Ocupado por/)).toBeNull();
 
     // A second cable, selected, must survive a Delete typed into a text field.
-    dragPortToPort(portDot('Laptop-1, Ethernet'), portDot('Router, LAN 1'));
+    dragPortToPort(portDot('Portátil-1, Ethernet'), portDot('Router, LAN 1'));
     await user.click(cableHitTarget(container));
     expect(screen.getByRole('button', { name: 'Eliminar el cable seleccionado' })).not.toBeNull();
 
@@ -426,8 +442,9 @@ describe('deleting a cable with the keyboard', () => {
   it('removes the selected cable with its delete badge too (S33)', async () => {
     const { user, container } = renderApp();
     await addDevice(user, 'Router');
-    await addDevice(user, 'Laptop');
-    dragPortToPort(portDot('Laptop-1, Ethernet'), portDot('Router, LAN 1'));
+    await addDevice(user, 'Portátil');
+    dragPortToPort(portDot('Portátil-1, Ethernet'), portDot('Router, LAN 1'));
+    await openTechnicalDetails(user);
 
     await user.click(cableHitTarget(container));
     await user.click(screen.getByRole('button', { name: 'Eliminar el cable seleccionado' }));
@@ -445,10 +462,10 @@ describe('deleting a cable with the keyboard', () => {
 describe('deleting a device on the palette', () => {
   it('removes a laptop dragged back to the palette and leaves the Internet node alone', async () => {
     const { user } = renderApp();
-    await addDevice(user, 'Laptop');
+    await addDevice(user, 'Portátil');
 
     const palette = screen.getByRole('complementary', { name: 'Paleta de dispositivos' });
-    const laptop = canvasCaption('Laptop-1');
+    const laptop = canvasCaption('Portátil-1');
     const start = { x: 200, y: 260 };
 
     pointer('pointerDown', laptop, start);
@@ -459,7 +476,7 @@ describe('deleting a device on the palette', () => {
     elementUnderPointer = palette;
     pointer('pointerUp', laptop, { x: 240, y: 320 });
 
-    expect(screen.queryByText('Laptop-1')).toBeNull();
+    expect(screen.queryByText('Portátil-1')).toBeNull();
     expect(screen.getByText('El laboratorio está vacío.')).not.toBeNull();
     // Dropping a device on the palette removes it without asking anything (S11).
     expect(confirmSpy).not.toHaveBeenCalled();
@@ -480,16 +497,16 @@ describe('deleting a device on the palette', () => {
    */
   it('keeps a device when nothing is under the pointer on release', async () => {
     const { user } = renderApp();
-    await addDevice(user, 'Laptop');
+    await addDevice(user, 'Portátil');
 
-    const laptop = canvasCaption('Laptop-1');
+    const laptop = canvasCaption('Portátil-1');
     pointer('pointerDown', laptop, { x: 200, y: 260 });
     pointer('pointerMove', laptop, { x: 220, y: 300 });
 
     elementUnderPointer = null;
     pointer('pointerUp', laptop, { x: 240, y: 320 });
 
-    expect(screen.queryByText('Laptop-1')).not.toBeNull();
+    expect(screen.queryByText('Portátil-1')).not.toBeNull();
   });
 
   /**
@@ -499,7 +516,7 @@ describe('deleting a device on the palette', () => {
    */
   it('explains on its panel that the Internet node is fixed and cannot be deleted', async () => {
     const { user } = renderApp();
-    await addDevice(user, 'Laptop');
+    await addDevice(user, 'Portátil');
 
     const internet = canvasCaption('Internet');
     pointer('pointerDown', internet, { x: 1000, y: 100 });
@@ -535,7 +552,7 @@ describe('accessibility', () => {
   it('announces the WiFi state instead of relying on colour alone (S34)', async () => {
     const { user } = renderApp();
     await addDevice(user, 'Router');
-    await addDevice(user, 'Smartphone');
+    await addDevice(user, 'Móvil');
 
     // The router broadcasts and the phone has not joined yet: two states, both announced.
     expect(screen.getAllByRole('img', { name: 'WiFi conectado' }).length).toBe(1);

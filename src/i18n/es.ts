@@ -60,20 +60,24 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'lang.es': 'ES',
   'lang.en': 'ENG',
 
-  // Palette
+  // Palette (D45)
   'palette.label': 'Paleta de dispositivos',
-  'palette.title': 'Dispositivos',
-  'palette.routerTaken': 'Ya hay un router en el laboratorio.',
+  'palette.title': 'Añadir',
+  'palette.taken': 'Ya hay uno',
   'palette.full': 'El laboratorio ya tiene {max} dispositivos.',
   'palette.hint': 'Pulsa un dispositivo para añadirlo o arrástralo al lienzo.',
   'palette.trashHint': 'Suelta aquí para eliminar',
+  'palette.aboutSwitch': 'Más enchufes de cable',
+  'palette.aboutLaptop': 'Cable o WiFi',
+  'palette.aboutDesktop': 'Solo por cable',
+  'palette.aboutPhone': 'Solo por WiFi',
 
-  // Device kinds
+  // Device kinds: the names of the palette and the names a device is born with (D44, D45).
   'kind.router': 'Router',
   'kind.switch': 'Switch',
-  'kind.laptop': 'Laptop',
-  'kind.desktop': 'PC',
-  'kind.phone': 'Smartphone',
+  'kind.laptop': 'Portátil',
+  'kind.desktop': 'Ordenador',
+  'kind.phone': 'Móvil',
   'kind.internet': 'Internet',
 
   // Canvas
@@ -95,20 +99,30 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'status.online': 'Con salida a Internet',
   'status.offline': 'Sin salida a Internet',
 
-  // Device panel
+  // Device panel (D47)
   'panel.label': 'Panel del dispositivo seleccionado',
   'panel.internetFixed': 'El nodo Internet está fijo: no se puede mover ni eliminar.',
   'panel.connections': 'Conexiones',
-  'panel.addressing': 'Direccionamiento',
+  'panel.address': 'Su dirección en la red',
   'panel.configuration': 'Configuración',
+  'panel.details': 'Detalles técnicos',
   'panel.ports': 'Puertos',
   'panel.cable': 'Cable',
   'panel.phoneNoCable': 'Un móvil no admite cable: solo se conecta por WiFi.',
   'panel.connectByCable': 'Conectar por cable',
   'panel.cables': 'Cables',
-  'panel.send': 'Enviar un paquete',
+  'panel.send': 'Enviar un paquete de prueba',
   'panel.noTargets': 'No hay ningún otro dispositivo al que enviar.',
-  'panel.concepts': 'Conceptos',
+  'panel.allConcepts': 'Todos los conceptos',
+
+  // The glossary of the panel (D46): the question of the «?» and the term it asks about.
+  'glossary.question': '¿Qué es {term}?',
+  'glossary.ip': 'la IP',
+  'glossary.mac': 'la MAC',
+  'glossary.dhcp': 'DHCP',
+  'glossary.gateway': 'la puerta de enlace',
+  'glossary.wifi': 'la WiFi',
+  'glossary.cable': 'el cable frente a la WiFi',
 
   // Fields
   'field.name': 'Nombre',

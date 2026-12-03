@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Lab } from '../../domain/lab';
-import { LEVELS, type Level, type LevelDifficulty, type LevelId } from '../../domain/levels';
+import { levelsIn, type Level, type LevelDifficulty, type LevelId } from '../../domain/levels';
+import { deviceNames } from '../../i18n';
 import { useI18n } from '../../i18n/LanguageProvider';
 import type { UiKey } from '../../i18n/types';
 import { needsReplaceConfirmation } from '../labComparison';
@@ -114,7 +115,7 @@ export function difficultyBadgeClass(difficulty: LevelDifficulty): string {
  * open with nothing loaded (S68).
  */
 export function LevelsDialog({ open, lab, progress, onClose, onEnter }: LevelsDialogProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const firstCardRef = useRef<HTMLButtonElement>(null);
 
@@ -136,8 +137,9 @@ export function LevelsDialog({ open, lab, progress, onClose, onEnter }: LevelsDi
   if (!open) return null;
 
   // `order` is a visual suggestion (S67), so it decides the grid and nothing else. The data
-  // is copied before sorting: `LEVELS` is shared with the rest of the app.
-  const levels = [...LEVELS].sort((a, b) => a.order - b.order);
+  // is copied before sorting, and it is the set of the language on screen: entering a level
+  // loads the lab of that language, with its names (D44).
+  const levels = [...levelsIn(deviceNames(lang))].sort((a, b) => a.order - b.order);
 
   /** Enters a level, asking first when that would throw away work of the student's own (S68). */
   function enter(level: Level): void {

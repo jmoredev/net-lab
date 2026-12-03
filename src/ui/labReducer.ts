@@ -16,7 +16,14 @@ import {
   type Lab,
   type Result,
 } from '../domain/lab';
-import type { DeviceKind, DomainMessageCode, MessageParams, Point, PortRef } from '../domain/types';
+import type {
+  DeviceKind,
+  DeviceNames,
+  DomainMessageCode,
+  MessageParams,
+  Point,
+  PortRef,
+} from '../domain/types';
 
 /** Steps of undo kept in `past`: labs are small, but a classroom machine is not infinite (S81). */
 const HISTORY_LIMIT = 100;
@@ -39,7 +46,13 @@ export interface LabState {
 }
 
 export type LabAction =
-  | { type: 'add-device'; kind: DeviceKind; position: Point }
+  | {
+      type: 'add-device';
+      kind: DeviceKind;
+      position: Point;
+      /** The names of the language on screen, so the device is born with them (D44). */
+      names?: DeviceNames;
+    }
   | { type: 'move-device'; id: string; position: Point }
   | { type: 'rename-device'; id: string; name: string }
   | { type: 'delete-device'; id: string }
@@ -93,7 +106,7 @@ export function labStateWith(lab: Lab): LabState {
 export function labReducer(state: LabState, action: LabAction): LabState {
   switch (action.type) {
     case 'add-device': {
-      const result = addDevice(state.lab, action.kind, action.position);
+      const result = addDevice(state.lab, action.kind, action.position, action.names);
       if (!result.ok) return failed(state, result);
       const devices = result.value.devices;
       return {

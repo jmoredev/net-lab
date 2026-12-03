@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS } from '../../domain/levels';
+import { levelsIn } from '../../domain/levels';
+
+/** The ten levels as the domain builds them with no language at hand, which is English (D44). */
+const LEVELS = levelsIn();
 import {
   LEVEL_PROGRESS_STORAGE_KEY,
   emptyLevelProgress,

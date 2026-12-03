@@ -9,7 +9,7 @@ import {
   type Point,
   type Result,
 } from './lab';
-import type { DeviceKind } from './types';
+import { DEFAULT_DEVICE_NAMES, type DeviceKind, type DeviceNames } from './types';
 
 /**
  * Positions of the example lab on the 1240x800 canvas with 88px boxes: the router on
@@ -29,14 +29,17 @@ const AT: Record<string, Point> = {
  * Internet node, a switch on `lan1`, a wired laptop on `p2` and a laptop and a phone
  * joined by WiFi. Every client takes its address from DHCP (`.2`, `.3`, `.4` in device
  * order) and all of them reach the Internet.
+ *
+ * The names of the devices are the ones of the language on screen when the example is loaded
+ * (D44): the app passes `deviceNames(lang)` and this module never reads a dictionary.
  */
-export function createExampleLab(): Lab {
+export function createExampleLab(names: DeviceNames = DEFAULT_DEVICE_NAMES): Lab {
   const base = createLab();
-  const router = create('router', base, AT.router);
-  const netSwitch = create('switch', router.lab, AT.switchDevice);
-  const wiredLaptop = create('laptop', netSwitch.lab, AT.wiredLaptop);
-  const wirelessLaptop = create('laptop', wiredLaptop.lab, AT.wirelessLaptop);
-  const phone = create('phone', wirelessLaptop.lab, AT.phone);
+  const router = create('router', base, AT.router, names);
+  const netSwitch = create('switch', router.lab, AT.switchDevice, names);
+  const wiredLaptop = create('laptop', netSwitch.lab, AT.wiredLaptop, names);
+  const wirelessLaptop = create('laptop', wiredLaptop.lab, AT.wirelessLaptop, names);
+  const phone = create('phone', wirelessLaptop.lab, AT.phone, names);
 
   let lab = phone.lab;
   lab = unwrap(setWifiEnabled(lab, router.id, true));
@@ -49,8 +52,13 @@ export function createExampleLab(): Lab {
 }
 
 /** Adds one device and keeps its id, so the links below read by role and not by index. */
-function create(kind: DeviceKind, lab: Lab, position: Point): { lab: Lab; id: string } {
-  const next = unwrap(addDevice(lab, kind, position));
+function create(
+  kind: DeviceKind,
+  lab: Lab,
+  position: Point,
+  names: DeviceNames,
+): { lab: Lab; id: string } {
+  const next = unwrap(addDevice(lab, kind, position, names));
   const created = next.devices[next.devices.length - 1];
   return { lab: next, id: created.id };
 }

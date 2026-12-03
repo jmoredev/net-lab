@@ -1,4 +1,5 @@
 import type { DeviceKind } from '../domain/types';
+import type { UiKey } from '../i18n/types';
 
 /**
  * Addable kinds, in the order the palette shows them (S6, S7, D1). Lives outside the
@@ -8,3 +9,17 @@ export const PALETTE_KINDS: readonly DeviceKind[] = ['router', 'switch', 'laptop
 
 /** Drag payload used between the palette and the canvas. */
 export const PALETTE_MIME = 'application/x-net-lab-kind';
+
+/**
+ * The line under each label of the palette (D45): what the device is for, in the words of the
+ * artboard 05. The router has none while it can be added — the palette would be telling the
+ * student what a router is before they need it — and says «Ya hay uno» once it cannot.
+ */
+export const PALETTE_ABOUT: Record<DeviceKind, UiKey | null> = {
+  router: null,
+  switch: 'palette.aboutSwitch',
+  laptop: 'palette.aboutLaptop',
+  desktop: 'palette.aboutDesktop',
+  phone: 'palette.aboutPhone',
+  internet: null,
+};

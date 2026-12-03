@@ -54,7 +54,7 @@ function isDisabled(button: HTMLElement): boolean {
 /** Adds a laptop from the palette and deletes it from its own panel: two steps of history. */
 async function addAndDeleteLaptop(user: User): Promise<void> {
   await user.click(screen.getByRole('button', { name: ES['kind.laptop'] }));
-  selectDevice('Laptop-1');
+  selectDevice('Portátil-1');
   await user.click(screen.getByRole('button', { name: ES['action.deleteDevice'] }));
 }
 
@@ -92,16 +92,16 @@ describe('the shortcuts of the lab (S82)', () => {
   it('undoes a deletion with Ctrl+Z and redoes it with Ctrl+Y', async () => {
     const user = renderApp();
     await addAndDeleteLaptop(user);
-    expect(canvasCaptions('Laptop-1')).toHaveLength(0);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(0);
 
     press({ key: 'z', ctrlKey: true });
 
     // The laptop of the previous lab is back, cables and all.
-    expect(canvasCaptions('Laptop-1')).toHaveLength(1);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(1);
 
     press({ key: 'y', ctrlKey: true });
 
-    expect(canvasCaptions('Laptop-1')).toHaveLength(0);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(0);
   });
 
   it('redoes with Ctrl+Shift+Z as well, and with Command on a Mac keyboard', async () => {
@@ -110,18 +110,18 @@ describe('the shortcuts of the lab (S82)', () => {
 
     press({ key: 'z', ctrlKey: true });
     press({ key: 'Z', ctrlKey: true, shiftKey: true });
-    expect(canvasCaptions('Laptop-1')).toHaveLength(0);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(0);
 
     press({ key: 'z', metaKey: true });
-    expect(canvasCaptions('Laptop-1')).toHaveLength(1);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(1);
     press({ key: 'Z', metaKey: true, shiftKey: true });
-    expect(canvasCaptions('Laptop-1')).toHaveLength(0);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(0);
   });
 
   it('leaves the keystroke to the browser while the focus is in a text field', async () => {
     const user = renderApp();
     await user.click(screen.getByRole('button', { name: ES['kind.laptop'] }));
-    selectDevice('Laptop-1');
+    selectDevice('Portátil-1');
 
     const name = screen.getByLabelText(ES['field.name']);
     await user.clear(name);
@@ -131,7 +131,7 @@ describe('the shortcuts of the lab (S82)', () => {
     // neither prevents the keystroke nor changes the lab behind the field (S82).
     expect(fireEvent.keyDown(name, { key: 'z', ctrlKey: true })).toBe(true);
     expect((name as HTMLInputElement).value).toBe('Equipo de Ana');
-    expect(canvasCaptions('Laptop-1')).toHaveLength(1);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(1);
   });
 
   it('ignores a plain Z and a Z mixed with Alt, which are not the shortcuts of S82', async () => {
@@ -141,7 +141,7 @@ describe('the shortcuts of the lab (S82)', () => {
     press({ key: 'z' });
     press({ key: 'z', ctrlKey: true, altKey: true });
 
-    expect(canvasCaptions('Laptop-1')).toHaveLength(0);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(0);
   });
 
   it('does nothing at all when there is no history, and says nothing', async () => {
@@ -152,7 +152,7 @@ describe('the shortcuts of the lab (S82)', () => {
 
     // No banner: a shortcut that arrives too early is not a failure (S81).
     expect(screen.queryByRole('status')).toBeNull();
-    expect(canvasCaptions('Laptop-1')).toHaveLength(0);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(0);
   });
 
   it('saves the restored lab in the browser, exactly as any other change (S84)', async () => {
@@ -165,7 +165,7 @@ describe('the shortcuts of the lab (S82)', () => {
 
     // The history itself is session memory and is never written; the lab is stored as always.
     const stored = loadLab();
-    expect(stored?.devices.some((device) => device.name === 'Laptop-1')).toBe(true);
+    expect(stored?.devices.some((device) => device.name === 'Portátil-1')).toBe(true);
     expect(window.localStorage.getItem(STORAGE_KEY)).not.toContain('past');
   });
 });
@@ -190,12 +190,12 @@ describe('the two buttons of the history (S83)', () => {
     expect(isDisabled(redo)).toBe(true);
 
     await user.click(undo);
-    expect(canvasCaptions('Laptop-1')).toHaveLength(0);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(0);
     expect(isDisabled(undo)).toBe(true);
     expect(isDisabled(redo)).toBe(false);
 
     await user.click(redo);
-    expect(canvasCaptions('Laptop-1')).toHaveLength(1);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(1);
     expect(isDisabled(undo)).toBe(false);
     expect(isDisabled(redo)).toBe(true);
   });
@@ -204,15 +204,15 @@ describe('the two buttons of the history (S83)', () => {
     const user = renderApp();
     await user.click(screen.getByRole('button', { name: ES['kind.laptop'] }));
     await user.click(screen.getByRole('button', { name: ES['kind.desktop'] }));
-    expect(canvasCaptions('PC-1')).toHaveLength(1);
+    expect(canvasCaptions('Ordenador-1')).toHaveLength(1);
 
     // One button press undoes one step, and the shortcut picks up where it left off.
     await user.click(historyButton('action.undo'));
-    expect(canvasCaptions('PC-1')).toHaveLength(0);
-    expect(canvasCaptions('Laptop-1')).toHaveLength(1);
+    expect(canvasCaptions('Ordenador-1')).toHaveLength(0);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(1);
 
     press({ key: 'z', ctrlKey: true });
-    expect(canvasCaptions('Laptop-1')).toHaveLength(0);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(0);
   });
 });
 
@@ -224,16 +224,16 @@ describe('undo inside a level (S81, S69, S79)', () => {
   it('puts the goal back to red when the editing that fixed it is undone', async () => {
     const user = renderApp();
     await enterLevel(user, ES['levels.enchufa-portatil.title']);
-    expect(metOf(onlineSentence('Laptop-1'))).toBe('false');
+    expect(metOf(onlineSentence('Portátil-1'))).toBe('false');
 
     // The whole level in one cable, plugged from the panel of the laptop.
-    selectDevice('Laptop-1');
+    selectDevice('Portátil-1');
     await user.click(screen.getByRole('button', { name: 'LAN 1' }));
-    expect(metOf(onlineSentence('Laptop-1'))).toBe('true');
+    expect(metOf(onlineSentence('Portátil-1'))).toBe('true');
 
     press({ key: 'z', ctrlKey: true });
 
-    expect(metOf(onlineSentence('Laptop-1'))).toBe('false');
+    expect(metOf(onlineSentence('Portátil-1'))).toBe('false');
     expect(within(goalsPanel()).queryByRole('status')).toBeNull();
   });
 
@@ -242,7 +242,7 @@ describe('undo inside a level (S81, S69, S79)', () => {
     await enterLevel(user, ES['levels.enchufa-portatil.title']);
 
     // The reason behind the quiz, revealed once in this session.
-    selectDevice('Laptop-1');
+    selectDevice('Portátil-1');
     expect(screen.getByText(ES['quiz.question'])).not.toBeNull();
     await user.click(screen.getByRole('button', { name: ES['quiz.option.not-connected'] }));
     expect(screen.getByText('Este dispositivo no está conectado a ninguna red.')).not.toBeNull();
@@ -250,10 +250,10 @@ describe('undo inside a level (S81, S69, S79)', () => {
     // The fix, and its undo: the laptop is disconnected again, with the same reason.
     await user.click(screen.getByRole('button', { name: 'LAN 1' }));
     press({ key: 'z', ctrlKey: true });
-    expect(metOf(onlineSentence('Laptop-1'))).toBe('false');
+    expect(metOf(onlineSentence('Portátil-1'))).toBe('false');
 
     // The pair was already revealed: the diagnosis comes back without the question (S79).
-    selectDevice('Laptop-1');
+    selectDevice('Portátil-1');
     expect(screen.queryByText(ES['quiz.question'])).toBeNull();
     expect(screen.getByText('Este dispositivo no está conectado a ninguna red.')).not.toBeNull();
   });

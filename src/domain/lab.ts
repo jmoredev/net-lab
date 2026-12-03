@@ -1,6 +1,7 @@
 import { hostOctet, isHostIp, isIpv4, networkOf } from './subnet';
 import {
   CAPABILITIES,
+  DEFAULT_DEVICE_NAMES,
   fail,
   ok,
   MAX_DEVICES,
@@ -8,6 +9,7 @@ import {
   type AddressingMode,
   type Device,
   type DeviceKind,
+  type DeviceNames,
   type Lab,
   type Link,
   type Point,
@@ -15,7 +17,7 @@ import {
   type Result,
 } from './types';
 
-export type { AddressingMode, Device, DeviceKind, Lab, Link, Point, PortRef, Result } from './types';
+export type { AddressingMode, Device, DeviceKind, DeviceNames, Lab, Link, Point, PortRef, Result } from './types';
 
 export const INTERNET_ID = 'internet';
 export const PUBLIC_NETWORK = '203.0.113';
@@ -70,7 +72,12 @@ export function availablePorts(lab: Lab, deviceId: string): string[] {
   return portsOf(device).filter((portId) => portIsFree(lab, deviceId, portId));
 }
 
-export function addDevice(lab: Lab, kind: DeviceKind, position: Point): Result<Lab> {
+export function addDevice(
+  lab: Lab,
+  kind: DeviceKind,
+  position: Point,
+  names: DeviceNames = DEFAULT_DEVICE_NAMES,
+): Result<Lab> {
   if (kind === 'internet') return fail('internet-not-addable', 'El nodo Internet no se puede añadir.');
   if (kind === 'router' && lab.router) return fail('router-already-exists', 'Ya hay un router en el laboratorio.');
   if (userDeviceCount(lab) >= MAX_DEVICES) {
@@ -83,7 +90,7 @@ export function addDevice(lab: Lab, kind: DeviceKind, position: Point): Result<L
   const device: Device = {
     id: `d${seq}`,
     kind,
-    name: defaultName(lab, kind),
+    name: defaultName(lab, kind, names),
     mac: macFor(seq),
     position,
     ethernetEnabled: portsOfKind(kind).length > 0,
@@ -365,15 +372,37 @@ export function setAddressing(lab: Lab, deviceId: string, patch: AddressingPatch
   );
 }
 
-function defaultName(lab: Lab, kind: DeviceKind): string {
-  const label = CAPABILITIES[kind].label;
+/**
+ * The name a device of `kind` is born with (S25, D44): the label of its kind in the language
+ * it is being created in, numbered per kind.
+ *
+ * The number continues from the highest one a device of that kind already carries, whatever
+ * word precedes it: a lab holding `Portátil-1` and `Portátil-2` gives the next English laptop
+ * `Laptop-3`, so a language switch never creates a duplicate and never restarts the counting
+ * (D44). The final loop keeps the old guarantee too: a name written by hand can hold the
+ * candidate, and then the next free number is used.
+ */
+function defaultName(lab: Lab, kind: DeviceKind, names: DeviceNames): string {
+  const label = names[kind];
   if (kind === 'router') return label;
-  let n = 1;
+
+  let next = 1;
+  for (const device of lab.devices) {
+    if (device.kind !== kind) continue;
+    const numbered = TRAILING_NUMBER.exec(device.name);
+    if (numbered === null) continue;
+    next = Math.max(next, Number(numbered[1]) + 1);
+  }
   // Lowercased, like `renameDevice` compares: otherwise a device renamed to `LAPTOP-1` would
   // not be seen here and the next laptop would be born as a duplicate `Laptop-1`.
-  while (lab.devices.some((device) => device.name.toLowerCase() === `${label}-${n}`.toLowerCase())) n += 1;
-  return `${label}-${n}`;
+  while (lab.devices.some((device) => device.name.toLowerCase() === `${label}-${next}`.toLowerCase())) {
+    next += 1;
+  }
+  return `${label}-${next}`;
 }
+
+/** The trailing number of a default name, like the `2` of `Portátil-2`. */
+const TRAILING_NUMBER = /-(\d+)$/;
 
 /**
  * The factory MAC of the device created with `seq` (S61). The case payload does not carry

@@ -293,19 +293,36 @@ body {
   list-style: none;
 }
 
+/* The buttons of the artboard 05 (D45): icon and label, with the use of the device under it.
+   Two rows of a grid so the icon spans both lines, and 48px tall, which is the click target
+   S90 asks for on a 15-inch laptop. */
 .palette__button {
-  display: flex;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 0 10px;
   width: 100%;
-  padding: 10px 12px;
+  min-height: 48px;
+  padding: 8px 10px;
   font: inherit;
+  text-align: left;
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   cursor: grab;
   transition: border-color 120ms ease;
+}
+
+.palette__button > .glyph {
+  grid-row: span 2;
+}
+
+.palette__about {
+  grid-column: 2;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  color: var(--text-muted);
 }
 
 .palette__button:hover:not(:disabled) {
@@ -603,12 +620,45 @@ body {
 }
 
 .panel__kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);
+}
+
+/* The state of the device, first under its name (D47.2): the word and the shape carry it, the
+   colour only reinforces it. */
+.panel__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.panel__status--online {
+  color: var(--state-online);
+  background: color-mix(in srgb, var(--state-online) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--state-online) 35%, var(--border));
+}
+
+.panel__status--offline {
+  color: var(--state-offline);
+  background: color-mix(in srgb, var(--state-offline) 7%, var(--surface));
+  border-color: color-mix(in srgb, var(--state-offline) 30%, var(--border));
+}
+
+.panel__status-mark {
+  font-weight: 700;
 }
 
 .panel__name-static {
@@ -625,6 +675,9 @@ body {
 }
 
 .panel__subtitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 0.8125rem;
   font-weight: 600;
@@ -642,7 +695,11 @@ body {
   font-size: 0.9375rem;
 }
 
+/* The labels of the panel carry their «?» when the term has an analogy (D46). */
 .panel__key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: var(--text-muted);
 }
 
@@ -894,6 +951,92 @@ body {
   padding-left: 8px;
   font-size: 0.9375rem;
   border-left: 2px solid var(--border);
+}
+
+/* The disclosures of the panel (D46, D47): «Detalles técnicos», «Enviar un paquete de
+   prueba» and «Todos los conceptos» start closed and only mount their content when open. */
+.panel__details {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.panel__summary {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.panel__summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.panel__details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+/* The «?» of the glossary (D46): a round chip next to the term, filled while it is open. */
+.glossary__toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.glossary__toggle[aria-expanded='true'] {
+  color: var(--surface);
+  background: var(--accent);
+}
+
+.glossary__toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The explanation and its analogy, right below the row that asked for them (D46). */
+.glossary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  font-size: 0.875rem;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+}
+
+.glossary__explanation {
+  margin: 0;
+}
+
+.glossary__analogy {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* A field with the «?» of its term on the same line (D46). */
+.field__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field__line .field__input {
+  flex: 1;
+  min-width: 0;
 }
 
 /* While a packet travels the whole lab is locked (S23); display: contents

@@ -17,12 +17,47 @@ Estado: los cuatro bloques están aprobados por el usuario (L3). La implementaci
 
 **S91 — Propuesta de diseño.** «Además dame una propuesta de diseño de la interfaz con design»: direcciones en `design/interfaz-aula/`, antes de implementar.
 
+## Decisiones
+
+**D44 — Los nombres por defecto dependen del idioma en el momento de crear el dispositivo (sustituye a D25 de `odd/tasks/i18n.md`).** Lo eligió el usuario (L8).
+- En español nacen como `Router`, `Switch-N`, `Portátil-N`, `Ordenador-N` y `Móvil-N`.
+- En inglés siguen como hasta ahora: `Router`, `Switch-N`, `Laptop-N`, `PC-N` y `Smartphone-N`.
+- El idioma activo decide el nombre cuando se añade desde la paleta, cuando se carga el ejemplo y cuando se construye el laboratorio de un nivel.
+- Un dispositivo que ya existe nunca se renombra: ni al cambiar de idioma ni en laboratorios o casos guardados.
+- La numeración sigue siendo creciente y sin duplicados, también si hay nombres de los dos idiomas en el mismo laboratorio.
+- Los objetivos de nivel siguen funcionando, porque señalan dispositivos por id y no por nombre. Si alguno usa el nombre, se adapta.
+
+**D45 — Paleta del artboard 05.**
+- Título de la paleta: «Añadir».
+- Etiquetas: `Router`, `Switch`, `Portátil`, `Ordenador` y `Móvil`, en español de España. En inglés se quedan `Router`, `Switch`, `Laptop`, `PC` y `Smartphone`.
+- Bajo cada etiqueta, una línea que dice para qué sirve: Switch «Más enchufes de cable», Portátil «Cable o WiFi», Ordenador «Solo por cable», Móvil «Solo por WiFi». Con el router ya puesto, su botón deshabilitado dice «Ya hay uno», y desaparece la nota roja «Ya hay un router en el laboratorio.» de la paleta, lo que cubre ese punto de S87.
+- Todo esto tiene su versión en inglés.
+
+**D46 — Glosario «?» en el panel.**
+- Junto a los términos con analogía en `src/ui/analogies.ts` (IP, MAC, DHCP, puerta de enlace, WiFi y cable frente a WiFi) aparece un botón «?».
+- El botón despliega justo debajo la explicación y la analogía que ya existen, y se vuelve a pulsar para plegarlas.
+- Tiene `aria-expanded` y un nombre accesible «¿Qué es {término}?». Solo hay una explicación abierta a la vez.
+- La sección «Conceptos» del final pasa a un `<details>` plegado «Todos los conceptos». El diccionario de «Más opciones» es de T4.
+
+**D47 — Orden del panel de un cliente (artboard 05).**
+1. Tipo, con su icono, y nombre editable.
+2. El estado «Con/Sin salida a Internet».
+3. El diagnóstico o la pregunta.
+4. Las conexiones. Su rediseño es de T3.
+5. «Su dirección en la red», siempre visible: IP y puerta de enlace con su «?», y el modo Automática (DHCP)/Manual con los campos de la IP manual, que los niveles piden.
+6. Un `<details>` plegado «Detalles técnicos» con la MAC, los puertos y la lista de cables.
+7. Un `<details>` plegado «Enviar un paquete de prueba».
+8. «Eliminar dispositivo».
+9. «Todos los conceptos», plegado.
+
+El router mantiene visible su configuración (IP LAN y rango DHCP, con «?» en DHCP), porque es lo que piden los niveles 9 y 10. La MAC y los puertos del router van a «Detalles técnicos».
+
 ## Tasks
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 — Propuesta de diseño: sincronizar el sistema de diseño y tres direcciones en `design/interfaz-aula/` | S91, S86–S90 | inline | hecho, sin commit (espera la elección) |
-| T2 — Bloque 1: vocabulario unificado, glosario «?» y panel por niveles de detalle | S86, S90 | pendiente de T1 | — |
+| T1 — Propuesta de diseño: sincronizar el sistema de diseño y tres direcciones en `design/interfaz-aula/` | S91, S86–S90 | inline | 4422dc4 |
+| T2 — Bloque 1: vocabulario unificado, glosario «?» y panel por niveles de detalle | S86, S90, D44–D47 | worker + inline | (este commit) |
 | T3 — Bloque 2: estados y mensajes que no confunden | S87, S90 | pendiente de T1 | — |
 | T4 — Bloque 3: bienvenida, estado vacío y Desafíos destacado | S88, S90 | pendiente de T1 | — |
 | T5 — Bloque 4: legible en 1366×768 y en el proyector | S89, S90 | pendiente de T1 | — |
@@ -36,3 +71,5 @@ Estado: los cuatro bloques están aprobados por el usuario (L3). La implementaci
 - **L5** — Diseño entregado en `design/interfaz-aula/`, con el sistema sincronizado en `design/system.md` y `design/system.html` desde `src/styles.css`. Artboards a 1366×768: `01-ficha-amable.html` (misma estructura, panel rehecho), `02-mision-guiada.html` (columna de misión y pestañas), `03-lienzo-protagonista.html` (panel abajo y diccionario fijo) y `04-bienvenida.html` (común a las tres). Falta que el usuario elija una dirección; las otras quedan como alternativas.
 - **L6** — Recomendación: la 01 como base, con los pasos de la 02 en la franja del nivel, el diccionario completo en «Más opciones» y la 04. Se propone un artboard 05 combinado antes de implementar. El usuario: «Son portátiles de 15 pulgadas en llo que trabajan». S90 se reescribe con el touchpad y el área útil real.
 - **L7** — El usuario: «Si, haz el artboard». Se añade `design/interfaz-aula/05-combinada-portatil.html` (1366×620): la estructura de la 01, los pasos de la 02 en la franja del nivel, el cableado por clics («¿A qué equipo lo enchufas?», que usa el primer enchufe libre), enchufes de 22 px con resaltado y etiqueta al pasar el puntero, y equipos que reciben el foco. Pendiente: que el usuario lo apruebe para pasarlo a implementar.
+- **L8** — El usuario: «Adelante». El artboard 05 es el elegido y las direcciones 01–03 quedan como alternativas. Rama `feat/interfaz-amigable`; T1 queda en `4422dc4`. Antes de T2 se le preguntó por el conflicto con D25. Respuesta: «Según el idioma al crearlos» → D44. D45–D47 concretan el bloque 1 a partir del artboard 05.
+- **L9** — T2: el worker implementó D44–D47 con tests nuevos (`defaultNames` de dominio y de UI, `glossary`, `panelOrder`), pero se colgó dos veces en un bash, con la misma causa. Lo que faltaba se cerró inline: 40 pins viejos de nombres en `appLevels`, `quizPanel` y `undoRedo` actualizados a los nombres en español (los tests de `GoalsPanel` siguen en inglés porque montan el `startLab` del dominio, que se construye en inglés por defecto), el bloque «Enviar un paquete de prueba» abierto antes de elegir destino y un TS6133. Resultado: `typecheck` limpio, **588 tests en verde**, build OK. La comprobación en el navegador se hizo por el DOM, porque las capturas de ego-browser fallaron con `PageUnresponsiveError`: la paleta, el orden de los bloques y la explicación del «?» coinciden con D45–D47.

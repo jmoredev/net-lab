@@ -23,7 +23,10 @@ import {
   setRouterLanIp,
   type Lab,
 } from '../../domain/lab';
-import { LEVELS, type Level } from '../../domain/levels';
+import { levelsIn, type Level } from '../../domain/levels';
+
+/** The ten levels as the domain builds them with no language at hand, which is English (D44). */
+const LEVELS = levelsIn();
 import type { Result } from '../../domain/types';
 import { ES } from '../../i18n/es';
 import { LanguageProvider } from '../../i18n/LanguageProvider';
@@ -172,7 +175,7 @@ function selectDevice(name: string): void {
 
 /** Level 3 asks for one laptop online: joining the WiFi of the router is the whole level. */
 async function solveLevel3(user: ReturnType<typeof userEvent.setup>): Promise<void> {
-  selectDevice('Laptop-1');
+  selectDevice('Portátil-1');
   await user.click(screen.getByRole('button', { name: ES['action.connectWifi'] }));
 }
 
@@ -244,13 +247,13 @@ describe('entering a level (S68, S69)', () => {
 
     // The selector is out of the way and the initial lab of the level is on screen.
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(canvasCaption('Laptop-1')).not.toBeNull();
+    expect(canvasCaption('Portátil-1')).not.toBeNull();
 
     // The panel shows the consigna and the goals, all of them red at the start.
     const panel = goalsPanel();
     expect(within(panel).getByRole('heading', { name: ES['levels.enchufa-portatil.title'] })).not.toBeNull();
     expect(within(panel).getByText(ES['levels.enchufa-portatil.brief'])).not.toBeNull();
-    expect(metOf(onlineSentence('Laptop-1'))).toBe('false');
+    expect(metOf(onlineSentence('Portátil-1'))).toBe('false');
     expect(statusBanner()).toBeNull();
 
     // The progress store knows where the student is, and nothing is completed yet.
@@ -265,7 +268,7 @@ describe('entering a level (S68, S69)', () => {
     render(<App />);
 
     await enterLevel(user, ES['levels.enchufa-portatil.title']);
-    selectDevice('Laptop-1');
+    selectDevice('Portátil-1');
     const name = screen.getByLabelText(ES['field.name']);
     await user.clear(name);
     await user.type(name, 'Equipo de Ana{Enter}');
@@ -330,12 +333,12 @@ describe('the goals panel is live (S69)', () => {
     render(<App />);
 
     await enterLevel(user, ES['levels.wifi-sin-enganchar.title']);
-    expect(metOf(onlineSentence('Laptop-1'))).toBe('false');
+    expect(metOf(onlineSentence('Portátil-1'))).toBe('false');
 
     await solveLevel3(user);
 
     // Re-evaluated against the lab on screen, with no stale answer from the first render.
-    expect(metOf(onlineSentence('Laptop-1'))).toBe('true');
+    expect(metOf(onlineSentence('Portátil-1'))).toBe('true');
     expect(within(goalsPanel()).getByRole('status').textContent).toBe(ES['levels.done']);
     expect(within(goalsPanel()).getByRole('button', { name: ES['levels.next'] })).not.toBeNull();
     expect(
@@ -364,8 +367,8 @@ describe('the goals panel is live (S69)', () => {
     expect(afterCompletion).toBe(afterEntry + 1);
 
     // Two more renders of the same panel save nothing: the completion is already stored.
-    selectDevice('Laptop-1');
-    selectDevice('Laptop-1');
+    selectDevice('Portátil-1');
+    selectDevice('Portátil-1');
     expect(statusBanner()).not.toBeNull();
     expect(progressWrites()).toBe(afterCompletion);
   });
@@ -382,7 +385,7 @@ describe('the goals panel is live (S69)', () => {
     expect(
       within(goalsPanel()).getByRole('heading', { name: ES['levels.switch-del-aula.title'] }),
     ).not.toBeNull();
-    expect(canvasCaption('PC-1')).not.toBeNull();
+    expect(canvasCaption('Ordenador-1')).not.toBeNull();
     expect(loadLevelProgress()).toEqual({
       superados: ['wifi-sin-enganchar'],
       ultimo: 'switch-del-aula',
@@ -412,7 +415,7 @@ describe('replaying a completed level (S69)', () => {
     await user.click(card);
 
     // Replayed from the start lab: the goal is red again, and the badge is still earned.
-    expect(metOf(onlineSentence('Laptop-1'))).toBe('false');
+    expect(metOf(onlineSentence('Portátil-1'))).toBe('false');
     expect(statusBanner()).toBeNull();
     expect(loadLevelProgress()).toEqual({
       superados: ['wifi-sin-enganchar'],
@@ -767,7 +770,7 @@ describe('another door ends the level (S70)', () => {
     // The case of the file is what the student works on now: its brief is on screen and the
     // laptop of the level is gone from the canvas (S56, S70).
     expect(screen.getByRole('heading', { name: 'La red de clase' })).not.toBeNull();
-    expect(canvasCaptions('Laptop-1')).toHaveLength(0);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(0);
   });
 });
 
@@ -784,7 +787,7 @@ describe('the free-mode editor is untouched (S70)', () => {
       lab: Lab;
     };
     expect(stored.version).toBe(1);
-    expect(stored.lab.devices.map((device) => device.name)).toContain('Laptop-1');
+    expect(stored.lab.devices.map((device) => device.name)).toContain('Portátil-1');
   });
 });
 
@@ -801,7 +804,7 @@ describe('the configuration levels of S74 in the app (S73, S74)', () => {
 
     await enterLevel(user, ES['levels.la-red-del-otro-aula.title']);
     const network = routerNetworkSentence('192.168.5.1', 100, 200);
-    const address = addressSentence('Laptop-1', '192.168.5.10', '192.168.5.1');
+    const address = addressSentence('Portátil-1', '192.168.5.10', '192.168.5.1');
     expect(metOf(network)).toBe('false');
     expect(metOf(address)).toBe('false');
 
@@ -812,7 +815,7 @@ describe('the configuration levels of S74 in the app (S73, S74)', () => {
     expect(metOf(network)).toBe('true');
     expect(metOf(address)).toBe('false');
 
-    selectDevice('Laptop-1');
+    selectDevice('Portátil-1');
     await fill(user, ES['field.manualIp'], '192.168.5.10');
     await fill(user, ES['field.gateway'], '192.168.5.1');
 
@@ -833,13 +836,13 @@ describe('the configuration levels of S74 in the app (S73, S74)', () => {
 
     await enterLevel(user, ES['levels.el-aula-rotulada.title']);
     expect(metOf(namedSentence('Router', 'Router-2B'))).toBe('false');
-    expect(metOf(namedSentence('PC-1', 'PC-Docente'))).toBe('false');
+    expect(metOf(namedSentence('Ordenador-1', 'PC-Docente'))).toBe('false');
 
     selectDevice('Router');
     await fill(user, ES['field.name'], 'Router-2B');
     expect(metOf(namedSentence('Router-2B', 'Router-2B'))).toBe('true');
 
-    selectDevice('PC-1');
+    selectDevice('Ordenador-1');
     await fill(user, ES['field.name'], 'PC-Docente');
 
     expect(within(goalsPanel()).getByRole('status').textContent).toBe(ES['levels.done']);
@@ -865,7 +868,7 @@ describe('the configuration levels of S74 in the app (S73, S74)', () => {
     await enterLevel(user, ES['levels.el-aula-rotulada.title']);
     selectDevice('Router');
     await fill(user, ES['field.name'], 'Router-2B');
-    selectDevice('PC-1');
+    selectDevice('Ordenador-1');
     await fill(user, ES['field.name'], 'PC-Docente');
 
     expect(loadLevelProgress().superados).toHaveLength(LEVELS.length);
@@ -883,7 +886,7 @@ describe('the configuration levels of S74 in the app (S73, S74)', () => {
     await enterLevel(user, ES['levels.el-aula-rotulada.title']);
     selectDevice('Router');
     await fill(user, ES['field.name'], 'Router-2B');
-    selectDevice('PC-1');
+    selectDevice('Ordenador-1');
     await fill(user, ES['field.name'], 'PC-Docente');
 
     const panel = goalsPanel();

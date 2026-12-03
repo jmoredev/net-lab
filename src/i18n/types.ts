@@ -58,13 +58,17 @@ export type UiKey =
   | 'lang.switcher'
   | 'lang.es'
   | 'lang.en'
-  // Palette.
+  // Palette (D45): the title, the line under each label and the disabled router.
   | 'palette.label'
   | 'palette.title'
-  | 'palette.routerTaken'
+  | 'palette.taken'
   | 'palette.full'
   | 'palette.hint'
   | 'palette.trashHint'
+  | 'palette.aboutSwitch'
+  | 'palette.aboutLaptop'
+  | 'palette.aboutDesktop'
+  | 'palette.aboutPhone'
   // Device names of the palette, resolved instead of `CAPABILITIES[kind].label` (S40).
   | 'kind.router'
   | 'kind.switch'
@@ -88,12 +92,14 @@ export type UiKey =
   // Shared state words: the panel rows and the hover summary say the same thing (S22, S29).
   | 'status.online'
   | 'status.offline'
-  // Selected device panel.
+  // Selected device panel (D47): the blocks in the order of the artboard, the two disclosures
+  // of the technical detail and the glossary that every term with an analogy carries (D46).
   | 'panel.label'
   | 'panel.internetFixed'
   | 'panel.connections'
-  | 'panel.addressing'
+  | 'panel.address'
   | 'panel.configuration'
+  | 'panel.details'
   | 'panel.ports'
   | 'panel.cable'
   | 'panel.phoneNoCable'
@@ -101,7 +107,15 @@ export type UiKey =
   | 'panel.cables'
   | 'panel.send'
   | 'panel.noTargets'
-  | 'panel.concepts'
+  | 'panel.allConcepts'
+  // The «?» of the glossary (D46): the question it asks, and the short name of each term.
+  | 'glossary.question'
+  | 'glossary.ip'
+  | 'glossary.mac'
+  | 'glossary.dhcp'
+  | 'glossary.gateway'
+  | 'glossary.wifi'
+  | 'glossary.cable'
   // Field labels.
   | 'field.name'
   | 'field.mac'

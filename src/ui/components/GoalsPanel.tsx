@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Lab } from '../../domain/lab';
-import { LEVELS, evaluateGoals, isLevelComplete, type Goal, type Level } from '../../domain/levels';
+import { LEVEL_IDS, evaluateGoals, isLevelComplete, type Goal, type Level } from '../../domain/levels';
 import { useI18n } from '../../i18n/LanguageProvider';
 import type { MessageKey, MessageParams } from '../../i18n/types';
 import type { LevelProgress } from '../levelProgress';
@@ -42,8 +42,9 @@ export interface GoalsPanelProps {
   /** The lab on screen: every render answers the goals against it, never against a cache (S69). */
   lab: Lab;
   /**
-   * `superados` and `ultimo`: the walk is over only when every level of `LEVELS` is completed,
-   * and that is a question about the progress, not about standing on the last level (R3-001).
+   * `superados` and `ultimo`: the walk is over only when every one of the ten levels is
+   * completed, and that is a question about the progress, not about standing on the last one
+   * (R3-001).
    */
   progress: LevelProgress;
   /** How to enter the next level, or `null` on the last one, which offers going back (S69). */
@@ -75,9 +76,10 @@ export function GoalsPanel({ level, lab, progress, onNext, onBackToLevels, onCom
   /**
    * The sentence «lo has completado todo» is about the ten levels, never about being on the
    * tenth: the free jump of S67 lets a student land on the last level with nine still pending,
-   * and S69 marks each level on its own. So it needs every id of `LEVELS` in `superados`.
+   * and S69 marks each level on its own. So it needs every id of the walk in `superados`, and
+   * those ids do not depend on the language the levels are built in (D44).
    */
-  const allLevelsCompleted = LEVELS.every((entry) => progress.superados.includes(entry.id));
+  const allLevelsCompleted = LEVEL_IDS.every((id) => progress.superados.includes(id));
 
   useEffect(() => {
     if (!complete || reported.current === level.id) return;

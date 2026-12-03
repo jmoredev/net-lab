@@ -148,6 +148,27 @@ export const CAPABILITIES: Record<DeviceKind, Capabilities> = {
 };
 
 /**
+ * The names a device kind is born with, in one language (D44). The domain never reads a
+ * dictionary: whoever creates a device says how its kind is called, and the catalogue is the
+ * only place that knows the words (`deviceNames(lang)` in `src/i18n`).
+ */
+export type DeviceNames = Record<DeviceKind, string>;
+
+/**
+ * The names of a lab built with no language at hand, like the domain suite: the English ones
+ * the app has always used. The app itself always passes the names of the language on screen,
+ * because in Spanish a laptop is born as `Portátil-1` and a phone as `Móvil-1` (D44).
+ */
+export const DEFAULT_DEVICE_NAMES: DeviceNames = {
+  router: CAPABILITIES.router.label,
+  switch: CAPABILITIES.switch.label,
+  laptop: CAPABILITIES.laptop.label,
+  desktop: CAPABILITIES.desktop.label,
+  phone: CAPABILITIES.phone.label,
+  internet: CAPABILITIES.internet.label,
+};
+
+/**
  * Upper bound of user devices (S47, D29). The Internet node is always there and is not
  * counted, so this number means the same as the one in a case payload.
  */
