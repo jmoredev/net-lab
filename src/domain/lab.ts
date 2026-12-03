@@ -1,4 +1,5 @@
 import { hostOctet, isHostIp, isIpv4, networkOf } from './subnet';
+import { isCovered } from './coverage';
 import {
   CAPABILITIES,
   DEFAULT_DEVICE_NAMES,
@@ -248,6 +249,11 @@ export function connectWifi(lab: Lab, deviceId: string, associated: boolean): Re
     if (!router) return fail('no-wifi-network', 'No hay ninguna red WiFi disponible.');
     if (!router.wifiEnabled) return fail('router-wifi-off', 'El WiFi del router está desactivado.');
     if (!device.wifiEnabled) return fail('wifi-disabled', 'La conexión WiFi está desactivada en este dispositivo.');
+    // D64: coverage is derived from the positions, so joining from outside both circles fails
+    // with its own code, after every guard that has always been checked first.
+    if (!isCovered(lab, device.position)) {
+      return fail('out-of-coverage', 'Este dispositivo está fuera de la cobertura WiFi.');
+    }
   }
   return ok(replaceDevice(lab, deviceId, { ...device, wifiAssociated: associated }));
 }

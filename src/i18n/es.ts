@@ -299,11 +299,12 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'welcome.seeAllLevels': 'Ver todos los desafíos',
   'welcome.freeLab': 'Prefiero montar mi red libremente',
 
-  // Domain diagnostics (S22): the eleven rows of the diagnosis table.
+  // Domain diagnostics (S22): the twelve rows of the diagnosis table.
   'ethernet-disabled': 'La conexión Ethernet está desactivada en este dispositivo.',
   'wifi-disabled': 'La conexión WiFi está desactivada en este dispositivo.',
   'not-connected': 'Este dispositivo no está conectado a ninguna red.',
   'router-wifi-off': 'El WiFi del router está desactivado.',
+  'out-of-coverage': 'Este dispositivo está fuera de la cobertura WiFi.',
   'dead-end-cable': 'Este cable va a {device}, que no da salida a Internet.',
   'no-lease': 'El router no tiene direcciones libres en su rango DHCP.',
   'ip-outside-subnet': 'La IP {ip} no pertenece a la subred {network}.0.',
@@ -323,11 +324,12 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'quiz.blockedSend':
     'El paquete no salió: {name} no llega a internet. Arriesga su diagnóstico para ver por qué.',
 
-  // The eleven short labels of S77, one per code of the table above.
+  // The twelve short labels of S77, one per code of the table above.
   'quiz.option.ethernet-disabled': 'La conexión por cable está desactivada',
   'quiz.option.wifi-disabled': 'El WiFi está apagado',
   'quiz.option.not-connected': 'No está conectado a ninguna red',
   'quiz.option.router-wifi-off': 'El WiFi del router está apagado',
+  'quiz.option.out-of-coverage': 'Está demasiado lejos del router: fuera de la cobertura WiFi',
   'quiz.option.dead-end-cable': 'Su cable no llega al router',
   'quiz.option.no-lease': 'No recibe dirección del router',
   'quiz.option.ip-outside-subnet': 'Su IP es de otra red',
@@ -336,12 +338,13 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'quiz.option.router-no-wan': 'El router no tiene línea a Internet',
   'quiz.option.router-no-wan-address': 'El router no pidió su dirección pública',
 
-  // The eleven hints of S78: they point at where to look without naming the reason.
+  // The twelve hints of S78: they point at where to look without naming the reason.
   'quiz.hint.ethernet-disabled': 'Mira si este equipo tiene la conexión por cable activada.',
   'quiz.hint.wifi-disabled':
     'La radio también se puede apagar: mira qué conexiones tiene encendidas.',
   'quiz.hint.not-connected': 'Ningún camino llega al router: mira cables y WiFi.',
   'quiz.hint.router-wifi-off': 'El problema puede no estar en este equipo: mira el router.',
+  'quiz.hint.out-of-coverage': 'Mira los círculos alrededor del router: ¿está este equipo dentro de alguno?',
   'quiz.hint.dead-end-cable': 'Sigue el cable con el dedo: ¿a dónde termina?',
   'quiz.hint.no-lease': 'El router reparte direcciones: ¿le está tocando una a este equipo?',
   'quiz.hint.ip-outside-subnet': 'Compara los tres primeros números de la IP con los del router.',

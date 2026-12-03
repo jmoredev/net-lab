@@ -122,6 +122,7 @@ function optionLabels(): Record<DiagnosticMessageCode, string> {
     'wifi-disabled': ES['quiz.option.wifi-disabled'],
     'not-connected': ES['quiz.option.not-connected'],
     'router-wifi-off': ES['quiz.option.router-wifi-off'],
+    'out-of-coverage': ES['quiz.option.out-of-coverage'],
     'dead-end-cable': ES['quiz.option.dead-end-cable'],
     'no-lease': ES['quiz.option.no-lease'],
     'ip-outside-subnet': ES['quiz.option.ip-outside-subnet'],
@@ -355,6 +356,18 @@ function beforeLaptopWithoutRadio(): void {
   window.location.hash = `#c=${encoded.payload}`;
 }
 
+/**
+ * A laptop placed in the far corner, outside every circle of the router (D63). The free lab can
+ * build it by dragging, and `#c=` is the shortest door to the same state.
+ */
+function beforeFarLaptop(): void {
+  const withRouter = unwrap(addLabDevice(createLab(), 'router', { x: 100, y: 100 }));
+  const withLaptop = unwrap(addLabDevice(withRouter, 'laptop', { x: 1000, y: 700 }));
+  const encoded = encodeCase({ meta: null, lab: withLaptop });
+  if (!encoded.ok) throw new Error('expected the case to encode');
+  window.location.hash = `#c=${encoded.payload}`;
+}
+
 /** D41a: the student's own work in progress, shown directly in the free lab. */
 const EVIDENT_IN_FREE_LAB: FreeLabFailure[] = [
   {
@@ -400,6 +413,14 @@ const EVIDENT_IN_FREE_LAB: FreeLabFailure[] = [
       selectDevice('Router');
       await user.click(screen.getByLabelText(ES['field.wifi']));
       selectDevice('Portátil-1');
+    },
+  },
+  {
+    code: 'out-of-coverage',
+    sentence: 'Este dispositivo está fuera de la cobertura WiFi.',
+    before: beforeFarLaptop,
+    arrange: async () => {
+      selectDevice('Laptop-1');
     },
   },
 ];

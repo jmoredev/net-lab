@@ -1,5 +1,5 @@
 import { getDevice, type Lab } from './lab';
-import type { Device } from './types';
+import { wifiReachesRouter } from './diagnostics';
 
 export interface Hop {
   from: string;
@@ -44,19 +44,21 @@ function edgesOf(lab: Lab, deviceId: string): Edge[] {
   }
 
   const routerDevice = lab.router ? getDevice(lab, lab.router.deviceId) : undefined;
-  if (routerDevice?.wifiEnabled) {
-    const device = getDevice(lab, deviceId) as Device | undefined;
-    if (device && device.id !== routerDevice.id && device.wifiAssociated && device.wifiEnabled) {
-      edges.push({ to: routerDevice.id, via: 'wifi' });
-    }
-    if (deviceId === routerDevice.id) {
-      for (const candidate of lab.devices) {
-        if (candidate.id === routerDevice.id) continue;
-        if (candidate.wifiAssociated && candidate.wifiEnabled) {
-          edges.push({ to: candidate.id, via: 'wifi' });
-        }
+  if (!routerDevice) return edges;
+  const device = getDevice(lab, deviceId);
+  if (!device) return edges;
+
+  // D64: the WiFi edge is the same reach the diagnosis measures, coverage included, so the
+  // packet of a client dragged out of the circles cannot travel over a link that is gone.
+  if (deviceId === routerDevice.id) {
+    for (const candidate of lab.devices) {
+      if (candidate.id === routerDevice.id) continue;
+      if (wifiReachesRouter(lab, candidate, routerDevice)) {
+        edges.push({ to: candidate.id, via: 'wifi' });
       }
     }
+  } else if (wifiReachesRouter(lab, device, routerDevice)) {
+    edges.push({ to: routerDevice.id, via: 'wifi' });
   }
   return edges;
 }

@@ -4,6 +4,7 @@ import {
   connectCable,
   connectWifi,
   createLab,
+  moveDevice,
   setAddressing,
   setEthernetEnabled,
   setRouterLanIp,
@@ -72,6 +73,11 @@ export function scene() {
 
     status(deviceId: string): DeviceStatus {
       return computeStatus(api.lab)[deviceId];
+    },
+
+    /** Places a device: coverage is the distance between positions, not a stored field (D63). */
+    place(deviceId: string, x: number, y: number): void {
+      api.lab = moveDevice(api.lab, deviceId, { x, y });
     },
   };
   return api;

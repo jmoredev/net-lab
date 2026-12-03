@@ -55,12 +55,13 @@ export interface Lab {
 /** Raw values a message interpolates, so the UI can build the sentence in any language. */
 export type MessageParams = Record<string, string | number>;
 
-/** Codes for the eleven rows of the diagnosis panel. */
+/** Codes for the twelve rows of the diagnosis panel. */
 export type DiagnosticMessageCode =
   | 'ethernet-disabled'
   | 'wifi-disabled'
   | 'not-connected'
   | 'router-wifi-off'
+  | 'out-of-coverage'
   | 'dead-end-cable'
   | 'no-lease'
   | 'ip-outside-subnet'
@@ -90,6 +91,7 @@ export type ValidationMessageCode =
   | 'no-ethernet'
   | 'no-wifi'
   | 'no-wifi-network'
+  | 'out-of-coverage'
   | 'no-router-yet'
   | 'invalid-ipv4'
   | 'router-ip-broadcast'

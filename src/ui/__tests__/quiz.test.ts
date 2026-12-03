@@ -19,6 +19,7 @@ const S77: Record<DiagnosticMessageCode, DiagnosticMessageCode[]> = {
   'wifi-disabled': ['router-wifi-off', 'ethernet-disabled', 'not-connected'],
   'not-connected': ['dead-end-cable', 'no-lease', 'router-no-wan'],
   'router-wifi-off': ['wifi-disabled', 'no-lease', 'not-connected'],
+  'out-of-coverage': ['router-wifi-off', 'not-connected'],
   'dead-end-cable': ['not-connected', 'router-no-wan', 'no-lease'],
   'no-lease': ['ip-outside-subnet', 'not-connected', 'dead-end-cable'],
   'ip-outside-subnet': ['gateway-wrong', 'ip-duplicate', 'no-lease'],
@@ -77,6 +78,8 @@ describe('what counts as a failure in the free lab (D41)', () => {
     'ethernet-disabled',
     'wifi-disabled',
     'router-wifi-off',
+    // D66: the circles already show it, so the free lab says it instead of asking.
+    'out-of-coverage',
   ];
 
   /** D41b: the mistakes that hide reasoning, which keep the quiz in the free lab. */
@@ -89,7 +92,7 @@ describe('what counts as a failure in the free lab (D41)', () => {
     'router-no-wan-address',
   ];
 
-  it('shows the five evident codes directly in the free lab', () => {
+  it('shows the six evident codes directly in the free lab', () => {
     for (const code of EVIDENT) expect(quizAppliesTo(code, false)).toBe(false);
   });
 
@@ -97,7 +100,7 @@ describe('what counts as a failure in the free lab (D41)', () => {
     for (const code of REASONING) expect(quizAppliesTo(code, false)).toBe(true);
   });
 
-  it('opens the quiz for all eleven codes inside an active level', () => {
+  it('opens the quiz for all twelve codes inside an active level', () => {
     for (const code of CODES) expect(quizAppliesTo(code, true)).toBe(true);
   });
 

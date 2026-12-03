@@ -294,6 +294,7 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'wifi-disabled': 'WiFi is switched off on this device.',
   'not-connected': 'This device is not connected to any network.',
   'router-wifi-off': 'WiFi is switched off on the router.',
+  'out-of-coverage': 'This device is outside the WiFi coverage.',
   'dead-end-cable': 'This cable goes to {device}, which has no way out to the Internet.',
   'no-lease': 'The router has no free addresses left in its DHCP range.',
   'ip-outside-subnet': 'IP {ip} is not in the subnet {network}.0.',
@@ -313,11 +314,12 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'quiz.blockedSend':
     'The packet did not leave: {name} cannot reach the Internet. Take a guess at its diagnosis to see why.',
 
-  // The eleven short labels of S77, one per code of the table above.
+  // The twelve short labels of S77, one per code of the table above.
   'quiz.option.ethernet-disabled': 'The cable connection is switched off',
   'quiz.option.wifi-disabled': 'The WiFi is switched off',
   'quiz.option.not-connected': 'It is not connected to any network',
   'quiz.option.router-wifi-off': "The router's WiFi is switched off",
+  'quiz.option.out-of-coverage': 'It is too far from the router: outside the WiFi coverage',
   'quiz.option.dead-end-cable': 'Its cable does not reach the router',
   'quiz.option.no-lease': 'It gets no address from the router',
   'quiz.option.ip-outside-subnet': 'Its IP is from another network',
@@ -326,11 +328,12 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'quiz.option.router-no-wan': 'The router has no line to the Internet',
   'quiz.option.router-no-wan-address': 'The router did not ask for its public address',
 
-  // The eleven hints of S78: they point at where to look without naming the reason.
+  // The twelve hints of S78: they point at where to look without naming the reason.
   'quiz.hint.ethernet-disabled': 'See whether this machine has its cable connection switched on.',
   'quiz.hint.wifi-disabled': 'The radio can be switched off too: see which connections are on.',
   'quiz.hint.not-connected': 'No path reaches the router: check the cables and the WiFi.',
   'quiz.hint.router-wifi-off': 'The problem may not be in this device: look at the router.',
+  'quiz.hint.out-of-coverage': 'Look at the circles around the router: is this device inside one of them?',
   'quiz.hint.dead-end-cable': 'Follow the cable with your finger: where does it end?',
   'quiz.hint.no-lease': 'The router hands out addresses: is this device getting one?',
   'quiz.hint.ip-outside-subnet': 'Compare the first three numbers of the IP with the router ones.',

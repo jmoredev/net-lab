@@ -1,4 +1,5 @@
 import { getDevice, isWanLink, type Lab } from './lab';
+import { isCovered } from './coverage';
 import { hostOctet, isInSubnet, withHostOctet } from './subnet';
 import { CAPABILITIES, type Device, type DiagnosticMessageCode, type MessageParams } from './types';
 
@@ -31,11 +32,22 @@ export function isReachable(lab: Lab, device: Device): boolean {
 
 function isReachableWith(lab: Lab, device: Device, routerDevice: Device | undefined): boolean {
   if (!routerDevice) return false;
-  return cableReachesRouter(lab, device.id, routerDevice.id) || wifiReachesRouter(device, routerDevice);
+  return cableReachesRouter(lab, device.id, routerDevice.id) || wifiReachesRouter(lab, device, routerDevice);
 }
 
-function wifiReachesRouter(device: Device, routerDevice: Device | undefined): boolean {
-  return Boolean(device.wifiAssociated && device.wifiEnabled && routerDevice?.wifiEnabled);
+/**
+ * Whether a client reaches the router over the WiFi (D64): it has to be joined, with its radio
+ * and the router radio on, and inside one of the circles. The association is remembered and
+ * never cleared, so a device dragged out of the coverage keeps it and stops reaching the router
+ * until it comes back, with no action in between.
+ */
+export function wifiReachesRouter(lab: Lab, device: Device, routerDevice: Device | undefined): boolean {
+  return Boolean(
+    device.wifiAssociated &&
+      device.wifiEnabled &&
+      routerDevice?.wifiEnabled &&
+      isCovered(lab, device.position),
+  );
 }
 
 /** Walks cables, hopping through switches, until it reaches a router port on the LAN side. */
@@ -168,22 +180,33 @@ function clientStatus(
   const hasCable = lab.links.some((link) => link.a.deviceId === device.id || link.b.deviceId === device.id);
   const cableAccess = routerDevice ? cableReachesRouter(lab, device.id, routerDevice.id) : false;
   const routerWifiOn = Boolean(routerDevice?.wifiEnabled);
-  const wifiAssociated = device.wifiAssociated && device.wifiEnabled && routerWifiOn;
+  // The remembered association, which does not depend on where the device is, and the reach the
+  // coverage gives it right now (D64): dragging the box out takes the way out away, not the
+  // network it joined.
+  const joined = device.wifiAssociated && device.wifiEnabled && routerWifiOn;
+  const covered = isCovered(lab, device.position);
+  const wifiAssociated = joined && covered;
   const inNetwork = cableAccess || wifiAssociated;
+  // D66: the WiFi is on, no cable gives a way out, the router broadcasts and this device stands
+  // outside every circle. Whether it joined the network or not does not matter.
+  const outOfCoverage = Boolean(caps.wifi && device.wifiEnabled && routerWifiOn && !cableAccess && !covered);
   const wiring = { inNetwork, ip: null as string | null, gateway: null as string | null, hasInternet: false };
 
-  if (caps.ports.length > 0 && !device.ethernetEnabled && !wifiAssociated) {
+  if (caps.ports.length > 0 && !device.ethernetEnabled && !joined) {
     return blocked(wiring, 'ethernet-disabled', 'La conexión Ethernet está desactivada en este dispositivo.');
   }
   if (caps.wifi && !device.wifiEnabled && !cableAccess) {
     return blocked(wiring, 'wifi-disabled', 'La conexión WiFi está desactivada en este dispositivo.');
   }
   const waitingForRouterWifi = Boolean(caps.wifi && device.wifiEnabled && routerDevice && !routerWifiOn);
-  if (!hasCable && !wifiAssociated && !waitingForRouterWifi) {
+  if (!hasCable && !joined && !waitingForRouterWifi && !outOfCoverage) {
     return blocked(wiring, 'not-connected', 'Este dispositivo no está conectado a ninguna red.');
   }
   if (waitingForRouterWifi && !cableAccess) {
     return blocked(wiring, 'router-wifi-off', 'El WiFi del router está desactivado.');
+  }
+  if (outOfCoverage) {
+    return blocked(wiring, 'out-of-coverage', 'Este dispositivo está fuera de la cobertura WiFi.');
   }
   if (hasCable && !cableAccess) {
     const peer = deadEndPeer(lab, device);
