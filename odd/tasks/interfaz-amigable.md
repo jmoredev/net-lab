@@ -90,14 +90,45 @@ El router mantiene visible su configuración (IP LAN y rango DHCP, con «?» en 
 
 **D54 — Comentario fiel en `levels.ts` (revisión R2-001).** El comentario ya no afirma que los objetivos no dependen de los nombres: dice cómo se resuelven de verdad.
 
+**D55 — Bienvenida de la primera visita (S88; artboard 04).**
+- Un `<dialog>` nativo se abre solo la primera vez. Se recuerda en `localStorage` con `net-lab:bienvenida:v1`; si la lectura falla, se muestra igual.
+- Nunca se abre si la app arranca con un enlace de caso `#c=`.
+- Textos, como en el artboard:
+  - Título: «Te damos la bienvenida a Net-Lab».
+  - Entradilla: «Aquí montas una red como la de tu casa o tu instituto y descubres por qué un equipo llega —o no— a Internet.»
+  - Tres pasos: «1. Coloca equipos» / «Un router, portátiles, ordenadores y móviles.»; «2. Conéctalos» / «Con cable o por WiFi, como en la vida real.»; «3. Llega a Internet» / «Si algo falla, te preguntamos por qué crees que es.».
+  - Una franja: «Primer desafío: Enchufa el portátil», con la insignia «Fácil».
+  - Una nota: «Solo aparece la primera vez. Puedes volver a verla desde «Más opciones › Cómo funciona».».
+- Botones:
+  - «Empezar el nivel 1», con el foco inicial: entra al nivel 1 sin confirmación si el laboratorio está vacío o es el ejemplo, y con la confirmación de siempre si no.
+  - «Ver todos los desafíos»: abre el selector.
+  - «Prefiero montar mi red libremente»: cierra el diálogo.
+- Escape también cierra. Cualquier forma de cerrar marca la bienvenida como vista.
+- Todo lleva su versión en inglés.
+
+**D56 — Barra superior del artboard 05 (S88).**
+- «Desafíos» pasa a ser el botón principal, relleno con `--accent`. Siguen «Deshacer» y «Rehacer», y el selector de idioma se queda como está.
+- El resto pasa a un botón «Más opciones», con `aria-haspopup="menu"`, que abre un menú accesible por teclado: Enter o Espacio lo abren, las flechas recorren las opciones, Escape lo cierra y el foco vuelve al botón.
+- Opciones del menú: «Diccionario de redes», «Cómo funciona», «Cargar ejemplo», «Vaciar laboratorio», «Abrir caso» y «Compartir caso».
+- Las acciones y sus confirmaciones no cambian, solo su sitio.
+
+**D57 — Diccionario de redes (S86, S88).**
+- Un diálogo con todas las analogías de `analogies.ts`, una por `<details>` plegado, en el idioma activo.
+- Se abre desde «Más opciones».
+
+**D58 — Franja del nivel y tarjetas de Desafíos (S88, S89; artboard 05).**
+- Los objetivos del `GoalsPanel` se muestran como pasos numerados con su palabra visible: «Conseguido», «Estás aquí» para el primer pendiente y «Pendiente» para el resto. No basta con el color ni con un `aria-label`.
+- Cada nivel gana una línea «Qué vas a practicar: …» en español y en inglés. El worker la redacta a partir de la consigna y los objetivos del nivel, y el usuario puede retocarla.
+- Esa línea aparece en la franja del nivel y en la tarjeta del nivel dentro del selector de Desafíos.
+
 ## Tasks
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
 | T1 — Propuesta de diseño: sincronizar el sistema de diseño y tres direcciones en `design/interfaz-aula/` | S91, S86–S90 | inline | 4422dc4 |
 | T2 — Bloque 1: vocabulario unificado, glosario «?» y panel por niveles de detalle | S86, S90, D44–D47 | worker + inline | 7ecd004, d8216a7, b9f7f43 |
-| T3 — Bloque 2: estados y mensajes que no confunden, y cableado por clics | S87, S90, D48–D54 | worker | (este commit) |
-| T4 — Bloque 3: bienvenida, estado vacío y Desafíos destacado | S88, S90 | pendiente de T1 | — |
+| T3 — Bloque 2: estados y mensajes que no confunden, y cableado por clics | S87, S90, D48–D54 | worker | 30a2f32 |
+| T4 — Bloque 3: bienvenida, Desafíos destacado, «Más opciones», diccionario y franja del nivel | S88, S89, S90, D55–D58 | worker | (este commit) |
 | T5 — Bloque 4: legible en 1366×768 y en el proyector | S89, S90 | pendiente de T1 | — |
 
 ## Log
@@ -122,3 +153,8 @@ El router mantiene visible su configuración (IP LAN y rango DHCP, con «?» en 
   - `wifi-disabled` ya no se puede provocar desde el panel del cliente; su test entra por `#c=`.
 
   El color gris de la WiFi (D48) solo está fijado por la clase CSS, porque jsdom no pinta. Las capturas de ego-browser fallan en cualquier página, incluso en artboards estáticos: es un problema del navegador, no de la app.
+- **L14** — Assess de T3 (`749eb74..30a2f32`): riesgo medio, sin revisión pendiente ni verificador. T3 queda cerrado. D55–D58 concretan el bloque 3 a partir de S88 y de los artboards 04 y 05; el estado vacío ya quedó resuelto en D49.
+- **L15** — T4 hecho por el worker: 26 tests nuevos (RED 25 de 26). El parent lo comprobó: **671 tests en verde**, `typecheck` y build OK.
+  - Decisiones del worker, pendientes de visto bueno del usuario: si en «Empezar el nivel 1» se rechaza la confirmación, la bienvenida sigue abierta; la clave `header.caseGroup` («Caso») se retiró porque el menú es plano; en el diccionario solo hay una entrada abierta a la vez.
+  - Las pruebas que renderizan la app arrancan con la bienvenida ya vista (`startWithWelcomeSeen`).
+  - Las diez líneas «Qué vas a practicar» las redactó el worker y quedan a revisión del usuario.

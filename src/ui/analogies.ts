@@ -33,6 +33,29 @@ export interface Analogy {
   analogy: string;
 }
 
+/**
+ * Every concept, in the order the dictionary of D57 reads them: the three devices of the lab
+ * first, then the addressing ideas, then the two ways of connecting and the bits of the router
+ * that explain both. It is the order of the table above, written down once so a list built from
+ * it never depends on the insertion order of an object by accident.
+ */
+export const ANALOGY_KEYS: readonly AnalogyKey[] = [
+  'router',
+  'switch',
+  'internet',
+  'ip',
+  'mac',
+  'gateway',
+  'wifi',
+  'dhcp',
+  'manualIp',
+  'subnet',
+  'cable',
+  'wan',
+  'lan',
+  'nat',
+];
+
 export const ANALOGIES: Record<Lang, Record<AnalogyKey, Analogy>> = {
   es: {
     router: {

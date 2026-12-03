@@ -11,13 +11,15 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'app.title': 'Net-Lab — network lab',
   'header.labGroup': 'Lab',
   'header.loadExample': 'Load example',
-  'header.caseGroup': 'Case',
   'case.label': 'Case brief',
   'case.untitled': 'Untitled case',
   'case.by': 'By {author}',
   'header.clearLab': 'Clear lab',
   'header.shareCase': 'Share case',
   'header.importCase': 'Open case',
+  // The bar of artboard 05 (D56): every other action lives behind this menu.
+  'header.moreOptions': 'More options',
+  'header.menuHowItWorks': 'How it works',
   'banner.dismiss': 'Dismiss',
   'confirm.loadExample': 'Load the example? Every device and cable in the lab will be removed.',
   'confirm.clearLab': 'Clear the lab? Every device and cable will be removed.',
@@ -191,8 +193,12 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.goalDeviceNamed': '{name} is renamed to {target}',
   // The state of a goal, said out loud: colour alone never reaches a screen reader (S69).
   'levels.goalMet': 'Done',
+  // D58: the first pending goal is where the student stands, and it says so in words.
+  'levels.goalNow': 'You are here',
   'levels.goalPending': 'Pending',
   'levels.panelTitle': 'Level goals',
+  // D58: the line of what each level is practised with, for the band and for the card.
+  'levels.learnLine': 'What you will practise: {text}',
   'levels.done': 'Level complete!',
   'levels.next': 'Next level',
   'levels.backToLevels': 'Back to the levels',
@@ -229,6 +235,47 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.el-aula-rotulada.title': 'The labelled classroom',
   'levels.el-aula-rotulada.brief':
     'Before sharing the network, give everything a name of its own: the router must be called Router-2B and the teacher PC, PC-Docente.',
+
+  // D58: what each level is practised with, drafted from its brief and its goals.
+  'levels.enchufa-portatil.learn':
+    'Wiring a device up, and which one opens the way to the Internet.',
+  'levels.falta-cable-internet.learn': 'Why the router needs its own cable to the Internet.',
+  'levels.wifi-sin-enganchar.learn':
+    'Joining the router WiFi, which is not the same as switching it on.',
+  'levels.switch-del-aula.learn':
+    'What a switch is for and how it shares the classroom cables.',
+  'levels.ip-puesta-a-mano.learn':
+    'A manual IP on the right network: same subnet and same gateway.',
+  'levels.lio-de-cables.learn':
+    'Cable or WiFi, and why the IP has to come from the same network.',
+  'levels.monta-el-aula.learn':
+    'Building a whole network: cable, WiFi, switch and the way out to the Internet.',
+  'levels.reparto-de-direcciones.learn':
+    'Telling a manual IP from DHCP and fixing two different networks.',
+  'levels.la-red-del-otro-aula.learn':
+    'Moving the router to another network and handing out its addresses.',
+  'levels.el-aula-rotulada.learn':
+    'Naming the devices so you can recognise them on the network.',
+
+  // D57: the dictionary of the menu, with every analogy of the panel.
+  'dictionary.title': 'Network dictionary',
+
+  // D55: the welcome of the first visit, as artboard 04 draws it.
+  'welcome.title': 'Welcome to Net-Lab',
+  'welcome.lead':
+    'Here you build a network like the one at home or at school and find out why a device does —or does not— reach the Internet.',
+  'welcome.step1': '1. Place devices',
+  'welcome.step1Text': 'A router, laptops, desktop PCs and phones.',
+  'welcome.step2': '2. Connect them',
+  'welcome.step2Text': 'By cable or over WiFi, like in real life.',
+  'welcome.step3': '3. Reach the Internet',
+  'welcome.step3Text': 'When something fails, we ask you why you think it is.',
+  'welcome.firstChallenge': 'First challenge: {title}',
+  'welcome.note':
+    'It only appears the first time. You can see it again from «More options › How it works».',
+  'welcome.startLevel1': 'Start level 1',
+  'welcome.seeAllLevels': 'See every challenge',
+  'welcome.freeLab': 'I would rather build my network freely',
 
   // Domain diagnostics (S22)
   'ethernet-disabled': 'Ethernet is switched off on this device.',

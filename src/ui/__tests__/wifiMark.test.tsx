@@ -13,6 +13,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
+import { startWithWelcomeSeen } from './storageSetup';
 import { ES } from '../../i18n/es';
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -76,7 +77,7 @@ function markName(container: HTMLElement, name: string): string | null {
 }
 
 beforeEach(() => {
-  localStorage.clear();
+  startWithWelcomeSeen();
 });
 
 afterEach(() => {

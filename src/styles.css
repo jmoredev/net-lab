@@ -64,8 +64,9 @@ body {
   align-items: center;
 }
 
-/* The header holds two groups of buttons: the lab and the case file. The hairline is the
-   whole separation, so the row reads as two gestures rather than four buttons in a row. */
+/* The header holds one group of buttons — the challenges and the history of the lab — and one
+   menu with everything else (D56). The hairline separates the two gestures, so the row reads as
+   «the walk» and «the rest» instead of a row of loose buttons. */
 .app__group {
   display: flex;
   align-items: center;
@@ -75,6 +76,53 @@ body {
 .app__group + .app__group {
   padding-left: 8px;
   border-left: 1px solid var(--border);
+}
+
+/* The menu of D56 (artboard 05): its button is a normal one; the list hangs under it and
+   over the canvas, so opening it never moves anything on screen. */
+.app__menu {
+  position: relative;
+  display: flex;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.menu__item {
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.menu__item:hover:not(:disabled) {
+  background: var(--bg);
+  color: var(--accent);
+}
+
+.menu__item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.menu__item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* Language switcher (S36, D24): two contiguous controls, the active one in the accent colour.
@@ -953,6 +1001,19 @@ body {
   width: 100%;
 }
 
+/* The one primary action of the bar (D56): filled with the accent colour, so «Desafíos» is the
+   first thing the eye finds. White text, because the accent is dark enough for it. */
+.button--primary {
+  font-weight: 600;
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.button--primary:hover:not(:disabled) {
+  border-color: var(--text);
+}
+
 .ports,
 .cables,
 .cable-group__list {
@@ -1127,6 +1188,113 @@ body {
   color: var(--text-muted);
 }
 
+/* The welcome of the first visit (S88, D55; artboard 04): the three steps side by side, the
+   strip of the first challenge and the three doors under it. It is a dialog, so the backdrop
+   and the focus trap are the browser's. */
+.dialog--welcome {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.welcome__lead {
+  margin: 8px 0 20px;
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+
+.welcome__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.welcome__step {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.welcome__step-title {
+  display: block;
+  color: var(--accent);
+}
+
+.welcome__step-text {
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+/* The first challenge, with the difficulty of the level the button starts (S75, D55). */
+.welcome__first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: var(--radius);
+}
+
+.welcome__note {
+  margin: 14px 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* The dictionary of D57: every analogy as a folded entry, one open at a time. */
+.dialog--dictionary {
+  width: min(640px, calc(100vw - 32px));
+}
+
+.dictionary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dictionary__entry {
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.dictionary__entry[open] {
+  border-color: var(--accent);
+}
+
+.dictionary__term {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dictionary__term:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dictionary__body {
+  padding-top: 6px;
+}
+
+.dictionary__explanation,
+.dictionary__analogy {
+  margin: 0 0 6px;
+  font-size: 0.9375rem;
+}
+
+.dictionary__analogy {
+  color: var(--text-muted);
+}
+
 /* The level selector of S68: a grid ordered by the data, one card per level. No card is ever
    disabled (S67), so the only marks a card carries are a completed level and the last visit. */
 .dialog--levels {
@@ -1180,6 +1348,12 @@ body {
 
 .level-card__title {
   font-weight: 600;
+}
+
+/* D58: what the level practises, one short line under its title. */
+.level-card__learn {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
 }
 
 /* The two marks of the progress store (S66): completed, and where the student left off. */
@@ -1250,6 +1424,14 @@ body {
   max-width: 90ch;
 }
 
+/* D58: the line of what the level practises, under its brief and in the same band. */
+.goals__learn {
+  margin: 0;
+  max-width: 90ch;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
 .goals__subtitle {
   margin: 4px 0 0;
   font-size: 0.75rem;
@@ -1259,25 +1441,79 @@ body {
   color: var(--text-muted);
 }
 
+/* The goals are numbered steps, side by side as the artboard draws them (D58): the dot holds
+   the number, the line the sentence, and the word of the state the colour of the step. */
 .goals__list {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .goals__item {
+  display: grid;
+  grid-template-columns: 26px auto;
+  align-items: center;
+  gap: 0 8px;
+  padding: 6px 12px 6px 8px;
   font-size: 0.875rem;
+  line-height: 1.25;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
-/* Green and red, and the panel also answers in words through the goal sentence (S69). */
+.goals__step {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  border: 2px solid var(--border);
+  border-radius: 999px;
+}
+
+.goals__state {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+/* Green and red, and the panel also answers in words next to the number (S69, D58). */
 .goals__item--met {
+  background: color-mix(in srgb, var(--state-online) 7%, var(--surface));
+  border-color: color-mix(in srgb, var(--state-online) 40%, var(--border));
+}
+
+.goals__item--met .goals__step {
+  color: var(--surface);
+  background: var(--state-online);
+  border-color: var(--state-online);
+}
+
+.goals__item--met .goals__state {
   color: var(--state-online);
 }
 
-.goals__item--pending {
+/* The step the student is standing on is ringed with the accent colour, and never red. */
+.goals__item--now {
+  border: 2px solid var(--accent);
+}
+
+.goals__item--now .goals__step {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.goals__item--now .goals__state {
+  color: var(--accent);
+}
+
+.goals__item--pending .goals__state {
   color: var(--state-offline);
 }
 

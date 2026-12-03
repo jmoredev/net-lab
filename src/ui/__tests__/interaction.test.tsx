@@ -11,6 +11,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
+import { startWithWelcomeSeen } from './storageSetup';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -74,7 +75,7 @@ afterAll(() => {
 });
 
 beforeEach(() => {
-  localStorage.clear();
+  startWithWelcomeSeen();
   confirmSpy.mockClear();
   // A browser always answers with the element under the pointer while it is on the page.
   elementUnderPointer = document.body;

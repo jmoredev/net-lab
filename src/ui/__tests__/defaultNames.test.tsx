@@ -8,6 +8,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
+import { chooseMoreOption } from './headerActions';
+import { startWithWelcomeSeen } from './storageSetup';
 import { ES } from '../../i18n/es';
 import { PALETTE_MIME } from '../palette';
 
@@ -38,7 +40,7 @@ async function switchLanguage(user: User, label: 'ES' | 'ENG'): Promise<void> {
 }
 
 beforeEach(() => {
-  localStorage.clear();
+  startWithWelcomeSeen();
 });
 
 afterEach(() => {
@@ -89,7 +91,7 @@ describe('the default names of the example and the levels (D44)', () => {
   it('loads the example with Spanish names', async () => {
     const { user } = renderApp();
 
-    await user.click(screen.getByRole('button', { name: 'Cargar ejemplo' }));
+    await chooseMoreOption(user, 'Cargar ejemplo');
 
     expect(canvasCaptions('Portátil-1')).toHaveLength(1);
     expect(canvasCaptions('Portátil-2')).toHaveLength(1);

@@ -8,6 +8,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
+import { startWithWelcomeSeen } from './storageSetup';
 import { ANALOGIES } from '../analogies';
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -28,7 +29,7 @@ function question(term: string): HTMLElement {
 }
 
 beforeEach(() => {
-  localStorage.clear();
+  startWithWelcomeSeen();
 });
 
 afterEach(() => {

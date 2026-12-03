@@ -10,6 +10,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
+import { startWithWelcomeSeen } from './storageSetup';
 import { ES } from '../../i18n/es';
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -49,7 +50,7 @@ async function open(user: User, summaryText: string): Promise<void> {
 }
 
 beforeEach(() => {
-  localStorage.clear();
+  startWithWelcomeSeen();
 });
 
 afterEach(() => {

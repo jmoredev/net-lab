@@ -15,13 +15,15 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'app.title': 'Net-Lab — laboratorio de redes',
   'header.labGroup': 'Laboratorio',
   'header.loadExample': 'Cargar ejemplo',
-  'header.caseGroup': 'Caso',
   'case.label': 'Enunciado del caso',
   'case.untitled': 'Caso sin título',
   'case.by': 'Por {author}',
   'header.clearLab': 'Vaciar laboratorio',
   'header.shareCase': 'Compartir caso',
   'header.importCase': 'Abrir caso',
+  // La barra del artboard 05 (D56): el resto de acciones vive detrás de este menú.
+  'header.moreOptions': 'Más opciones',
+  'header.menuHowItWorks': 'Cómo funciona',
   'banner.dismiss': 'Descartar',
   'confirm.loadExample': '¿Seguro que quieres cargar el ejemplo? Se quitarán todos los dispositivos y sus cables.',
   'confirm.clearLab': '¿Seguro que quieres vaciar el laboratorio? Se quitarán todos los dispositivos y sus cables.',
@@ -199,8 +201,12 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.goalDeviceNamed': '{name} pasa a llamarse {target}',
   // The state of a goal, said out loud: colour alone never reaches a screen reader (S69).
   'levels.goalMet': 'Conseguido',
+  // D58: el primer objetivo pendiente es el sitio del alumnado, y se dice con palabras.
+  'levels.goalNow': 'Estás aquí',
   'levels.goalPending': 'Pendiente',
   'levels.panelTitle': 'Objetivos del nivel',
+  // D58: la línea de qué se practica en cada nivel, para la franja y para la tarjeta.
+  'levels.learnLine': 'Qué vas a practicar: {text}',
   'levels.done': '¡Nivel superado!',
   'levels.next': 'Siguiente nivel',
   'levels.backToLevels': 'Volver a los niveles',
@@ -237,6 +243,48 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.el-aula-rotulada.title': 'El aula rotulada',
   'levels.el-aula-rotulada.brief':
     'Antes de compartir la red, pon nombres propios: el router debe llamarse Router-2B y el PC del docente, PC-Docente.',
+
+  // D58: qué se practica en cada nivel, redactado a partir de su consigna y sus objetivos.
+  'levels.enchufa-portatil.learn':
+    'A conectar un equipo con cable y quién da salida a Internet.',
+  'levels.falta-cable-internet.learn':
+    'Por qué el router necesita su propio cable a Internet.',
+  'levels.wifi-sin-enganchar.learn':
+    'A unirse a la WiFi del router, que no es lo mismo que encenderla.',
+  'levels.switch-del-aula.learn':
+    'Para qué sirve un switch y cómo reparte los cables del aula.',
+  'levels.ip-puesta-a-mano.learn':
+    'Una IP manual de la red correcta: misma subred y misma puerta de enlace.',
+  'levels.lio-de-cables.learn':
+    'Cable o WiFi, y por qué la IP tiene que ser de la misma red.',
+  'levels.monta-el-aula.learn':
+    'A montar una red entera: cable, WiFi, switch y salida a Internet.',
+  'levels.reparto-de-direcciones.learn':
+    'A distinguir IP manual de DHCP y a corregir dos redes distintas.',
+  'levels.la-red-del-otro-aula.learn':
+    'A cambiar la red del router y a repartir direcciones de esa red.',
+  'levels.el-aula-rotulada.learn':
+    'A poner nombres a los equipos para reconocerlos en la red.',
+
+  // D57: el diccionario del menú, con todas las analogías del panel.
+  'dictionary.title': 'Diccionario de redes',
+
+  // D55: la bienvenida de la primera visita, tal como la dibuja el artboard 04.
+  'welcome.title': 'Te damos la bienvenida a Net-Lab',
+  'welcome.lead':
+    'Aquí montas una red como la de tu casa o tu instituto y descubres por qué un equipo llega —o no— a Internet.',
+  'welcome.step1': '1. Coloca equipos',
+  'welcome.step1Text': 'Un router, portátiles, ordenadores y móviles.',
+  'welcome.step2': '2. Conéctalos',
+  'welcome.step2Text': 'Con cable o por WiFi, como en la vida real.',
+  'welcome.step3': '3. Llega a Internet',
+  'welcome.step3Text': 'Si algo falla, te preguntamos por qué crees que es.',
+  'welcome.firstChallenge': 'Primer desafío: {title}',
+  'welcome.note':
+    'Solo aparece la primera vez. Puedes volver a verla desde «Más opciones › Cómo funciona».',
+  'welcome.startLevel1': 'Empezar el nivel 1',
+  'welcome.seeAllLevels': 'Ver todos los desafíos',
+  'welcome.freeLab': 'Prefiero montar mi red libremente',
 
   // Domain diagnostics (S22): the eleven rows of the diagnosis table.
   'ethernet-disabled': 'La conexión Ethernet está desactivada en este dispositivo.',

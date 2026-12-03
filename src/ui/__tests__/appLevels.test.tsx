@@ -11,6 +11,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
+import { chooseMoreOption } from './headerActions';
+import { startWithWelcomeSeen } from './storageSetup';
 import { encodeCase, type CaseMeta } from '../../domain/case';
 import { CASE_STORAGE_KEY } from '../caseStorage';
 import {
@@ -110,8 +112,12 @@ function goalLine(sentence: string): HTMLElement {
   return within(goalsPanel()).getByText(sentence);
 }
 
+/**
+ * Whether the catalogue sentence is met. The answer lives on the step of the band, which is
+ * the row the sentence belongs to (D58), so the read goes through the closest list item.
+ */
 function metOf(sentence: string): string | null {
-  return goalLine(sentence).getAttribute('data-met');
+  return goalLine(sentence).closest('li')?.getAttribute('data-met') ?? null;
 }
 
 /**
@@ -195,7 +201,7 @@ async function fill(
 }
 
 beforeEach(() => {
-  window.localStorage.clear();
+  startWithWelcomeSeen();
   window.history.replaceState(null, '', '/');
 });
 
@@ -565,16 +571,19 @@ describe('GoalsPanel: the goals follow the lab (S69)', () => {
     const level = levelOf('ip-puesta-a-mano');
     const { rerender } = renderPanel(level, level.startLab, vi.fn());
 
-    // A screen reader gets the state as words; the colour is the same answer for the eye.
-    expect(goalAnnouncement(manualSentence('Laptop-1'), ES['levels.goalPending'])).not.toBeNull();
+    // A screen reader gets the state as words; the colour is the same answer for the eye. The
+    // only goal of the level is the first one pending, so its word is «Estás aquí» (D58).
+    expect(goalAnnouncement(manualSentence('Laptop-1'), ES['levels.goalNow'])).not.toBeNull();
     expect(goalAnnouncement(manualSentence('Laptop-1'), ES['levels.goalMet'])).toBeNull();
 
     rerender(fixedLevel5());
 
     expect(goalAnnouncement(manualSentence('Laptop-1'), ES['levels.goalMet'])).not.toBeNull();
-    expect(goalAnnouncement(manualSentence('Laptop-1'), ES['levels.goalPending'])).toBeNull();
+    expect(goalAnnouncement(manualSentence('Laptop-1'), ES['levels.goalNow'])).toBeNull();
     // The line still shows the sentence, and the colour classes are untouched.
-    expect(goalLine(manualSentence('Laptop-1')).className).toContain('goals__item--met');
+    expect(goalLine(manualSentence('Laptop-1')).closest('li')?.className).toContain(
+      'goals__item--met',
+    );
   });
 
   it('shows the brief and the goal list of the level (S69)', () => {
@@ -674,7 +683,8 @@ describe('the goals of S74 in the panel (S73, S74)', () => {
     const { rerender } = renderPanel(level, level.startLab);
 
     const network = routerNetworkSentence('192.168.5.1', 100, 200);
-    expect(goalAnnouncement(network, ES['levels.goalPending'])).not.toBeNull();
+    // It is the first goal and it is pending, so the band says where the student stands (D58).
+    expect(goalAnnouncement(network, ES['levels.goalNow'])).not.toBeNull();
 
     rerender(solvedLevel9());
     expect(goalAnnouncement(network, ES['levels.goalMet'])).not.toBeNull();
@@ -705,14 +715,14 @@ describe('the doors of the free lab are unchanged (S70)', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: ES['header.loadExample'] }));
+    await chooseMoreOption(user, ES['header.loadExample']);
 
     expect(canvasCaption('Switch-1')).not.toBeNull();
     await waitFor(() =>
       expect(window.localStorage.getItem(STORAGE_KEY)).toContain('Switch-1'),
     );
 
-    await user.click(screen.getByRole('button', { name: ES['header.clearLab'] }));
+    await chooseMoreOption(user, ES['header.clearLab']);
 
     expect(canvasCaptions('Router')).toHaveLength(0);
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
@@ -732,7 +742,7 @@ describe('another door ends the level (S70)', () => {
     await enterLevel(user, ES['levels.enchufa-portatil.title']);
     expect(goalsPanel()).not.toBeNull();
 
-    await user.click(screen.getByRole('button', { name: ES['header.loadExample'] }));
+    await chooseMoreOption(user, ES['header.loadExample']);
 
     expect(screen.queryByRole('region', { name: ES['levels.panelTitle'] })).toBeNull();
     // The example of S24 is on screen, not the level: its switch is on the canvas.
@@ -747,7 +757,7 @@ describe('another door ends the level (S70)', () => {
     await enterLevel(user, ES['levels.enchufa-portatil.title']);
     expect(goalsPanel()).not.toBeNull();
 
-    await user.click(screen.getByRole('button', { name: ES['header.clearLab'] }));
+    await chooseMoreOption(user, ES['header.clearLab']);
 
     expect(screen.queryByRole('region', { name: ES['levels.panelTitle'] })).toBeNull();
     expect(canvasCaptions('Router')).toHaveLength(0);
@@ -762,7 +772,7 @@ describe('another door ends the level (S70)', () => {
     await enterLevel(user, ES['levels.enchufa-portatil.title']);
     expect(goalsPanel()).not.toBeNull();
 
-    await user.click(screen.getByRole('button', { name: ES['header.importCase'] }));
+    await chooseMoreOption(user, ES['header.importCase']);
     fireEvent.change(screen.getByLabelText(ES['import.fieldLabel']), {
       target: { value: encodedCase() },
     });
@@ -913,7 +923,7 @@ describe('entering a level drops the case of the free lab (S68, R3-002)', () => 
     render(<App />);
 
     // A case of the student's own, imported and stored under its own key (S53, D32).
-    await user.click(screen.getByRole('button', { name: ES['header.importCase'] }));
+    await chooseMoreOption(user, ES['header.importCase']);
     fireEvent.change(screen.getByLabelText(ES['import.fieldLabel']), {
       target: { value: encodedCase() },
     });
@@ -932,7 +942,7 @@ describe('entering a level drops the case of the free lab (S68, R3-002)', () => 
     expect(window.localStorage.getItem(CASE_STORAGE_KEY)).toBeNull();
 
     // Sharing from inside the level starts from an empty case, never from the old title.
-    await user.click(screen.getByRole('button', { name: ES['header.shareCase'] }));
+    await chooseMoreOption(user, ES['header.shareCase']);
     expect((screen.getByLabelText(ES['export.fieldTitle']) as HTMLInputElement).value).toBe('');
     expect((screen.getByLabelText(ES['export.fieldBrief']) as HTMLInputElement).value).toBe('');
   });

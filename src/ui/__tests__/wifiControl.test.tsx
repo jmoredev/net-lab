@@ -15,6 +15,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
+import { startWithWelcomeSeen } from './storageSetup';
 import { ES } from '../../i18n/es';
 
 type User = ReturnType<typeof userEvent.setup>;
@@ -73,7 +74,7 @@ async function chooseMedium(user: User, label: 'Con cable' | 'Por WiFi'): Promis
 }
 
 beforeEach(() => {
-  localStorage.clear();
+  startWithWelcomeSeen();
 });
 
 afterEach(() => {

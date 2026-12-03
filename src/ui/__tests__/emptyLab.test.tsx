@@ -9,6 +9,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
+import { startWithWelcomeSeen } from './storageSetup';
 import { ES } from '../../i18n/es';
 import { EN } from '../../i18n/en';
 
@@ -28,7 +29,7 @@ function emptyLines(): string[] {
 }
 
 beforeEach(() => {
-  localStorage.clear();
+  startWithWelcomeSeen();
 });
 
 afterEach(() => {

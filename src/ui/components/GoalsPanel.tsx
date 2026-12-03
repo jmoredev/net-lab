@@ -55,9 +55,9 @@ export interface GoalsPanelProps {
 }
 
 /**
- * The live goals panel (S69): the consigna of the active level with the difficulty it
- * declares (S75), one line per goal with the name the device has right now, and the banner of
- * a level well done.
+ * The live goals panel (S69): the band of the level on screen, with the consigna it declares
+ * (S75), the steps numbered with the word of their state (D58), and the banner of a level well
+ * done.
  *
  * The goals are derived from the lab of the moment on every render, which is what makes the
  * panel live: a cable, a manual address or a WiFi association changes the answer, and nothing
@@ -71,6 +71,11 @@ export function GoalsPanel({ level, lab, progress, onNext, onBackToLevels, onCom
   const { t } = useI18n();
   const states = evaluateGoals(lab, level.goals);
   const complete = isLevelComplete(states);
+  /**
+   * The first goal still pending is where the student stands, and the band says so in words
+   * (D58): the colour is reinforcement, never the only channel. `-1` when everything is done.
+   */
+  const firstPending = states.findIndex((state) => !state.met);
   /** The level already reported as completed in this visit: a re-render does not report it twice. */
   const reported = useRef<string | null>(null);
   /**
@@ -98,9 +103,13 @@ export function GoalsPanel({ level, lab, progress, onNext, onBackToLevels, onCom
         </span>
       </div>
       <p className="goals__brief">{t(levelTextKey(level.id, 'brief'))}</p>
+      {/* D58: what this level practises, in one line, in the band and in its card. */}
+      <p className="goals__learn">
+        {t('levels.learnLine', { text: t(levelTextKey(level.id, 'learn')) })}
+      </p>
 
       <h3 className="goals__subtitle">{t('levels.panelTitle')}</h3>
-      <ul className="goals__list">
+      <ol className="goals__list">
         {states.map((state, index) => {
           // The name is the one the lab shows now: renaming a device renames the goal (S69).
           // The router goal is about the lab, so it has no device and no name to resolve.
@@ -109,25 +118,36 @@ export function GoalsPanel({ level, lab, progress, onNext, onBackToLevels, onCom
             deviceId === null ? undefined : lab.devices.find((candidate) => candidate.id === deviceId);
           const name = device?.name ?? t('canvas.unknownDevice');
           const sentence = goalSentence(t, state.goal, name);
-          const stateWord = t(state.met ? 'levels.goalMet' : 'levels.goalPending');
+          // The word of the state is text on screen, and the same word is what the goal line
+          // announces: colour alone is not an answer for the eye or for a screen reader (D58).
+          const stateWord = state.met
+            ? t('levels.goalMet')
+            : index === firstPending
+              ? t('levels.goalNow')
+              : t('levels.goalPending');
+          const tone = state.met ? 'met' : index === firstPending ? 'now' : 'pending';
           return (
             <li
               // The goals are data with a fixed order: the index is their identity in the list.
               key={index}
-              className={`goals__item goals__item--${state.met ? 'met' : 'pending'}`}
+              className={`goals__item goals__item--${tone}`}
               // The colour is the student's state; this attribute is the same answer for CSS
               // and for the tests, which never have to read a style to know a goal is met.
               data-met={state.met ? 'true' : 'false'}
               // Green or red is invisible to a screen reader, so the line announces the state
               // as a word too, like the WiFi marks of the canvas carry theirs (S34, S69).
-              // The visible line is unchanged: the state word lives only in the name.
               aria-label={`${sentence} — ${stateWord}`}
             >
-              {sentence}
+              {/* The number is what makes the goals a walk; the word says where it starts. */}
+              <span className="goals__step" aria-hidden="true">
+                {index + 1}
+              </span>
+              <span className="goals__text">{sentence}</span>
+              <span className="goals__state">{stateWord}</span>
             </li>
           );
         })}
-      </ul>
+      </ol>
 
       {complete ? (
         <>

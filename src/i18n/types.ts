@@ -21,13 +21,16 @@ export type UiKey =
   | 'app.title'
   | 'header.labGroup'
   | 'header.loadExample'
-  | 'header.caseGroup'
   | 'case.label'
   | 'case.untitled'
   | 'case.by'
   | 'header.clearLab'
   | 'header.shareCase'
   | 'header.importCase'
+  // The bar of the artboard 05 (D56): the rest of the actions live behind one menu, which is
+  // opened by its own name and lists «Cómo funciona» among its options (D55).
+  | 'header.moreOptions'
+  | 'header.menuHowItWorks'
   | 'banner.dismiss'
   | 'confirm.loadExample'
   | 'confirm.clearLab'
@@ -180,8 +183,12 @@ export type UiKey =
   | 'levels.goalRouterNetwork'
   | 'levels.goalDeviceNamed'
   | 'levels.goalMet'
+  // The first pending goal is where the student stands, and the band says so in words (D58).
+  | 'levels.goalNow'
   | 'levels.goalPending'
   | 'levels.panelTitle'
+  // «Qué vas a practicar: …», the line of each level that the band and the card carry (D58).
+  | 'levels.learnLine'
   | 'levels.done'
   | 'levels.next'
   | 'levels.backToLevels'
@@ -208,6 +215,33 @@ export type UiKey =
   | 'levels.la-red-del-otro-aula.brief'
   | 'levels.el-aula-rotulada.title'
   | 'levels.el-aula-rotulada.brief'
+  // One line of «what you will practise» per level, in both languages (D58).
+  | 'levels.enchufa-portatil.learn'
+  | 'levels.falta-cable-internet.learn'
+  | 'levels.wifi-sin-enganchar.learn'
+  | 'levels.switch-del-aula.learn'
+  | 'levels.ip-puesta-a-mano.learn'
+  | 'levels.lio-de-cables.learn'
+  | 'levels.monta-el-aula.learn'
+  | 'levels.reparto-de-direcciones.learn'
+  | 'levels.la-red-del-otro-aula.learn'
+  | 'levels.el-aula-rotulada.learn'
+  // The dictionary of the menu (D57): the title of the dialog and of its option.
+  | 'dictionary.title'
+  // The welcome of the first visit (D55), its three steps, its strip and its three doors.
+  | 'welcome.title'
+  | 'welcome.lead'
+  | 'welcome.step1'
+  | 'welcome.step1Text'
+  | 'welcome.step2'
+  | 'welcome.step2Text'
+  | 'welcome.step3'
+  | 'welcome.step3Text'
+  | 'welcome.firstChallenge'
+  | 'welcome.note'
+  | 'welcome.startLevel1'
+  | 'welcome.seeAllLevels'
+  | 'welcome.freeLab'
   // The socratic diagnosis (S76–S80): the question of the panel, the hint button, the feedback
   // of the risk, the reveal line and the blocked send, then one short label and one hint for
   // each of the eleven rows of the diagnostic table, named after the code they belong to.

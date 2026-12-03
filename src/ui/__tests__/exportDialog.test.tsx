@@ -15,6 +15,8 @@ import { decodeCase } from '../../domain/case';
 import { createExampleLab } from '../../domain/example';
 import { LanguageProvider } from '../../i18n/LanguageProvider';
 import { App } from '../../App';
+import { chooseMoreOption } from './headerActions';
+import { startWithWelcomeSeen } from './storageSetup';
 import { ExportDialog } from '../components/ExportDialog';
 import { downloadText } from '../download';
 
@@ -76,7 +78,7 @@ function renderOpenable(initialMeta: CaseMeta | null): (open: boolean) => void {
   return (open: boolean) => result.rerender(view(open));
 }
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => startWithWelcomeSeen());
 afterEach(() => {
   cleanup();
   vi.mocked(downloadText).mockClear();
@@ -268,7 +270,7 @@ describe('ExportDialog: the header button and the panel it fills (S49, D32)', ()
     stubClipboard(() => Promise.resolve());
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Compartir caso' }));
+    await chooseMoreOption(user, 'Compartir caso');
     expect(screen.getByRole('dialog')).toBeTruthy();
 
     await user.type(screen.getByLabelText('Título'), 'Mi caso');

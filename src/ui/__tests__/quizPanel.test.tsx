@@ -11,6 +11,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
+import { startWithWelcomeSeen } from './storageSetup';
 import { ES } from '../../i18n/es';
 import { encodeCase } from '../../domain/case';
 import {
@@ -132,7 +133,7 @@ function optionLabels(): Record<DiagnosticMessageCode, string> {
 }
 
 beforeEach(() => {
-  window.localStorage.clear();
+  startWithWelcomeSeen();
   window.history.replaceState(null, '', '/');
 });
 

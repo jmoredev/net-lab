@@ -12,6 +12,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
+import { startWithWelcomeSeen } from './storageSetup';
 import { ES } from '../../i18n/es';
 import { STORAGE_KEY, loadLab } from '../storage';
 
@@ -70,7 +71,7 @@ function goalsPanel(): HTMLElement {
 
 /** One goal line, found by the sentence the catalogue writes for it (S69, S71). */
 function metOf(sentence: string): string | null {
-  return within(goalsPanel()).getByText(sentence).getAttribute('data-met');
+  return within(goalsPanel()).getByText(sentence).closest('li')?.getAttribute('data-met') ?? null;
 }
 
 function onlineSentence(name: string): string {
@@ -78,7 +79,7 @@ function onlineSentence(name: string): string {
 }
 
 beforeEach(() => {
-  window.localStorage.clear();
+  startWithWelcomeSeen();
   window.history.replaceState(null, '', '/');
 });
 
