@@ -4,11 +4,12 @@
  * the palette, from the example and from a level — and an existing device is never renamed,
  * not even when the language changes under it.
  */
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
 import { ES } from '../../i18n/es';
+import { PALETTE_MIME } from '../palette';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -115,6 +116,39 @@ describe('the default names of the example and the levels (D44)', () => {
     await user.click(screen.getByRole('button', { name: 'Challenges' }));
     await user.click(screen.getByRole('button', { name: /Plug in the laptop/ }));
 
+    expect(canvasCaptions('Laptop-1')).toHaveLength(1);
+    expect(canvasCaptions('Portátil-1')).toHaveLength(0);
+  });
+});
+
+describe('D44 when the device is dragged from the palette (review R3-001)', () => {
+  /** A drop of one palette kind on the canvas, as the palette's drag start writes it. */
+  function dropOnCanvas(kind: string): void {
+    const canvas = document.querySelector('svg.canvas');
+    if (canvas === null) throw new Error('expected the canvas');
+    // jsdom has no SVG geometry: without a screen matrix the drop lands at the origin.
+    if (!('getScreenCTM' in canvas)) {
+      Object.defineProperty(canvas, 'getScreenCTM', { value: () => null });
+    }
+    const data: Record<string, string> = { [PALETTE_MIME]: kind, 'text/plain': kind };
+    fireEvent.drop(canvas, {
+      clientX: 300,
+      clientY: 300,
+      dataTransfer: { getData: (type: string) => data[type] ?? '' },
+    });
+  }
+
+  it('names a dropped laptop in Spanish while the app is in Spanish', () => {
+    renderApp();
+    dropOnCanvas('laptop');
+    expect(canvasCaptions('Portátil-1')).toHaveLength(1);
+    expect(canvasCaptions('Laptop-1')).toHaveLength(0);
+  });
+
+  it('names a dropped laptop in English while the app is in English', async () => {
+    const { user } = renderApp();
+    await switchLanguage(user, 'ENG');
+    dropOnCanvas('laptop');
     expect(canvasCaptions('Laptop-1')).toHaveLength(1);
     expect(canvasCaptions('Portátil-1')).toHaveLength(0);
   });

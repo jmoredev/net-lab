@@ -10,6 +10,7 @@ import {
 import type { DeviceStatus } from '../../domain/diagnostics';
 import { getDevice, portIsFree, type Lab, type Link } from '../../domain/lab';
 import { CAPABILITIES, type Device, type DeviceKind, type Point, type PortRef } from '../../domain/types';
+import { deviceNames } from '../../i18n';
 import { useI18n } from '../../i18n/LanguageProvider';
 import type { UiKey } from '../../i18n/types';
 import { ROUND_TRIP_MS, pointAlong, roundTripProgress, routePolyline, routeSegments, type Travel } from '../animation';
@@ -273,6 +274,8 @@ export function LabCanvas({
       type: 'add-device',
       kind,
       position: clampPosition({ x: point.x - DEVICE_SIZE / 2, y: point.y - DEVICE_SIZE / 2 }),
+      // Dragged or clicked, the device is born with the names of the language on screen (D44).
+      names: deviceNames(lang),
     });
   }
 
