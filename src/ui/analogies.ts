@@ -1,13 +1,16 @@
 /**
  * Context help for every concept that carries didactic value (S5), in both languages.
  *
- * `term` is the concept as the specification names it and `analogy` is the text of
- * the "Analogías" table copied verbatim, so the student always meets the technical
- * name first and the everyday image second (D15). `explanation` states the fact in
- * one accessible sentence; for NAT it is the wording proposed in S30.
+ * `term` is the concept as the specification names it and `analogy` is the image of the table
+ * of D72 in `odd/tasks/cobertura-wifi.md`, so the student always meets the technical name first
+ * and the everyday picture second (D15). Every entry tells the same story —the postal parcels,
+ * their post offices, mailboxes and couriers— because one single theme is what makes the
+ * differences between the concepts easy to compare (S99). `explanation` states the fact in one
+ * accessible sentence; for NAT it is the wording proposed in S30, and the two bands and the
+ * repeater carry their `pros` and their `cons` (D73).
  *
- * The Spanish side is the text as it was written; the English side says the same thing
- * with the same didactic intent and does not copy the Spanish syntax (S42, T5).
+ * The Spanish side is the text as it was written; the English side says the same thing with the
+ * same didactic intent and does not copy the Spanish syntax (S42, T5).
  */
 import type { Lang } from '../i18n/types';
 
@@ -19,6 +22,10 @@ export type AnalogyKey =
   | 'mac'
   | 'gateway'
   | 'wifi'
+  | 'band24'
+  | 'band5'
+  | 'coverage'
+  | 'repeater'
   | 'dhcp'
   | 'manualIp'
   | 'subnet'
@@ -31,13 +38,18 @@ export interface Analogy {
   term: string;
   explanation: string;
   analogy: string;
+  /** What the concept brings, when it brings something worth listing (D73). */
+  pros?: string[];
+  /** What it costs, when it costs something worth listing (D73). */
+  cons?: string[];
 }
 
 /**
  * Every concept, in the order the dictionary of D57 reads them: the three devices of the lab
- * first, then the addressing ideas, then the two ways of connecting and the bits of the router
- * that explain both. It is the order of the table above, written down once so a list built from
- * it never depends on the insertion order of an object by accident.
+ * first, then the WiFi and the two bands, the coverage and the repeater (D74), then the
+ * addressing ideas, then the two ways of connecting and the bits of the router that explain
+ * both. It is the order of the table above, written down once so a list built from it never
+ * depends on the insertion order of an object by accident.
  */
 export const ANALOGY_KEYS: readonly AnalogyKey[] = [
   'router',
@@ -47,6 +59,10 @@ export const ANALOGY_KEYS: readonly AnalogyKey[] = [
   'mac',
   'gateway',
   'wifi',
+  'band24',
+  'band5',
+  'coverage',
+  'repeater',
   'dhcp',
   'manualIp',
   'subnet',
@@ -62,86 +78,129 @@ export const ANALOGIES: Record<Lang, Record<AnalogyKey, Analogy>> = {
       term: 'Router',
       explanation: 'Es el equipo que reparte las direcciones de la red local y por el que sale todo el tráfico hacia Internet.',
       analogy:
-        'Como el portero de un edificio: todo lo que sale de las viviendas pasa por él y él sabe cómo llegar a la calle. Además reparte las direcciones de las viviendas.',
+        'Es la oficina de correos local del barrio: todo lo que sale de casa hacia fuera pasa por ella y ella sabe cómo llegar a otras ciudades. También te asigna tu número de buzón.',
     },
     switch: {
       term: 'Switch',
       explanation: 'Conecta por cable varios equipos de la misma red local y no reparte direcciones IP.',
       analogy:
-        'Como el repartidor de un mismo piso: mueve los mensajes entre oficinas del mismo edificio sin salir a la calle. Por eso no necesita dirección propia.',
+        'Es un cartero del barrio que lleva paquetes de casa en casa sin pasar por la oficina. Por eso no necesita un número de buzón propio.',
     },
     internet: {
       term: 'Internet',
       explanation: 'Es la red pública a la que el router se conecta por su puerto WAN.',
       analogy:
-        'Como la red de calles de la ciudad: cada edificio tiene una dirección hacia afuera y las calles conectan unos edificios con otros.',
+        'Es la red de oficinas centrales e internacionales: se pasan paquetes entre ciudades y países, y cada oficina tiene su dirección para recibirlos.',
     },
     ip: {
       term: 'Dirección IP',
       explanation: 'Es la dirección que identifica a un dispositivo dentro de la red, y cambia si cambia la red.',
       analogy:
-        'Como el número de tu puerta. Sirve para que te encuentren, y si te mudas de red, cambia.',
+        'Es la dirección escrita en el paquete: así saben dónde entregarlo, y si te mudas de barrio, cambia.',
     },
     mac: {
       term: 'Dirección MAC',
       explanation: 'Es la dirección fija que trae de fábrica la tarjeta de red de cada dispositivo y no depende de dónde esté.',
       analogy:
-        'Como el número de serie grabado en el aparato: viene de fábrica, no se puede cambiar y no dice dónde está el aparato.',
+        'Es el DNI del destinatario del paquete: viene de fábrica, no cambia aunque te mudes y no dice dónde vives.',
     },
     gateway: {
       term: 'Puerta de enlace',
       explanation: 'Es la dirección del router dentro de la red local: todo lo que va hacia fuera pasa por ella.',
       analogy:
-        'Como la puerta de la calle: todo lo que va hacia afuera sale por ahí. Si no sabes dónde está, se lo preguntas al router.',
+        'Es la dirección de tu oficina local: todo lo que va fuera del barrio se deja allí. Si no sabes cuál es, se lo preguntas al router.',
     },
     wifi: {
       term: 'WiFi',
       explanation: 'Es la conexión inalámbrica a la red del router: funciona sin cable y solo dentro de su alcance.',
       analogy:
-        'Como la cobertura de una radio: hay que estar dentro del alcance y que alguien la esté emitiendo. Si el router apaga la emisión, nadie la escucha.',
+        'Son los mensajeros que salen de la oficina a repartir: no tienen camino propio y solo llegan hasta cierta distancia. Si la oficina deja de enviarlos, nadie recibe nada.',
+    },
+    band24: {
+      term: 'Banda de 2,4 GHz',
+      explanation:
+        'Es una de las dos bandas del WiFi: llega más lejos y atraviesa mejor las paredes, pero es más lenta y está más saturada.',
+      analogy:
+        'Son los mensajeros en bicicleta: llegan más lejos y pasan mejor entre edificios, pero van más despacio y comparten calle con mucho tráfico.',
+      pros: ['Llega más lejos que la banda de 5 GHz.', 'Atraviesa mejor las paredes.'],
+      cons: [
+        'Es más lenta.',
+        'Está más saturada: la comparten los vecinos, el microondas y el Bluetooth.',
+      ],
+    },
+    band5: {
+      term: 'Banda de 5 GHz',
+      explanation:
+        'Es la otra banda del WiFi: es más rápida y está menos saturada, pero llega menos lejos y atraviesa peor las paredes.',
+      analogy:
+        'Son los mensajeros en moto: van más rápido y tienen la calle más libre, pero tienen menos autonomía y peor paso entre edificios.',
+      pros: ['Es más rápida.', 'Está menos saturada: la usan menos vecinos y menos aparatos.'],
+      cons: ['Llega menos lejos que la banda de 2,4 GHz.', 'Atraviesa peor las paredes.'],
+    },
+    coverage: {
+      term: 'Cobertura WiFi',
+      explanation:
+        'Es la zona en la que un dispositivo puede unirse al WiFi del router o de un repetidor; con 5 GHz es más pequeña que con 2,4 GHz.',
+      analogy:
+        'Es la zona de reparto de la oficina: dentro de ella los mensajeros llegan a tu casa, y fuera no hay quien te traiga nada.',
+    },
+    repeater: {
+      term: 'Repetidor WiFi',
+      explanation:
+        'Es un equipo que recibe la WiFi del router y la vuelve a emitir más lejos, en la misma red; no reparte direcciones IP, eso lo sigue haciendo el router.',
+      analogy:
+        'Es un punto de recogida a medio camino: recibe los paquetes de la oficina y los reparte más lejos, pero no asigna buzones, eso sigue siendo cosa de la oficina.',
+      pros: [
+        'Alarga la cobertura del router sin cables nuevos.',
+        'Los equipos siguen en la misma red y no hay nada que configurar.',
+      ],
+      cons: [
+        'Cada paquete viaja dos veces, así que la conexión puede ir más lenta.',
+        'Hay que colocarlo dentro de la cobertura del router.',
+      ],
     },
     dhcp: {
       term: 'DHCP',
       explanation: 'Es el servicio del router que asigna automáticamente una dirección IP libre a cada dispositivo que se conecta.',
       analogy:
-        'Como el recepcionista de un hotel: no eliges la habitación, te asigna una libre y anota quién la tiene.',
+        'La oficina te asigna un número de buzón libre al llegar y lo apunta en su registro, así que no tienes que elegirlo tú.',
     },
     manualIp: {
       term: 'IP manual',
       explanation: 'Es escribir la dirección IP a mano en el dispositivo en lugar de recibirla del DHCP.',
       analogy:
-        'Como elegir tú mismo la habitación: si ya está ocupada hay conflicto, y si el número no existe en ese piso no hay dónde dormir.',
+        'Es pintar tú mismo el número en tu buzón: si ya está ocupado hay conflicto, y si el número no existe en ese barrio, no hay dónde dejar los paquetes.',
     },
     subnet: {
       term: 'Subred /24',
       explanation: 'Es el grupo de direcciones que comparten los tres primeros números, como 192.168.1.x, y que se hablan sin salir a Internet.',
       analogy:
-        'Como las viviendas de un mismo edificio: comparten el principio de la dirección (192.168.1.x) y por eso se hablan sin salir a la calle.',
+        'Es el código postal del barrio que usa la oficina de correos: las casas con el mismo código (192.168.1.x) se hablan sin salir a otra ciudad.',
     },
     cable: {
       term: 'Cable frente a WiFi',
       explanation: 'El cable es la conexión física por el puerto Ethernet; la WiFi es la conexión inalámbrica compartida.',
       analogy:
-        'Como una tubería dedicada frente a hablar por el aire: el cable es exclusivo de ese tramo, la WiFi la comparten todos.',
+        'Es una cinta transportadora propia hasta la oficina, frente a compartir los mensajeros con todo el barrio: la cinta es solo tuya, los mensajeros van para todos.',
     },
     wan: {
       term: 'Puerto WAN',
       explanation: 'Es el puerto del router que da a Internet, separado de los puertos de la red local.',
       analogy:
-        'Como la puerta que da a la calle, separada de las puertas hacia las viviendas.',
+        'Es el muelle de carga de la oficina: por ahí salen los camiones hacia la central, y está separado de las ventanillas del barrio.',
     },
     lan: {
       term: 'Puertos LAN',
       explanation: 'Son los puertos del router para la red local: cada cable ocupa uno y el router tiene cuatro.',
       analogy:
-        'Como las puertas interiores del edificio: cada cable ocupa una, y si están todas ocupadas no entra nadie más.',
+        'Son las ventanillas de la oficina para el barrio: cada cable ocupa una, y si están las cuatro ocupadas no entra nadie más.',
     },
     nat: {
       term: 'NAT',
       explanation:
         'Los dispositivos de casa usan direcciones privadas y el router sale a Internet con una sola dirección pública. Cuando la respuesta vuelve, el router sabe a qué dispositivo entregarla.',
       analogy:
-        'Como la ventanilla de la recepción: hacia afuera todos los mensajes llevan la dirección del edificio, no la de cada vivienda.',
+        'La oficina reenvía los paquetes con su propio remite y, con su registro, sabe a qué casa devolver la respuesta: hacia fuera todos llevan la dirección de la oficina, no la de cada casa.',
     },
   },
   en: {
@@ -149,85 +208,126 @@ export const ANALOGIES: Record<Lang, Record<AnalogyKey, Analogy>> = {
       term: 'Router',
       explanation: 'It is the box that hands out the addresses of the local network, and all traffic to the Internet leaves through it.',
       analogy:
-        'Think of the doorman of a block of flats: everything leaving a flat goes past him, and he knows the way out to the street. He also hands each flat its address.',
+        'It is the local post office of the neighbourhood: everything leaving your home on its way out goes through it, and it knows the way to other cities. It also gives you your mailbox number.',
     },
     switch: {
       term: 'Switch',
       explanation: 'It connects several devices of the same local network by cable, and it does not hand out IP addresses.',
       analogy:
-        'Think of a messenger who works inside one building only: they carry messages from office to office and never go out to the street, so they need no street address of their own.',
+        'It is a neighbourhood courier who carries parcels from house to house without going through the post office, so it needs no mailbox number of its own.',
     },
     internet: {
       term: 'Internet',
       explanation: 'It is the public network the router plugs into through its WAN port.',
       analogy:
-        'Think of the street network of a city: every building has one address that faces the street, and the streets join one building to another.',
+        'It is the network of central and international post offices: they pass parcels to each other between cities and countries, and every office has its address to receive them.',
     },
     ip: {
       term: 'IP address',
       explanation: 'It is the address that identifies a device inside the network, and it changes when the network changes.',
       analogy:
-        'Think of your door number: it is how people find you, and it changes when you move to another network.',
+        'It is the address written on the parcel: that is how they know where to deliver it, and it changes when you move to another neighbourhood.',
     },
     mac: {
       term: 'MAC address',
       explanation: 'It is the fixed address the network card of every device brings from the factory, and it does not depend on where the device is.',
       analogy:
-        'Think of the serial number stamped on the device: it comes from the factory, it cannot be changed and it says nothing about where the device is.',
+        'It is the ID card of the parcel addressee: it comes from the factory, it never changes when you move and it does not say where you live.',
     },
     gateway: {
       term: 'Gateway',
       explanation: 'It is the router address inside the local network: everything going outwards leaves through it.',
       analogy:
-        'Think of the front door of the building: nothing reaches the street except through it, and every flat has to know its address.',
+        'It is the address of your local post office: anything leaving the neighbourhood is dropped off there. If you do not know it, you ask the router.',
     },
     wifi: {
       term: 'WiFi',
       explanation: 'It is the wireless connection to the router network: no cable, and only within range.',
       analogy:
-        'Think of a radio broadcast: you have to be within range, and someone has to be transmitting. If the router stops transmitting, nobody hears it.',
+        'They are the couriers who leave the post office to deliver: they have no track of their own and they only get so far. If the office stops sending them, nobody receives anything.',
+    },
+    band24: {
+      term: '2.4 GHz band',
+      explanation:
+        'It is one of the two WiFi bands: it reaches farther and gets through walls better, but it is slower and more crowded.',
+      analogy:
+        'They are the couriers on bicycles: they get farther and pass between buildings better, but they ride more slowly and share the street with a lot of traffic.',
+      pros: ['It reaches farther than the 5 GHz band.', 'It gets through walls better.'],
+      cons: ['It is slower.', 'It is more crowded: neighbours, microwaves and Bluetooth share it.'],
+    },
+    band5: {
+      term: '5 GHz band',
+      explanation:
+        'It is the other WiFi band: it is faster and less crowded, but it reaches less far and gets through walls worse.',
+      analogy:
+        'They are the couriers on motorbikes: they go faster and the street is freer, but they get less far and pass between buildings worse.',
+      pros: ['It is faster.', 'It is less crowded: fewer neighbours and fewer devices use it.'],
+      cons: ['It reaches less far than the 2.4 GHz band.', 'It gets through walls worse.'],
+    },
+    coverage: {
+      term: 'WiFi coverage',
+      explanation:
+        'It is the area where a device can join the WiFi of the router or of a repeater; with 5 GHz it is smaller than with 2.4 GHz.',
+      analogy:
+        'It is the delivery area of the post office: inside it the couriers reach your home, and outside there is nobody to bring you anything.',
+    },
+    repeater: {
+      term: 'WiFi repeater',
+      explanation:
+        'It is a device that receives the WiFi of the router and sends it out again farther, on the same network; it does not hand out IP addresses, the router still does that.',
+      analogy:
+        'It is a collection point halfway: it receives the parcels of the post office and delivers them farther, but it does not assign mailboxes, that is still the job of the post office.',
+      pros: [
+        'It stretches the coverage of the router without new cables.',
+        'Devices stay on the same network and there is nothing to set up.',
+      ],
+      cons: [
+        'Every parcel travels twice, so the connection can be slower.',
+        'It has to be placed inside the coverage of the router.',
+      ],
     },
     dhcp: {
       term: 'DHCP',
       explanation: 'It is the router service that automatically gives a free IP address to every device that joins.',
       analogy:
-        'Think of a hotel receptionist: you do not pick the room, you are given a free one and the desk writes down who has it.',
+        'The post office gives you a free mailbox number when you arrive and writes it down in its records, so you do not have to choose it yourself.',
     },
     manualIp: {
       term: 'Manual IP',
       explanation: 'It means typing the IP address on the device yourself instead of receiving it from DHCP.',
       analogy:
-        'Think of choosing your own room: if someone already has it there is a clash, and if the number does not exist on that floor there is nowhere to sleep.',
+        'It is painting the number on your own mailbox: if it is already taken there is a clash, and if the number does not exist in that neighbourhood there is nowhere to leave the parcels.',
     },
     subnet: {
       term: 'Subnet /24',
       explanation: 'It is the group of addresses that share the first three numbers, such as 192.168.1.x, and that reach each other without going out to the Internet.',
       analogy:
-        'Think of the flats of one building: they share the beginning of the address (192.168.1.x), so they talk to each other without going out to the street.',
+        'It is the postcode of the neighbourhood the post office uses: homes sharing the same postcode (192.168.1.x) talk to each other without going out to another city.',
     },
     cable: {
       term: 'Cable versus WiFi',
       explanation: 'The cable is the physical connection through the Ethernet port; WiFi is the shared wireless connection.',
       analogy:
-        'Think of a pipe of your own against talking through the air: the cable belongs to that stretch alone, while the WiFi is shared by everybody.',
+        'It is a conveyor belt of your own to the post office, instead of sharing the couriers with the whole neighbourhood: the belt is yours alone, the couriers are shared by everybody.',
     },
     wan: {
       term: 'WAN port',
       explanation: 'It is the router port that faces the Internet, kept apart from the local network ports.',
-      analogy: 'Think of the door that opens onto the street, kept apart from the doors to the flats.',
+      analogy:
+        'It is the loading dock of the post office: the lorries to the main office leave from there, and it is kept apart from the counters for the neighbourhood.',
     },
     lan: {
       term: 'LAN ports',
       explanation: 'They are the router ports for the local network: every cable takes one, and the router has four.',
       analogy:
-        'Think of the inner doors of the building: each cable takes one, and when they are all taken no other device can join the network.',
+        'They are the counters of the post office for the neighbourhood: every cable takes one, and when all four are taken nobody else gets in.',
     },
     nat: {
       term: 'NAT',
       explanation:
         'Home devices use private addresses and the router goes out to the Internet with a single public address. When the answer comes back, the router knows which device to hand it to.',
       analogy:
-        'Think of the reception desk: on the way out, every message carries the address of the building, not the address of each flat, and the desk sends each answer back to the right flat.',
+        'The post office forwards the parcels with its own return address and, with its records, knows which home to send the answer back to: on the way out every parcel carries the address of the office, not the address of each home.',
     },
   },
 };

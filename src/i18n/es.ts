@@ -278,6 +278,9 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
 
   // D57: el diccionario del menú, con todas las analogías del panel.
   'dictionary.title': 'Diccionario de redes',
+  // D73: los dos rótulos de las listas de una analogía, en el diccionario y en la «?» del panel.
+  'analogy.pros': 'Ventajas',
+  'analogy.cons': 'Desventajas',
 
   // D55: la bienvenida de la primera visita, tal como la dibuja el artboard 04.
   'welcome.title': 'Te damos la bienvenida a Net-Lab',

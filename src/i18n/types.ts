@@ -237,6 +237,9 @@ export type UiKey =
   | 'levels.el-aula-rotulada.learn'
   // The dictionary of the menu (D57): the title of the dialog and of its option.
   | 'dictionary.title'
+  // The two lists an analogy may carry (D73), in the dictionary and in the «?» of the panel.
+  | 'analogy.pros'
+  | 'analogy.cons'
   // The welcome of the first visit (D55), its three steps, its strip and its three doors.
   | 'welcome.title'
   | 'welcome.lead'

@@ -268,6 +268,9 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
 
   // D57: the dictionary of the menu, with every analogy of the panel.
   'dictionary.title': 'Network dictionary',
+  // D73: the two titles of the lists an analogy carries, in the dictionary and in the «?».
+  'analogy.pros': 'Advantages',
+  'analogy.cons': 'Disadvantages',
 
   // D55: the welcome of the first visit, as artboard 04 draws it.
   'welcome.title': 'Welcome to Net-Lab',

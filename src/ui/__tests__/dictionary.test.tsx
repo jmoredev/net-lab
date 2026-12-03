@@ -37,6 +37,20 @@ function summaryOf(entry: HTMLDetailsElement): string {
   return entry.querySelector('summary')?.textContent ?? '';
 }
 
+/** The folded entry whose term is `term`; the test never reaches into the data by index. */
+function entryOf(title: string, term: string): HTMLDetailsElement {
+  const entry = entries(title).find((candidate) => summaryOf(candidate) === term);
+  if (entry === undefined) throw new Error(`the dictionary has no «${term}» entry`);
+  return entry;
+}
+
+/** The items of the two lists of an entry, as they are read on screen. */
+function itemsOf(list: HTMLElement): string[] {
+  return within(list)
+    .getAllByRole('listitem')
+    .map((item) => item.textContent ?? '');
+}
+
 beforeEach(() => {
   startWithWelcomeSeen();
   window.history.replaceState(null, '', '/');
@@ -84,6 +98,58 @@ describe('the dictionary of the menu (D57)', () => {
 
     expect(dhcp.open).toBe(false);
     expect(opened.queryByText(ANALOGIES.es.dhcp.explanation)).toBeNull();
+  });
+
+  it('reads the four WiFi ideas of D74 right after WiFi, in that order', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openDictionary(user);
+
+    const terms = entries(ES['dictionary.title']).map(summaryOf);
+    const wifi = terms.indexOf(ANALOGIES.es.wifi.term);
+    expect(wifi).toBeGreaterThanOrEqual(0);
+    expect(terms.slice(wifi + 1, wifi + 5)).toEqual([
+      'Banda de 2,4 GHz',
+      'Banda de 5 GHz',
+      'Cobertura WiFi',
+      'Repetidor WiFi',
+    ]);
+  });
+
+  it('shows the advantages and the disadvantages of a band as two titled lists (D73)', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openDictionary(user);
+
+    for (const key of ['band24', 'band5'] as const) {
+      const entry = entryOf(ES['dictionary.title'], ANALOGIES.es[key].term);
+      await user.click(within(entry).getByText(ANALOGIES.es[key].term));
+
+      const opened = within(entry);
+      expect(opened.getByText(ES['analogy.pros'])).toBeTruthy();
+      expect(opened.getByText(ES['analogy.cons'])).toBeTruthy();
+
+      const lists = opened.getAllByRole('list');
+      expect(lists).toHaveLength(2);
+      expect(itemsOf(lists[0])).toEqual(ANALOGIES.es[key].pros);
+      expect(itemsOf(lists[1])).toEqual(ANALOGIES.es[key].cons);
+    }
+  });
+
+  it('draws an entry without pros and cons exactly as before, with no lists at all', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openDictionary(user);
+
+    const entry = entryOf(ES['dictionary.title'], ANALOGIES.es.dhcp.term);
+    await user.click(within(entry).getByText(ANALOGIES.es.dhcp.term));
+
+    const opened = within(entry);
+    expect(opened.getByText(ANALOGIES.es.dhcp.explanation)).toBeTruthy();
+    expect(opened.getByText(ANALOGIES.es.dhcp.analogy)).toBeTruthy();
+    expect(opened.queryByRole('list')).toBeNull();
+    expect(opened.queryByText(ES['analogy.pros'])).toBeNull();
+    expect(opened.queryByText(ES['analogy.cons'])).toBeNull();
   });
 
   it('reads in the language on screen, never in the other one (S38)', async () => {

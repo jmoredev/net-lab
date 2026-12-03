@@ -1242,6 +1242,39 @@ body {
   color: var(--text-muted);
 }
 
+/* The advantages and the disadvantages of an analogy (D73): the same two lists in the «?» of
+   the panel and in the dictionary, side by side while they fit and one under the other when
+   they do not. */
+.analogy-lists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-top: 4px;
+}
+
+.analogy-list {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.analogy-list__title {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.analogy-list--cons .analogy-list__title {
+  color: var(--text-muted);
+}
+
+.analogy-list__items {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
 /* A field with the «?» of its term on the same line (D46). */
 .field__line {
   display: flex;

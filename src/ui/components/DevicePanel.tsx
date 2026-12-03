@@ -15,6 +15,7 @@ import { deviceKindLabel, modeLabel, deviceLabel, portLabel } from '../format';
 import type { LabAction, LabState, PanelBlock, PanelFailure } from '../labReducer';
 import { hintKey, optionKey, quizAppliesTo, quizOptions, reasonHidden, type QuizGate } from '../quiz';
 import { DeviceGlyph } from './DeviceGlyph';
+import { AnalogyLists } from './DictionaryDialog';
 
 /**
  * Why a packet could not leave: the diagnosis of the device that blocks it, or the fact
@@ -275,8 +276,9 @@ function GlossaryToggle({ term, glossary }: { term: AnalogyKey; glossary: Glossa
 }
 
 /**
- * The explanation and the analogy of a term, right below the row that carries the «?» (D46).
- * It renders nothing while it is closed, so a glossary nobody opened is not read either.
+ * The explanation and the analogy of a term, right below the row that carries the «?» (D46),
+ * with the advantages and the disadvantages the entry carries (D73). It renders nothing while
+ * it is closed, so a glossary nobody opened is not read either.
  */
 function GlossaryPanel({ term, glossary }: { term: AnalogyKey; glossary: Glossary }) {
   const { lang } = useI18n();
@@ -286,6 +288,7 @@ function GlossaryPanel({ term, glossary }: { term: AnalogyKey; glossary: Glossar
     <div className="glossary" id={glossaryId(term)}>
       <p className="glossary__explanation">{entry.explanation}</p>
       <p className="glossary__analogy">{entry.analogy}</p>
+      <AnalogyLists entry={entry} />
     </div>
   );
 }
