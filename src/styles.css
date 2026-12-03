@@ -568,14 +568,15 @@ body {
   color: var(--state-online);
 }
 
-/* Interface off: neutral mid grey, never red (S34). */
+/* Interface off: no mark is drawn at all, so this class is only a fallback (S34, D48). */
 .device__wifi--off {
   color: var(--text-muted);
 }
 
-/* Enabled but not joined: red, the same meaning as the no-connection state (S26, S34). */
-.device__wifi--disconnected {
-  color: var(--state-offline);
+/* Radio on but not joined: neutral grey, never red, because nothing is broken yet (D48).
+   Red belongs to «Sin salida a Internet», which the box and the status row already carry. */
+.device__wifi--idle {
+  color: var(--text-muted);
 }
 
 .tooltip rect {
@@ -811,6 +812,79 @@ body {
   margin: 0;
   font-size: 0.9375rem;
   color: var(--text-muted);
+}
+
+/* The reason a panel action failed, written in the block of that action (D51): a sentence of the
+   catalogue in the colour of the failures, with no border and no dismiss button of its own. */
+.panel__failure {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--state-offline);
+}
+
+/* The two media of «¿Cómo se conecta?» (D52): two big targets, and the open one filled with the
+   accent. Its `aria-expanded` carries the same thing for anyone not reading colours. */
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.choice {
+  min-height: 40px;
+}
+
+.choice--on {
+  font-weight: 600;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+/* The question that opens the list of devices to plug into (D52). */
+.panel__question {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.targets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A device to plug into: its name, the sockets it has free, and the whole width of the button
+   as the target of the click (S90, D52). */
+.cable-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.cable-target__name {
+  font-weight: 600;
+}
+
+.cable-target__sockets {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* A cable already plugged into the selected device: where it goes and how to take it out (D52). */
+.plugged {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plugged__text {
+  font-size: 0.9375rem;
 }
 
 .field {

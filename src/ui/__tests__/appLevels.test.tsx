@@ -173,9 +173,13 @@ function selectDevice(name: string): void {
   fireEvent.click(canvasCaption(name));
 }
 
-/** Level 3 asks for one laptop online: joining the WiFi of the router is the whole level. */
+/**
+ * Level 3 asks for one laptop online: joining the WiFi of the router is the whole level. The
+ * panel asks first which medium is used and then offers the one WiFi action (D50, D52).
+ */
 async function solveLevel3(user: ReturnType<typeof userEvent.setup>): Promise<void> {
   selectDevice('Portátil-1');
+  await user.click(screen.getByRole('button', { name: ES['panel.byWifi'] }));
   await user.click(screen.getByRole('button', { name: ES['action.connectWifi'] }));
 }
 

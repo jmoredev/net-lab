@@ -5,6 +5,7 @@ import {
   createLab,
   deleteDevice,
   disconnectCable,
+  getDevice,
   moveDevice,
   renameDevice,
   setAddressing,
@@ -28,6 +29,57 @@ import type {
 /** Steps of undo kept in `past`: labs are small, but a classroom machine is not infinite (S81). */
 const HISTORY_LIMIT = 100;
 
+/**
+ * The failure of a join asked for with no router on the canvas (D50, D51). It is the domain's own
+ * row for it — `no-router-yet`, with its Spanish sentence as the internal fallback — raised here
+ * because the panel asks the domain only once there is a network to join.
+ */
+const NO_ROUTER: Extract<Result<Lab>, { ok: false }> = {
+  ok: false,
+  code: 'no-router-yet',
+  error: 'Todavía no hay ningún router en el laboratorio.',
+};
+
+/**
+ * The block of the panel an action belongs to (D47). A failure caused by an action of the panel
+ * is shown in the block of that action and nowhere else, so the student reads the reason right
+ * where the button that failed is (D51).
+ */
+export type PanelBlock =
+  | 'type'
+  | 'configuration'
+  | 'connections'
+  | 'address'
+  | 'send'
+  | 'delete'
+  | 'concepts';
+
+/** Why an action of the panel did not change the lab, in the catalogue's own words (D51). */
+export interface PanelFailure {
+  /** The block that renders it: the section of the action that failed (D51). */
+  block: PanelBlock;
+  code: DomainMessageCode;
+  params?: MessageParams;
+}
+
+/**
+ * The block each panel action answers in (D51). Only the actions that keep it are listed: an
+ * action nobody lists either never fails from the panel or is not a panel action at all.
+ */
+const PANEL_BLOCK: Partial<Record<string, PanelBlock>> = {
+  'rename-device': 'type',
+  'set-ethernet': 'connections',
+  'join-wifi': 'connections',
+  'associate-wifi': 'connections',
+  'connect-cable': 'connections',
+  'disconnect-cable': 'connections',
+  'set-wifi': 'configuration',
+  'set-router-ip': 'configuration',
+  'set-dhcp-range': 'configuration',
+  'set-addressing': 'address',
+  'delete-device': 'delete',
+};
+
 export interface LabState {
   lab: Lab;
   /** The labs this document has been, newest at the end: what `undo` walks back (S81). */
@@ -43,9 +95,19 @@ export interface LabState {
   /** The same failure as a code, so the banner can be rendered in either language. */
   messageCode: DomainMessageCode | null;
   messageParams?: MessageParams;
+  /**
+   * The last failure raised by an action of the panel, which the panel renders in the block of
+   * that action instead of the top banner (D51). `null` while there is nothing to say.
+   */
+  panelFailure: PanelFailure | null;
 }
 
-export type LabAction =
+/**
+ * Every action carries where it came from: an action of the panel keeps its failure inside the
+ * panel (D51), and everything else — the canvas, the header, the dialogs — keeps using the
+ * banner it has always used.
+ */
+export type LabAction = (
   | {
       type: 'add-device';
       kind: DeviceKind;
@@ -61,6 +123,8 @@ export type LabAction =
   | { type: 'set-ethernet'; id: string; enabled: boolean }
   | { type: 'set-wifi'; id: string; enabled: boolean }
   | { type: 'associate-wifi'; id: string; associated: boolean }
+  /** D50: turn the radio on if it was off and join the network, as one single edit (S81). */
+  | { type: 'join-wifi'; id: string }
   | { type: 'set-addressing'; id: string; patch: AddressingPatch }
   | { type: 'set-router-ip'; ip: string }
   | { type: 'set-dhcp-range'; start: number; end: number }
@@ -71,7 +135,8 @@ export type LabAction =
   | { type: 'undo' }
   | { type: 'redo' }
   | { type: 'load'; lab: Lab }
-  | { type: 'reset' };
+  | { type: 'reset' }
+) & { origin?: 'panel' };
 
 export function initialLabState(): LabState {
   return {
@@ -83,6 +148,7 @@ export function initialLabState(): LabState {
     hoveredId: null,
     message: null,
     messageCode: null,
+    panelFailure: null,
   };
 }
 
@@ -100,6 +166,7 @@ export function labStateWith(lab: Lab): LabState {
     hoveredId: null,
     message: null,
     messageCode: null,
+    panelFailure: null,
   };
 }
 
@@ -107,7 +174,7 @@ export function labReducer(state: LabState, action: LabAction): LabState {
   switch (action.type) {
     case 'add-device': {
       const result = addDevice(state.lab, action.kind, action.position, action.names);
-      if (!result.ok) return failed(state, result);
+      if (!result.ok) return failed(state, result, action);
       const devices = result.value.devices;
       return {
         ...edited(state, result.value),
@@ -121,10 +188,10 @@ export function labReducer(state: LabState, action: LabAction): LabState {
       return withHistory(state, next);
     }
     case 'rename-device':
-      return apply(state, renameDevice(state.lab, action.id, action.name));
+      return apply(state, renameDevice(state.lab, action.id, action.name), action);
     case 'delete-device': {
       const result = deleteDevice(state.lab, action.id);
-      if (!result.ok) return failed(state, result);
+      if (!result.ok) return failed(state, result, action);
       return {
         ...edited(state, result.value),
         selectedId: state.selectedId === action.id ? null : state.selectedId,
@@ -132,26 +199,40 @@ export function labReducer(state: LabState, action: LabAction): LabState {
       };
     }
     case 'connect-cable':
-      return apply(state, connectCable(state.lab, action.a, action.b));
+      return apply(state, connectCable(state.lab, action.a, action.b), action);
     case 'disconnect-cable': {
-      const next = apply(state, disconnectCable(state.lab, action.linkId));
+      const next = apply(state, disconnectCable(state.lab, action.linkId), action);
       // The cable may be gone: the selection goes with it (S33).
       return { ...next, selectedLinkId: linkStillExists(next.lab, next.selectedLinkId) };
     }
     case 'set-ethernet':
-      return apply(state, setEthernetEnabled(state.lab, action.id, action.enabled));
+      return apply(state, setEthernetEnabled(state.lab, action.id, action.enabled), action);
     case 'set-wifi':
-      return apply(state, setWifiEnabled(state.lab, action.id, action.enabled));
+      return apply(state, setWifiEnabled(state.lab, action.id, action.enabled), action);
     case 'associate-wifi':
-      return apply(state, connectWifi(state.lab, action.id, action.associated));
+      return apply(state, connectWifi(state.lab, action.id, action.associated), action);
+    case 'join-wifi': {
+      // D51: without a router there is no network to join, and the panel says exactly that,
+      // with the row the domain already has for it (`no-router-yet`, the same words).
+      if (state.lab.router === null) return failed(state, NO_ROUTER, action);
+      // D50: the radio and the join are a single edit of the history (S81), so a student who
+      // connects a device with its radio off gets one step back, not two. The join is computed
+      // on the lab with the radio already on: if it fails, nothing of the pair was written.
+      const device = getDevice(state.lab, action.id);
+      const radio = device?.wifiEnabled === true ? null : setWifiEnabled(state.lab, action.id, true);
+      if (radio !== null && !radio.ok) return failed(state, radio, action);
+      const powered = radio === null ? state.lab : radio.value;
+      return apply(state, connectWifi(powered, action.id, true), action);
+    }
     case 'set-addressing':
-      return apply(state, setAddressing(state.lab, action.id, action.patch));
+      return apply(state, setAddressing(state.lab, action.id, action.patch), action);
     case 'set-router-ip':
-      return apply(state, setRouterLanIp(state.lab, action.ip));
+      return apply(state, setRouterLanIp(state.lab, action.ip), action);
     case 'set-dhcp-range':
-      return apply(state, setDhcpRange(state.lab, action.start, action.end));
+      return apply(state, setDhcpRange(state.lab, action.start, action.end), action);
     case 'select':
-      return { ...state, selectedId: action.id };
+      // A failure belongs to the device whose panel raised it (D51).
+      return { ...state, selectedId: action.id, panelFailure: null };
     case 'select-link':
       return { ...state, selectedLinkId: action.linkId };
     case 'hover':
@@ -187,13 +268,13 @@ export function labReducer(state: LabState, action: LabAction): LabState {
   }
 }
 
-function apply(state: LabState, result: Result<Lab>): LabState {
-  return result.ok ? edited(state, result.value) : failed(state, result);
+function apply(state: LabState, result: Result<Lab>, action: LabAction): LabState {
+  return result.ok ? edited(state, result.value) : failed(state, result, action);
 }
 
-/** A lab that changed under its own rules, so the banner of the previous failure goes away. */
+/** A lab that changed under its own rules, so the failure of the previous action goes away. */
 function edited(state: LabState, lab: Lab): LabState {
-  return { ...withHistory(state, lab), message: null, messageCode: null };
+  return { ...withHistory(state, lab), message: null, messageCode: null, panelFailure: null };
 }
 
 /**
@@ -222,8 +303,23 @@ function restore(state: LabState, lab: Lab): LabState {
   };
 }
 
-/** A failure travels twice: as the domain's Spanish text and as a code for the catalogue. */
-function failed(state: LabState, result: Extract<Result<Lab>, { ok: false }>): LabState {
+/**
+ * A failure travels twice: as the domain's Spanish text and as a code for the catalogue. An
+ * action of the panel keeps it inside the panel, in the block of that action (D51); anything
+ * else answers in the banner of the top of the screen, as it always did.
+ */
+function failed(
+  state: LabState,
+  result: Extract<Result<Lab>, { ok: false }>,
+  action?: LabAction,
+): LabState {
+  const block = action?.origin === 'panel' ? PANEL_BLOCK[action.type] : undefined;
+  if (block !== undefined) {
+    return {
+      ...state,
+      panelFailure: { block, ...(result.params === undefined ? {} : { params: result.params }), code: result.code },
+    };
+  }
   return { ...state, message: result.error, messageCode: result.code, messageParams: result.params };
 }
 

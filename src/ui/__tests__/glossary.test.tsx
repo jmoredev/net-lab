@@ -76,9 +76,14 @@ describe('the «?» of the panel (D46)', () => {
     const { user } = renderApp();
     await addDevice(user, 'Portátil');
 
-    for (const term of ['la IP', 'la puerta de enlace', 'la WiFi', 'el cable frente a la WiFi']) {
+    // The panel opens with the cable, so its «?» rides with its switch (D50, D52).
+    for (const term of ['la IP', 'la puerta de enlace', 'el cable frente a la WiFi']) {
       expect(question(term)).toBeTruthy();
     }
+    // The WiFi keeps its «?» inside its own medium, one press away (D46, D50).
+    expect(screen.queryByRole('button', { name: '¿Qué es la WiFi?' })).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Por WiFi' }));
+    expect(question('la WiFi')).toBeTruthy();
     // The client panel also explains DHCP, the mode of its address (D47).
     expect(question('DHCP')).toBeTruthy();
 

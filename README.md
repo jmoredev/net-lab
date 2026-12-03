@@ -6,14 +6,18 @@ Aplicación web estática (React + TypeScript + Vite), pensada para publicarse e
 
 El diagnóstico no se regala: al abrir un equipo que falla, el panel pregunta primero por qué crees que no llega a Internet, ofrece una pista si se pide y enseña la frase completa del problema real —con su IP, su puerto o el nombre del equipo— solo después de que arriesgues tu predicción, y sin guardar nada: el quiz vive en la memoria de la sesión y al recargar la página se vuelve a preguntar.
 
-**Estado:** en construcción sobre una especificación cerrada. Dominio y UI funcionando, con 600 tests en verde.
+El panel de un equipo pone delante lo que hace falta —el tipo, si llega a Internet, el diagnóstico, cómo se conecta y su dirección en la red— y deja plegado lo técnico: la MAC, los enchufes y los cables, el envío de un paquete de prueba y el diccionario de conceptos. Cada término con analogía (IP, MAC, DHCP, puerta de enlace, WiFi, cable) lleva un «?» que abre su explicación justo debajo, y las secciones plegadas se cierran al cambiar de equipo.
+
+Cablear no exige arrastrar: en «¿Cómo se conecta?» se elige «Con cable» y se pulsa el equipo de destino —con sus enchufes libres a la vista, o «Internet» para el WAN del router— y el cable entra por el primer enchufe libre; el mismo sitio dice a dónde va y permite desenchufarlo. El enchufe concreto se elige en «Detalles técnicos». El WiFi tiene un solo botón: «Conectar por WiFi», que enciende la radio si estaba apagada y se une a la red del router en un solo paso, y «Desconectar de la WiFi», que solo deja la red. Los errores de esas acciones se leen junto al botón que los provoca, no en el aviso de arriba.
+
+**Estado:** en construcción sobre una especificación cerrada. Dominio y UI funcionando, con 645 tests en verde.
 
 ## Uso en el aula
 
 ```
 pnpm install
 pnpm dev        # laboratorio en http://localhost:5173
-pnpm test       # 600 tests: dominio, estado de UI, animación, casos y niveles
+pnpm test       # 645 tests: dominio, estado de UI, animación, casos y niveles
 pnpm build      # estático listo para publicar
 ```
 

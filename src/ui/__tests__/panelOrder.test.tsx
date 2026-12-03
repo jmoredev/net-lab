@@ -52,11 +52,11 @@ function details(summaryText: string): HTMLDetailsElement {
   return found as HTMLDetailsElement;
 }
 
-/** Router and laptop joined by cable from the laptop panel (S13). */
+/** Router and laptop joined from the laptop panel with the target button of D52 (S13). */
 async function cableRouterAndLaptop(user: User): Promise<void> {
   await addDevice(user, 'Router');
   await addDevice(user, 'Portátil');
-  await user.click(screen.getByRole('button', { name: 'LAN 1' }));
+  await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
 }
 
 beforeEach(() => {

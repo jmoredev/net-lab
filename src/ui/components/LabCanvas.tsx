@@ -548,37 +548,47 @@ export function LabCanvas({
   );
 }
 
-/** The three WiFi states of the canvas mark (S34). */
-type WifiState = 'online' | 'off' | 'disconnected';
+/** The three WiFi states of the canvas mark (S34, D48). */
+type WifiState = 'online' | 'off' | 'idle';
 
+/**
+ * The class of each state, which is where the colour lives (D48): green joined, neutral grey
+ * while the radio is on and the device has not joined, and nothing is drawn while it is off.
+ */
 const WIFI_STATE_CLASS: Record<WifiState, string> = {
   online: 'device__wifi--online',
   off: 'device__wifi--off',
-  disconnected: 'device__wifi--disconnected',
+  idle: 'device__wifi--idle',
 };
 
 const WIFI_STATE_TITLE: Record<WifiState, UiKey> = {
   online: 'canvas.wifiOnline',
   off: 'canvas.wifiOff',
-  disconnected: 'canvas.wifiDisconnected',
+  idle: 'canvas.wifiDisconnected',
 };
 
 /**
- * WiFi state of a device (S34): the router is connected while it broadcasts, a client is
- * connected when it is associated, off while its interface is down, and disconnected when
- * the interface is up but it has not joined the network. `null` for the devices without
- * WiFi, which keep no mark at all.
+ * WiFi state of a device (S34, D48): the router is connected while it broadcasts, a client is
+ * connected when it is associated, off while its interface is down — and then nothing is drawn —
+ * and idle when the interface is up but it has not joined the network. `null` for the devices
+ * without WiFi, which keep no mark at all.
  */
 function wifiStateOf(device: Device): WifiState | null {
   if (!CAPABILITIES[device.kind].wifi) return null;
   if (!device.wifiEnabled) return 'off';
   if (device.kind === 'router') return 'online';
-  return device.wifiAssociated ? 'online' : 'disconnected';
+  return device.wifiAssociated ? 'online' : 'idle';
 }
 
-/** WiFi state on the canvas (S10, S34): green when connected, grey when off, red when not joined. */
+/**
+ * WiFi state on the canvas (S10, S34, D48): green when the device is joined, neutral grey while
+ * the radio is on and it has not joined, and no mark at all while the radio is off. Red belongs
+ * to «Sin salida a Internet» and never to a WiFi state.
+ */
 function WifiMark({ state }: { state: WifiState }) {
   const { t } = useI18n();
+  // D48: a device with its radio off carries no mark; the names of the other states stay.
+  if (state === 'off') return null;
   const title = t(WIFI_STATE_TITLE[state]);
   return (
     <g

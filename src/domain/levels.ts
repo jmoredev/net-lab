@@ -297,9 +297,15 @@ const CACHE = new WeakMap<DeviceNames, Level[]>();
  * a mistake the app allows. Titles and briefs live in the i18n catalogues (S71); the domain
  * carries only ids.
  *
- * The names of the devices are the ones of the language the level is built in (D44). The
- * goals never depend on them: each one is written against the id the device got when its lab
- * was built (R2-003), so the Spanish and the English levels ask for exactly the same devices.
+ * The names of the devices are the ones of the language the level is built in (D44), and the
+ * goals of a level are written while that same lab is being built (R2-001): `born(kind, n)`
+ * spells the name the builder just gave the device, `idOf` looks that name up in the lab of this
+ * very build, and the goal keeps the id it finds. So a goal never reads a name again: renaming a
+ * device after the level is entered does not touch it. What a goal does depend on is the build
+ * that created it — the default names of that language — which is why the two languages build
+ * two sets of levels, and why a level is only asked about the lab the app handed over. The
+ * `device-named` goals are the exception, and say so: they compare the name on screen with the
+ * literal target the level asks for (`Router-2B`, `PC-Docente`), in any language.
  */
 export function levelsIn(names: DeviceNames = DEFAULT_DEVICE_NAMES): Level[] {
   const cached = CACHE.get(names);

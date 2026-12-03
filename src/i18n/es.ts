@@ -84,8 +84,9 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.zone': 'Lienzo',
   'canvas.description':
     'Lienzo del laboratorio de redes: arrastra los dispositivos para colocarlos y pulsa uno para abrir su panel',
-  'canvas.emptyTitle': 'El laboratorio está vacío.',
-  'canvas.emptyHint': 'Arrastra un dispositivo desde la paleta para empezar.',
+  'canvas.emptyTitle': 'Solo está Internet: monta tu red.',
+  'canvas.emptyHint':
+    'Pulsa «Router» en «Añadir» para empezar; después añade un portátil y conéctalo.',
   'canvas.sending': 'Enviando un paquete de {from} a {to}',
   'canvas.unknownDevice': 'un dispositivo',
   'canvas.cableBetween': 'Cable entre {from} y {to}',
@@ -102,14 +103,24 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // Device panel (D47)
   'panel.label': 'Panel del dispositivo seleccionado',
   'panel.internetFixed': 'El nodo Internet está fijo: no se puede mover ni eliminar.',
-  'panel.connections': 'Conexiones',
+  'panel.connections': '¿Cómo se conecta?',
   'panel.address': 'Su dirección en la red',
   'panel.configuration': 'Configuración',
   'panel.details': 'Detalles técnicos',
   'panel.ports': 'Puertos',
-  'panel.cable': 'Cable',
   'panel.phoneNoCable': 'Un móvil no admite cable: solo se conecta por WiFi.',
   'panel.connectByCable': 'Conectar por cable',
+  // D52: cablear con clics. La pregunta del destino, los enchufes libres que quedan en cada
+  // equipo, la pista de que se usa el primero y la fila de un cable ya puesto.
+  'panel.byCable': 'Con cable',
+  'panel.byWifi': 'Por WiFi',
+  'panel.plugInto': '¿A qué equipo lo enchufas?',
+  'panel.freeSocketOne': '1 enchufe libre',
+  'panel.freeSockets': '{count} enchufes libres',
+  'panel.plugHint': 'Se usa el primer enchufe libre. Puedes cambiarlo en «Detalles técnicos».',
+  'panel.pluggedInto': 'Enchufado a {device} · {port}',
+  // El nombre accesible del botón de un equipo: el nombre y los enchufes que le quedan (D52).
+  'panel.cableTarget': '{device} · {sockets}',
   'panel.cables': 'Cables',
   'panel.send': 'Enviar un paquete de prueba',
   'panel.noTargets': 'No hay ningún otro dispositivo al que enviar.',
@@ -130,7 +141,7 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'field.ip': 'IP',
   'field.gateway': 'Puerta de enlace',
   'field.internet': 'Internet',
-  'field.ethernet': 'Ethernet',
+  'field.ethernet': 'Cable activado',
   'field.wifi': 'WiFi',
   'field.ipAddress': 'Dirección IP',
   'field.manualIp': 'IP manual',
@@ -154,8 +165,9 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'mode.manual': 'Manual',
 
   // Actions
-  'action.connectWifi': 'Conectar a la WiFi',
+  'action.connectWifi': 'Conectar por WiFi',
   'action.disconnectWifi': 'Desconectar de la WiFi',
+  'action.unplug': 'Desenchufar',
   'action.disconnect': 'Desconectar',
   'action.send': 'Enviar',
   'action.deleteDevice': 'Eliminar dispositivo',

@@ -52,13 +52,51 @@ Estado: los cuatro bloques están aprobados por el usuario (L3). La implementaci
 
 El router mantiene visible su configuración (IP LAN y rango DHCP, con «?» en DHCP), porque es lo que piden los niveles 9 y 10. La MAC y los puertos del router van a «Detalles técnicos».
 
+**D48 — El icono de WiFi del lienzo no alarma sin motivo (S87).**
+- Un equipo unido a la WiFi lleva el icono en verde («WiFi conectado»).
+- Con la radio encendida pero sin unirse, el icono sale en gris neutro («WiFi sin conectar»), nunca en rojo.
+- Con la radio apagada no se dibuja ningún icono. Sus nombres accesibles se mantienen.
+- El rojo queda solo para «Sin salida a Internet»: un equipo que navega por cable nunca muestra nada rojo.
+
+**D49 — Estado vacío honesto (S87, S88).**
+- Mientras el laboratorio solo tiene el nodo Internet, el lienzo deja de decir «El laboratorio está vacío.».
+- En su lugar dice «Solo está Internet: monta tu red.» y, debajo, «Pulsa «Router» en «Añadir» para empezar; después añade un portátil y conéctalo.».
+- No nombra el arrastre como único camino. Lleva su versión en inglés.
+
+**D50 — Un solo control de WiFi en los clientes (S87).**
+- Desaparecen la casilla «WiFi» y el botón separado «Conectar a la WiFi» del cliente.
+- En «¿Cómo se conecta?» hay una sola acción:
+  - Sin unirse: «Conectar por WiFi». Enciende la radio si estaba apagada y se une a la red del router, en un solo paso del historial.
+  - Ya unido: «Desconectar de la WiFi». Solo deja la red; la radio queda encendida.
+- Si no hay router o el router tiene la WiFi apagada, el botón explica el motivo en el mismo sitio (D51).
+- El interruptor de la WiFi del **router** se queda tal cual.
+- El cable conserva su interruptor, rotulado «Cable activado», junto a la opción de cable: es un fallo plantado de los niveles y la pista del quiz lo nombra.
+
+**D51 — Los errores aparecen junto al botón que los provoca (S87).**
+- Un fallo del dominio causado por una acción del panel se muestra dentro del panel, en la sección de esa acción, con `role="status"`. Un ejemplo es un puerto ocupado o «Todavía no hay ningún router en el laboratorio.».
+- El aviso superior queda solo para las acciones del lienzo, de la barra y de los diálogos.
+- Los textos de los errores no cambian.
+
+**D52 — Cablear con clics (S87, S90; artboard 05).**
+- Al elegir «Con cable» aparece «¿A qué equipo lo enchufas?», con un botón por cada equipo que tenga un puerto libre compatible. Cada botón dice el nombre y «N enchufes libres».
+- Pulsar el botón conecta al primer puerto libre compatible de ese equipo.
+- Si el equipo ya está cableado, se muestra «Enchufado a {equipo} · {puerto}» con «Desenchufar».
+- El router ofrece así «Internet» para el WAN.
+- La elección de un puerto concreto, que son los botones de puerto de hoy, pasa a «Detalles técnicos».
+- El móvil sigue diciendo que no admite cable.
+- Todo lleva su versión en inglés.
+
+**D53 — Las secciones plegadas se reinician con cada equipo (revisión R2-002/R3-002).** Al seleccionar otro equipo, «Detalles técnicos», «Enviar un paquete de prueba» y «Todos los conceptos» vuelven a estar plegados.
+
+**D54 — Comentario fiel en `levels.ts` (revisión R2-001).** El comentario ya no afirma que los objetivos no dependen de los nombres: dice cómo se resuelven de verdad.
+
 ## Tasks
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
 | T1 — Propuesta de diseño: sincronizar el sistema de diseño y tres direcciones en `design/interfaz-aula/` | S91, S86–S90 | inline | 4422dc4 |
 | T2 — Bloque 1: vocabulario unificado, glosario «?» y panel por niveles de detalle | S86, S90, D44–D47 | worker + inline | 7ecd004, d8216a7, b9f7f43 |
-| T3 — Bloque 2: estados y mensajes que no confunden | S87, S90 | pendiente de T1 | — |
+| T3 — Bloque 2: estados y mensajes que no confunden, y cableado por clics | S87, S90, D48–D54 | worker | (este commit) |
 | T4 — Bloque 3: bienvenida, estado vacío y Desafíos destacado | S88, S90 | pendiente de T1 | — |
 | T5 — Bloque 4: legible en 1366×768 y en el proyector | S89, S90 | pendiente de T1 | — |
 
@@ -75,3 +113,12 @@ El router mantiene visible su configuración (IP LAN y rango DHCP, con «?» en 
 - **L9** — T2: el worker implementó D44–D47 con tests nuevos (`defaultNames` de dominio y de UI, `glossary`, `panelOrder`), pero se colgó dos veces en un bash, con la misma causa. Lo que faltaba se cerró inline: 40 pins viejos de nombres en `appLevels`, `quizPanel` y `undoRedo` actualizados a los nombres en español (los tests de `GoalsPanel` siguen en inglés porque montan el `startLab` del dominio, que se construye en inglés por defecto), el bloque «Enviar un paquete de prueba» abierto antes de elegir destino y un TS6133. Resultado: `typecheck` limpio, **588 tests en verde**, build OK. La comprobación en el navegador se hizo por el DOM, porque las capturas de ego-browser fallaron con `PageUnresponsiveError`: la paleta, el orden de los bloques y la explicación del «?» coinciden con D45–D47.
 - **L10** — Verificación independiente de T2 (Risk: item 3). D44–D47, S86 y S90 cumplidos, sin pins debilitados. Encontró dos defectos causados por el cambio: (1) un bloqueante: `labComparison` solo reconocía el ejemplo en inglés, así que con el ejemplo en español volvía a pedir confirmación al entrar en un nivel o al importar (S55); (2) un cambio de comportamiento que nadie pidió: la numeración pasó de «el número libre más bajo» a «máximo + 1». Arreglo, con RED→GREEN primero: el ejemplo se reconoce en los dos idiomas, y la numeración vuelve a ser la del número libre más bajo, con la diferencia de que un número usado por la etiqueta del otro idioma (`DEFAULT_LABELS`) cuenta como ocupado. Ahora hay **598 tests en verde**.
 - **L11** — Revisión nativa del tramo `4422dc4..d8216a7` (riesgo alto por el ítem 3, lentes risk, readability y reliability; sin `--request-context`, porque el documento excedía el presupuesto). Un hallazgo bloqueante, R3-001: el arrastre desde la paleta no pasaba los nombres del idioma. Se corrigió con RED→GREEN en `b9f7f43` (600 tests). Como el arreglo tocaba `LabCanvas.tsx`, la revisión pidió `recover`/`scope_changed`, que el usuario autorizó: nuevo linaje `review-d043437f847b8859`. Ese linaje falló dos veces por el proveedor (respuesta del revisor truncada por longitud y JSON incompleto del revisor de riesgo, admisión rechazada) y queda pendiente de decisión del usuario. Hallazgos no bloqueantes que siguen abiertos: R2-001, porque el comentario de `levels.ts` dice que los objetivos no dependen de nombres y `buildLevels` reconstruye nombres por defecto; R2-002/R3-002, porque los `<details>` del panel no se reinician al cambiar de equipo.
+- **L12** — El usuario: «Seguimos con el bloque 2». La revisión nativa del bloque 1 queda para el final. D48–D54 concretan el bloque 2 a partir de S87, del artboard 05 y de los hallazgos no bloqueantes de la revisión.
+- **L13** — T3 hecho por el worker (las reglas de comando con `CI=1 timeout` evitaron el cuelgue). D48–D54 cubiertos con 44 tests nuevos (RED: 33 de 44 fallos antes de implementar). El parent lo comprobó: **645 tests en verde**, `typecheck` y build OK. Decisiones del worker:
+  - D51 vale para todas las acciones del panel.
+  - `join-wifi` es atómico: si la unión falla, la radio no cambia.
+  - El medio que aparece por defecto es el que el equipo ya usa.
+  - La clave `panel.cable`, sin uso, se retiró.
+  - `wifi-disabled` ya no se puede provocar desde el panel del cliente; su test entra por `#c=`.
+
+  El color gris de la WiFi (D48) solo está fijado por la clase CSS, porque jsdom no pinta. Las capturas de ego-browser fallan en cualquier página, incluso en artboards estáticos: es un problema del navegador, no de la app.

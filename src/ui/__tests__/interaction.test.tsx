@@ -188,11 +188,11 @@ async function openTechnicalDetails(user: User): Promise<void> {
   if (details?.hasAttribute('open') !== true) await user.click(summary);
 }
 
-/** Router and laptop cabled through the panel, which lists the free ports (S13). */
+/** Router and laptop cabled through the panel with the target button of D52 (S13). */
 async function cableRouterAndLaptop(user: User): Promise<void> {
   await addDevice(user, 'Router');
   await addDevice(user, 'Portátil');
-  await user.click(screen.getByRole('button', { name: 'LAN 1' }));
+  await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
 }
 
 /* ------------------------------------------------------------------------------------
@@ -202,13 +202,13 @@ async function cableRouterAndLaptop(user: User): Promise<void> {
 describe('adding a device', () => {
   it('puts a laptop on the canvas with its default name and opens its panel', async () => {
     const { user } = renderApp();
-    expect(screen.getByText('El laboratorio está vacío.')).not.toBeNull();
+    expect(screen.getByText('Solo está Internet: monta tu red.')).not.toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Portátil' }));
 
     // The empty state is gone and the device is drawn with the default name of S25, in
     // Spanish, which is the language it is being created in (D44).
-    expect(screen.queryByText('El laboratorio está vacío.')).toBeNull();
+    expect(screen.queryByText('Solo está Internet: monta tu red.')).toBeNull();
     expect(canvasCaption('Portátil-1')).not.toBeNull();
 
     const panel = screen.getByRole('complementary', { name: 'Panel del dispositivo seleccionado' });
@@ -334,17 +334,18 @@ describe('DHCP range', () => {
  * ---------------------------------------------------------------------------------- */
 
 describe('WiFi states', () => {
-  it('goes from the red mark to green when the phone joins and back to red when the router turns WiFi off', async () => {
+  it('goes from the neutral mark to green when the phone joins, and draws nothing when the router turns WiFi off (D48)', async () => {
     const { user } = renderApp();
     await addDevice(user, 'Router');
     await addDevice(user, 'Móvil');
 
-    // The phone has WiFi on but has not joined yet: red mark. The router emits: green mark.
+    // The phone has its radio on and has not joined: the neutral mark, never the red one (D48).
     expect(wifiMarks('WiFi sin conectar')).toHaveLength(1);
     expect(wifiMarks('WiFi conectado')).toHaveLength(1);
     expect(wifiMarks('WiFi desactivado')).toHaveLength(0);
 
-    await user.click(screen.getByRole('button', { name: 'Conectar a la WiFi' }));
+    // A phone takes no cable, so its panel offers the one WiFi action without a choice (D50).
+    await user.click(screen.getByRole('button', { name: 'Conectar por WiFi' }));
     expect(wifiMarks('WiFi conectado')).toHaveLength(2);
     expect(wifiMarks('WiFi sin conectar')).toHaveLength(0);
 
@@ -354,9 +355,10 @@ describe('WiFi states', () => {
     await user.click(routerWifi);
 
     expect(routerWifi.checked).toBe(false);
-    expect(wifiMarks('WiFi desactivado')).toHaveLength(1);
-    expect(wifiMarks('WiFi sin conectar')).toHaveLength(1);
+    // The radio is off: neither the router nor the phone draws a mark any more (D48).
+    expect(wifiMarks('WiFi desactivado')).toHaveLength(0);
     expect(wifiMarks('WiFi conectado')).toHaveLength(0);
+    expect(wifiMarks('WiFi sin conectar')).toHaveLength(1);
   });
 });
 
@@ -400,6 +402,29 @@ describe('cabling from port to port', () => {
     await openTechnicalDetails(user);
     expect(screen.getAllByText('Ocupado por Portátil-1')).toHaveLength(1);
     expect(screen.getAllByText('Libre')).toHaveLength(4);
+  });
+});
+
+/* ------------------------------------------------------------------------------------
+ * The banner of the top of the screen is for the canvas (D51)
+ * ---------------------------------------------------------------------------------- */
+
+describe('the failures of the canvas keep their banner (D51)', () => {
+  it('says in the banner why a cable dragged to the WAN of the router is refused', async () => {
+    const { user, container } = renderApp();
+    await addDevice(user, 'Router');
+    await addDevice(user, 'Portátil');
+
+    // A cable from a laptop to the WAN of the router: a mistake of the canvas, not of the panel.
+    dragPortToPort(portDot('Portátil-1, Ethernet'), portDot('Router, WAN'));
+
+    const banner = container.querySelector('.banner');
+    expect(banner).not.toBeNull();
+    expect(banner?.getAttribute('role')).toBe('status');
+    expect(banner?.textContent).toContain('El puerto WAN solo se conecta a Internet.');
+    // The panel of the laptop has nothing to say about it: its failures are its own (D51).
+    const panel = screen.getByRole('complementary', { name: 'Panel del dispositivo seleccionado' });
+    expect(panel.querySelector('[role="status"]')).toBeNull();
   });
 });
 
@@ -477,7 +502,8 @@ describe('deleting a device on the palette', () => {
     pointer('pointerUp', laptop, { x: 240, y: 320 });
 
     expect(screen.queryByText('Portátil-1')).toBeNull();
-    expect(screen.getByText('El laboratorio está vacío.')).not.toBeNull();
+    // Only the Internet node is left, and the canvas says so honestly (D49).
+    expect(screen.getByText('Solo está Internet: monta tu red.')).not.toBeNull();
     // Dropping a device on the palette removes it without asking anything (S11).
     expect(confirmSpy).not.toHaveBeenCalled();
 

@@ -228,7 +228,7 @@ describe('undo inside a level (S81, S69, S79)', () => {
 
     // The whole level in one cable, plugged from the panel of the laptop.
     selectDevice('Portátil-1');
-    await user.click(screen.getByRole('button', { name: 'LAN 1' }));
+    await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
     expect(metOf(onlineSentence('Portátil-1'))).toBe('true');
 
     press({ key: 'z', ctrlKey: true });
@@ -248,7 +248,7 @@ describe('undo inside a level (S81, S69, S79)', () => {
     expect(screen.getByText('Este dispositivo no está conectado a ninguna red.')).not.toBeNull();
 
     // The fix, and its undo: the laptop is disconnected again, with the same reason.
-    await user.click(screen.getByRole('button', { name: 'LAN 1' }));
+    await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
     press({ key: 'z', ctrlKey: true });
     expect(metOf(onlineSentence('Portátil-1'))).toBe('false');
 

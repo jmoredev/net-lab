@@ -101,9 +101,18 @@ export type UiKey =
   | 'panel.configuration'
   | 'panel.details'
   | 'panel.ports'
-  | 'panel.cable'
   | 'panel.phoneNoCable'
   | 'panel.connectByCable'
+  // Cabling with clicks (D52): the two media of «¿Cómo se conecta?», the question of the
+  // target list, the sockets each device still has free, and the row of a cable already made.
+  | 'panel.byCable'
+  | 'panel.byWifi'
+  | 'panel.plugInto'
+  | 'panel.freeSocketOne'
+  | 'panel.freeSockets'
+  | 'panel.plugHint'
+  | 'panel.pluggedInto'
+  | 'panel.cableTarget'
   | 'panel.cables'
   | 'panel.send'
   | 'panel.noTargets'
@@ -145,6 +154,7 @@ export type UiKey =
   // Buttons that act on the lab.
   | 'action.connectWifi'
   | 'action.disconnectWifi'
+  | 'action.unplug'
   | 'action.disconnect'
   | 'action.send'
   | 'action.deleteDevice'

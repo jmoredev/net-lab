@@ -29,11 +29,11 @@ async function addDevice(user: User, label: string): Promise<void> {
   await user.click(screen.getByRole('button', { name: label }));
 }
 
-/** Router and laptop joined by cable from the panel, which lists the free ports (S13). */
+/** Router and laptop joined from the panel, with the target button of D52 (S13). */
 async function cableRouterAndLaptop(user: User): Promise<void> {
   await addDevice(user, 'Router');
   await addDevice(user, 'Portátil');
-  await user.click(screen.getByRole('button', { name: 'LAN 1' }));
+  await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
 }
 
 /** Selects a device on the canvas by its caption, which may carry its address (S29). */

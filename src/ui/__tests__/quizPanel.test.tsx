@@ -18,6 +18,7 @@ import {
   addDevice as addLabDevice,
   connectCable,
   createLab,
+  setWifiEnabled,
   type Lab,
   type Result,
 } from '../../domain/lab';
@@ -53,11 +54,11 @@ async function manualIp(user: User, ip: string): Promise<void> {
   await fill(user, ES['field.manualIp'], ip);
 }
 
-/** Router and laptop joined by cable from the panel, which lists the free ports (S13). */
+/** Router and laptop joined from the panel with the target button of D52 (S13). */
 async function cableRouterAndLaptop(user: User): Promise<void> {
   await addDevice(user, 'Router');
   await addDevice(user, 'Portátil');
-  await user.click(screen.getByRole('button', { name: 'LAN 1' }));
+  await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
 }
 
 /** Opens the selector from the header and enters one level by its title (S67, S68). */
@@ -202,9 +203,9 @@ describe('the panel asks before it tells (S76, S77, S80)', () => {
 
     // Router with its line to the Internet and a laptop cabled to it: nothing is broken.
     await addDevice(user, 'Router');
-    await user.click(screen.getByRole('button', { name: 'WAN' }));
+    await user.click(screen.getByRole('button', { name: 'Internet · 1 enchufe libre' }));
     await addDevice(user, 'Portátil');
-    await user.click(screen.getByRole('button', { name: 'LAN 1' }));
+    await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
 
     expect(screen.getByText(ES['status.online'])).not.toBeNull();
     expect(screen.queryByText(ES['quiz.question'])).toBeNull();
@@ -337,6 +338,22 @@ function beforeRouterWithoutAddress(): void {
   window.location.hash = `#c=${encoded.payload}`;
 }
 
+/**
+ * A laptop whose radio is off. Since D50 the client has one WiFi action and no switch of its
+ * radio, so the free panel can no longer switch it off: the door to this state is a case, the
+ * app's own `#c=` link (S43, S58), exactly as a student would meet a lab saved by someone else.
+ */
+function beforeLaptopWithoutRadio(): void {
+  const withLaptop = unwrap(addLabDevice(createLab(), 'laptop', { x: 320, y: 120 }));
+  const laptop = withLaptop.devices[withLaptop.devices.length - 1];
+  const encoded = encodeCase({
+    meta: null,
+    lab: unwrap(setWifiEnabled(withLaptop, laptop.id, false)),
+  });
+  if (!encoded.ok) throw new Error('expected the case to encode');
+  window.location.hash = `#c=${encoded.payload}`;
+}
+
 /** D41a: the student's own work in progress, shown directly in the free lab. */
 const EVIDENT_IN_FREE_LAB: FreeLabFailure[] = [
   {
@@ -365,9 +382,9 @@ const EVIDENT_IN_FREE_LAB: FreeLabFailure[] = [
   {
     code: 'wifi-disabled',
     sentence: 'La conexión WiFi está desactivada en este dispositivo.',
-    arrange: async (user) => {
-      await addDevice(user, 'Portátil');
-      await user.click(screen.getByLabelText(ES['field.wifi']));
+    before: beforeLaptopWithoutRadio,
+    arrange: async () => {
+      selectDevice('Laptop-1');
     },
   },
   {
@@ -376,6 +393,7 @@ const EVIDENT_IN_FREE_LAB: FreeLabFailure[] = [
     arrange: async (user) => {
       await addDevice(user, 'Router');
       await addDevice(user, 'Portátil');
+      await user.click(screen.getByRole('button', { name: ES['panel.byWifi'] }));
       await user.click(screen.getByRole('button', { name: ES['action.connectWifi'] }));
       // The radio of the router goes off with the laptop already joined to it.
       selectDevice('Router');
@@ -394,7 +412,7 @@ const ERRORS_IN_FREE_LAB: FreeLabFailure[] = [
       // Two laptops cabled together: a cable that ends where it cannot carry anything.
       await addDevice(user, 'Portátil');
       await addDevice(user, 'Portátil');
-      await user.click(screen.getByRole('button', { name: ES['port.ethernet'] }));
+      await user.click(screen.getByRole('button', { name: 'Portátil-1 · 1 enchufe libre' }));
     },
   },
   {
@@ -403,9 +421,10 @@ const ERRORS_IN_FREE_LAB: FreeLabFailure[] = [
     arrange: async (user) => {
       await addDevice(user, 'Router');
       await addDevice(user, 'Portátil');
-      await user.click(screen.getByRole('button', { name: 'LAN 1' }));
+      await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
       await addDevice(user, 'Portátil');
-      await user.click(screen.getByRole('button', { name: 'LAN 2' }));
+      // The first free socket is used, so the second laptop lands on LAN 2 (D52).
+      await user.click(screen.getByRole('button', { name: 'Router · 3 enchufes libres' }));
       // A range of one address for two wired clients: the second one is left without one.
       selectDevice('Router');
       await fill(user, ES['field.dhcpEnd'], '2');
@@ -426,9 +445,10 @@ const ERRORS_IN_FREE_LAB: FreeLabFailure[] = [
     arrange: async (user) => {
       await addDevice(user, 'Router');
       await addDevice(user, 'Portátil');
-      await user.click(screen.getByRole('button', { name: 'LAN 1' }));
+      await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
       await addDevice(user, 'Portátil');
-      await user.click(screen.getByRole('button', { name: 'LAN 2' }));
+      // The first free socket is used, so the second laptop lands on LAN 2 (D52).
+      await user.click(screen.getByRole('button', { name: 'Router · 3 enchufes libres' }));
       await manualIp(user, '192.168.1.50');
       // The second laptop takes the address the first one is already wearing.
       selectDevice('Portátil-1');
@@ -455,8 +475,9 @@ const ERRORS_IN_FREE_LAB: FreeLabFailure[] = [
 ];
 
 describe('the evident mistakes of the free lab are shown directly (D41a)', () => {
-  for (const { code, sentence, arrange } of EVIDENT_IN_FREE_LAB) {
+  for (const { code, sentence, arrange, before } of EVIDENT_IN_FREE_LAB) {
     it(`shows ${code} as a sentence, without asking`, async () => {
+      before?.();
       const { user } = renderApp();
       await arrange(user);
 
@@ -553,9 +574,9 @@ describe('the send result (S76, D41)', () => {
   it('still says there is no route when the origin works and the destination is not wired', async () => {
     const { user } = renderApp();
     await addDevice(user, 'Router');
-    await user.click(screen.getByRole('button', { name: 'WAN' }));
+    await user.click(screen.getByRole('button', { name: 'Internet · 1 enchufe libre' }));
     await addDevice(user, 'Portátil');
-    await user.click(screen.getByRole('button', { name: 'LAN 1' }));
+    await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
     // A second laptop, with no cable at all: the source works, the destination has no path.
     await addDevice(user, 'Portátil');
     selectDevice('Portátil-1');
