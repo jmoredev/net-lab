@@ -3,13 +3,13 @@
   "chosen": "05-combinada-portatil.html",
   "handoffs": {
     "05-combinada-portatil.html": {
-      "status": "in_progress",
+      "status": "implemented",
       "queued": false,
       "sentAt": "2026-12-03T07:45:48.293Z",
       "startedAt": "2026-12-03T07:46:05.211Z",
-      "implementedAt": null,
+      "implementedAt": "2026-12-03T14:37:25.473Z",
       "feature": "odd/tasks/interfaz-amigable.md",
-      "note": "T2 (bloque 1: vocabulario, glosario «?», panel) en curso; T3–T5 después."
+      "note": "Bloques 1–4 implementados en feat/interfaz-amigable (707 tests). Comparación visual pendiente: capturas del navegador no disponibles en esta sesión."
     }
   }
 }
