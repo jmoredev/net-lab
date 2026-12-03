@@ -156,7 +156,7 @@ El router mantiene visible su configuración (IP LAN y rango DHCP, con «?» en 
 | T2 — Bloque 1: vocabulario unificado, glosario «?» y panel por niveles de detalle | S86, S90, D44–D47 | worker + inline | 7ecd004, d8216a7, b9f7f43 |
 | T3 — Bloque 2: estados y mensajes que no confunden, y cableado por clics | S87, S90, D48–D54 | worker | 30a2f32 |
 | T4 — Bloque 3: bienvenida, Desafíos destacado, «Más opciones», diccionario y franja del nivel | S88, S89, S90, D55–D58 | worker | 6ec8935 |
-| T5 — Bloque 4: legible en 1366×620 y en el proyector, con enchufes grandes | S89, S90, D59–D62 | worker + inline | (este commit) |
+| T5 — Bloque 4: legible en 1366×620 y en el proyector, con enchufes grandes | S89, S90, D59–D62 | worker + inline | bf530e4 |
 
 ## Log
 
@@ -200,3 +200,4 @@ El router mantiene visible su configuración (IP LAN y rango DHCP, con «?» en 
   - Si no hay desplazamiento de página.
 
   Resultado: **707 tests**, `typecheck` y build OK.
+- **L18** — Assess de T5 (`6ec8935..bf530e4`): riesgo medio, sin revisión pendiente. Los cuatro bloques están implementados. Quedan tres cosas: la comprobación visual en el navegador del usuario, su visto bueno a las líneas «Qué vas a practicar» y a las decisiones de L15, y la decisión sobre la revisión nativa pendiente del bloque 1.
