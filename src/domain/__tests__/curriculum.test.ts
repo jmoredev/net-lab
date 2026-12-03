@@ -1,16 +1,18 @@
 /**
- * The ten levels as data (S72, S74): every level starts with every goal unmet, is solvable
- * with the plain domain mutators — the same ones the student has —, cannot be dodged with DHCP
- * where it teaches manual addressing, and round-trips through the case codec without being
- * healed, so a level is a lab like any other (S70).
+ * The levels as data (S72, S74, D71): every level starts unsolved, is solvable with the plain
+ * domain mutators — the same ones the student has —, cannot be dodged with DHCP where it teaches
+ * manual addressing, cannot be bought by moving a device the level pins in place, and round-trips
+ * through the case codec without being healed, so a level is a lab like any other (S70).
  */
 import { describe, expect, it } from 'vitest';
 import { decodeCase, encodeCase, type CaseData } from '../case';
 import { computeStatus } from '../diagnostics';
 import {
   INTERNET_ID,
+  addDevice,
   connectCable,
   connectWifi,
+  moveDevice,
   renameDevice,
   setAddressing,
   setDhcpRange,
@@ -21,7 +23,7 @@ import {
 } from '../lab';
 import { LEVEL_IDS, evaluateGoals, isLevelComplete, levelsIn, type Level } from '../levels';
 
-/** The ten levels as the domain builds them with no language at hand, which is English (D44). */
+/** The levels as the domain builds them with no language at hand, which is English (D44). */
 const LEVELS = levelsIn();
 
 function unwrap(result: Result<Lab>): Lab {
@@ -41,26 +43,64 @@ function level(id: string): Level {
   return found;
 }
 
-describe('the ten levels (S72, S74)', () => {
-  it('has ten levels with unique ids and orders one to ten', () => {
-    expect(LEVELS).toHaveLength(10);
-    expect(new Set(LEVELS.map((entry) => entry.id)).size).toBe(10);
-    expect(LEVELS.map((entry) => entry.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+describe('the levels (S72, S74, D71)', () => {
+  it('has eleven levels with unique ids and orders one to eleven', () => {
+    expect(LEVELS).toHaveLength(11);
+    expect(new Set(LEVELS.map((entry) => entry.id)).size).toBe(11);
+    expect(LEVELS.map((entry) => entry.order)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   });
 
   it('carries exactly the ids of the LevelId union, in the same order (R2-004)', () => {
     // The union is what the compiler checks the catalogue mapping against, so the data and the
-    // union have to be the same ten ids: one list without the other is a level nobody can type.
+    // union have to be the same ids: one list without the other is a level nobody can type.
     expect(LEVELS.map((entry) => entry.id)).toEqual([...LEVEL_IDS]);
     expect(new Set(LEVEL_IDS).size).toBe(LEVEL_IDS.length);
   });
 
-  it('starts with every goal unmet in every level', () => {
+  it('starts with every goal unmet in the ten levels that ask for a change', () => {
     for (const entry of LEVELS) {
+      // D71: level 11 is the one level whose rule — «siguen en su sitio» — is true the moment it
+      // starts, because the level has only just placed both devices. The test below says, on
+      // purpose and out loud, that the level is unsolved all the same.
+      if (entry.id === 'el-movil-del-fondo') continue;
       const states = evaluateGoals(entry.startLab, entry.goals);
       expect(states.some((state) => state.met), entry.id).toBe(false);
       expect(isLevelComplete(states), entry.id).toBe(false);
     }
+  });
+
+  it('starts level 11 unsolved, with the phone out of coverage and its rule already true', () => {
+    const eleventh = level('el-movil-del-fondo');
+    const states = evaluateGoals(eleventh.startLab, eleventh.goals);
+
+    // The phone of the back of the classroom is outside both circles, and that is the fault (D66).
+    const phoneId = idOf(eleventh.startLab, 'Smartphone-1');
+    expect(computeStatus(eleventh.startLab)[phoneId]?.reason?.code).toBe('out-of-coverage');
+
+    // Only the «siguen en su sitio» rule is green: it is the frame of the level, not its answer.
+    const staysPut = states.filter((state) => state.goal.kind === 'stays-put');
+    expect(staysPut).toHaveLength(1);
+    expect(staysPut[0].met).toBe(true);
+    expect(states.some((state) => !state.met)).toBe(true);
+    expect(isLevelComplete(states)).toBe(false);
+  });
+
+  it('is not solved by moving the phone or the router (D71)', () => {
+    const eleventh = level('el-movil-del-fondo');
+    const start = eleventh.startLab;
+    const phoneId = idOf(start, 'Smartphone-1');
+    const routerId = idOf(start, 'Router');
+
+    // Dragging the phone next to the router does give it the Internet, and the level stays red:
+    // the devices the level pins are part of the answer, not an obstacle to walk around.
+    const phoneDragged = unwrap(connectWifi(moveDevice(start, phoneId, { x: 220, y: 260 }), phoneId, true));
+    expect(computeStatus(phoneDragged)[phoneId]?.hasInternet).toBe(true);
+    expect(isLevelComplete(evaluateGoals(phoneDragged, eleventh.goals))).toBe(false);
+
+    // The other way round: the router walks to the back of the classroom, with the same result.
+    const routerDragged = unwrap(connectWifi(moveDevice(start, routerId, { x: 1040, y: 480 }), phoneId, true));
+    expect(computeStatus(routerDragged)[phoneId]?.hasInternet).toBe(true);
+    expect(isLevelComplete(evaluateGoals(routerDragged, eleventh.goals))).toBe(false);
   });
 
   it('starts the two levels of S74 with a classroom that already works', () => {
@@ -88,6 +128,7 @@ describe('the ten levels (S72, S74)', () => {
     expect(isLevelComplete(evaluateGoals(solveLevel8(), level('reparto-de-direcciones').goals))).toBe(true);
     expect(isLevelComplete(evaluateGoals(solveLevel9(), level('la-red-del-otro-aula').goals))).toBe(true);
     expect(isLevelComplete(evaluateGoals(solveLevel10(), level('el-aula-rotulada').goals))).toBe(true);
+    expect(isLevelComplete(evaluateGoals(solveLevel11(), level('el-movil-del-fondo').goals))).toBe(true);
   });
 
   it('does not let DHCP dodge the levels that teach manual addressing', () => {
@@ -153,6 +194,8 @@ describe('the declared difficulty (S75)', () => {
     ['reparto-de-direcciones', 'hard'],
     ['la-red-del-otro-aula', 'hard'],
     ['el-aula-rotulada', 'easy'],
+    // D71: the eleventh, orange, because it asks for a repeater and nothing else.
+    ['el-movil-del-fondo', 'medium'],
   ];
 
   it('gives every level one of the three difficulties', () => {
@@ -275,4 +318,14 @@ function solveLevel10(): Lab {
   const start = level('el-aula-rotulada').startLab;
   const router = unwrap(renameDevice(start, idOf(start, 'Router'), 'Router-2B'));
   return unwrap(renameDevice(router, idOf(start, 'PC-1'), 'PC-Docente'));
+}
+
+/**
+ * Level 11: a repeater between the router and the phone, and the phone joining through it (D71).
+ * The point is the middle of the way, where both circles reach: 509 units from each end.
+ */
+function solveLevel11(): Lab {
+  const start = level('el-movil-del-fondo').startLab;
+  const withRepeater = unwrap(addDevice(start, 'repeater', { x: 635, y: 320 }));
+  return unwrap(connectWifi(withRepeater, idOf(withRepeater, 'Smartphone-1'), true));
 }

@@ -202,6 +202,22 @@ describe('levelProgress: pure helpers (S66)', () => {
 });
 
 describe('levelProgress: the stored ids are level ids (S66, S72)', () => {
+  it('keeps the progress of the ten levels when the eleventh arrives (D71)', () => {
+    // Storage written before level 11 existed: it is read back untouched, so a new level never
+    // resets what the classroom had already done.
+    const stored = {
+      version: 1,
+      progreso: { superados: ['enchufa-portatil', 'el-aula-rotulada'], ultimo: 'el-aula-rotulada' },
+    };
+    const restored = parseJson(stored);
+
+    expect(restored).toEqual({
+      superados: ['enchufa-portatil', 'el-aula-rotulada'],
+      ultimo: 'el-aula-rotulada',
+    });
+    expect(restored?.superados).not.toContain('el-movil-del-fondo');
+  });
+
   it('brings back a real level as the last one opened and completes only real levels', () => {
     const known = LEVELS.map((level) => level.id);
     const progress = withLastLevel(withLevelCompleted(withLevelCompleted(emptyLevelProgress(), known[0]), known[1]), known[1]);

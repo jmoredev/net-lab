@@ -224,6 +224,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.goalAddressIs': '{name} navega exactamente con la IP {ip} y puerta de enlace {gateway}',
   'levels.goalRouterNetwork': 'La red del router es {ip} y su rango DHCP va de {start} a {end}',
   'levels.goalDeviceNamed': '{name} pasa a llamarse {target}',
+  // D71: el objetivo que pide que los equipos no se muevan, con la lista de sus nombres, y la
+  // conjunción con la que el panel une esa lista («Router y Móvil-1»).
+  'levels.goalStaysPut': '{names} siguen en su sitio',
+  'levels.namesJoin': '{names} y {next}',
   // The state of a goal, said out loud: colour alone never reaches a screen reader (S69).
   'levels.goalMet': 'Conseguido',
   // D58: el primer objetivo pendiente es el sitio del alumnado, y se dice con palabras.
@@ -269,6 +273,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.el-aula-rotulada.brief':
     'Antes de compartir la red, pon nombres propios: el router debe llamarse Router-2B y el PC del docente, PC-Docente.',
 
+  'levels.el-movil-del-fondo.title': 'El móvil del fondo',
+  'levels.el-movil-del-fondo.brief':
+    'El móvil está al fondo del aula y la WiFi del router no llega hasta él. Sin mover el router ni el móvil, coloca un repetidor entre los dos y une el móvil a la WiFi.',
+
   // D58: qué se practica en cada nivel, redactado a partir de su consigna y sus objetivos.
   'levels.enchufa-portatil.learn':
     'A conectar un equipo con cable y quién da salida a Internet.',
@@ -290,6 +298,8 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
     'A cambiar la red del router y a repartir direcciones de esa red.',
   'levels.el-aula-rotulada.learn':
     'A poner nombres a los equipos para reconocerlos en la red.',
+  'levels.el-movil-del-fondo.learn':
+    'A ampliar la cobertura WiFi con un repetidor cuando el router no llega.',
 
   // D57: el diccionario del menú, con todas las analogías del panel.
   'dictionary.title': 'Diccionario de redes',

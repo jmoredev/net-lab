@@ -208,6 +208,10 @@ export type UiKey =
   | 'levels.goalAddressIs'
   | 'levels.goalRouterNetwork'
   | 'levels.goalDeviceNamed'
+  // D71: the goal that holds devices where the level put them, and the conjunction that joins
+  // their names in the language on screen.
+  | 'levels.goalStaysPut'
+  | 'levels.namesJoin'
   | 'levels.goalMet'
   // The first pending goal is where the student stands, and the band says so in words (D58).
   | 'levels.goalNow'
@@ -241,6 +245,9 @@ export type UiKey =
   | 'levels.la-red-del-otro-aula.brief'
   | 'levels.el-aula-rotulada.title'
   | 'levels.el-aula-rotulada.brief'
+  // The eleventh level of D71, the challenge of the repeater, added after the ten of S72/S74.
+  | 'levels.el-movil-del-fondo.title'
+  | 'levels.el-movil-del-fondo.brief'
   // One line of «what you will practise» per level, in both languages (D58).
   | 'levels.enchufa-portatil.learn'
   | 'levels.falta-cable-internet.learn'
@@ -252,6 +259,7 @@ export type UiKey =
   | 'levels.reparto-de-direcciones.learn'
   | 'levels.la-red-del-otro-aula.learn'
   | 'levels.el-aula-rotulada.learn'
+  | 'levels.el-movil-del-fondo.learn'
   // The dictionary of the menu (D57): the title of the dialog and of its option.
   | 'dictionary.title'
   // The two lists an analogy may carry (D73), in the dictionary and in the «?» of the panel.

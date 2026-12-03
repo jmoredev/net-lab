@@ -673,4 +673,22 @@ describe('the socratic flow inside a level (D39, D41)', () => {
       screen.getByText('La conexión WiFi está desactivada en este dispositivo.'),
     ).not.toBeNull();
   });
+
+  /**
+   * D41 and D71: the fault the eleventh level plants is the distance. The circles of the canvas
+   * already show it (D66 lets the free lab say it directly), but inside a level the student still
+   * has to say why the phone of the back of the classroom has no WiFi, like in every other level.
+   */
+  it('asks why the phone at the back of the classroom has no WiFi (D71)', async () => {
+    const { user } = renderApp();
+    await enterLevel(user, ES['levels.el-movil-del-fondo.title']);
+
+    selectDevice('Móvil-1');
+    expectAsked('out-of-coverage', ES['out-of-coverage']);
+
+    await revealReason(user, ES['quiz.option.out-of-coverage']);
+
+    expect(screen.getByRole('status').textContent).toBe(ES['quiz.hit']);
+    expect(screen.getByText(ES['out-of-coverage'])).not.toBeNull();
+  });
 });

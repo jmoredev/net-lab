@@ -32,7 +32,7 @@ export function levelTextKeyIsTyped(): void {
   levelTextKey('no-such-level', 'title');
 }
 
-/** The ten titles of S72 and S74, in the order the selector has to show them. */
+/** The eleven titles of S72, S74 and D71, in the order the selector has to show them. */
 const TITLES = [
   ES['levels.enchufa-portatil.title'],
   ES['levels.falta-cable-internet.title'],
@@ -44,6 +44,7 @@ const TITLES = [
   ES['levels.reparto-de-direcciones.title'],
   ES['levels.la-red-del-otro-aula.title'],
   ES['levels.el-aula-rotulada.title'],
+  ES['levels.el-movil-del-fondo.title'],
 ];
 
 function unwrap(result: Result<Lab>): Lab {
@@ -112,17 +113,18 @@ describe('LevelsDialog: the ten levels, never locked (S67, S74)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('lists the ten levels in order, one card each, with the numbers of the data', () => {
+  it('lists the eleven levels in order, one card each, with the numbers of the data', () => {
     renderDialog();
 
     expect(cards().map((button) => button.querySelector('.level-card__title')?.textContent)).toEqual(
       TITLES,
     );
     expect(cards().map((button) => button.querySelector('.level-card__order')?.textContent)).toEqual(
-      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'],
     );
-    // Exactly the ten levels of the domain, no more and no fewer.
+    // Exactly the eleven levels of the domain, no more and no fewer.
     expect(cards()).toHaveLength(LEVELS.length);
+    expect(TITLES).toHaveLength(11);
   });
 
   it('keeps every card enabled, even with the whole progress completed', () => {
@@ -225,7 +227,7 @@ describe('LevelsDialog: the declared difficulty (S75)', () => {
     }
   });
 
-  it('gives all ten cards the difficulty their data declares', () => {
+  it('gives all eleven cards the difficulty their data declares', () => {
     renderDialog();
 
     expect(cards()).toHaveLength(LEVELS.length);

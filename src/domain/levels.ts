@@ -15,22 +15,43 @@ import { isHostIp } from './subnet';
 import { DEFAULT_DEVICE_NAMES, type DeviceKind, type DeviceNames, type Point } from './types';
 
 /**
- * One thing a level asks the student to make true (S65, S73). Two kinds cover reaching the
+ * One thing a level asks the student to make true (S65, S73, D71). Two kinds cover reaching the
  * Internet — with DHCP and with a manual address put in by hand, which DHCP cannot satisfy on
  * purpose, because dodging the reasoning by switching back to automatic is not solving the
- * level. The other three ask for a concrete configuration: one exact address, the network of
- * the router with its DHCP range, and the name of a device (S73). All five are questions the
+ * level. The next three ask for a concrete configuration: one exact address, the network of
+ * the router with its DHCP range, and the name of a device (S73). All of them are questions the
  * domain already answers, so a goal needs no new model and no new mutation (S65).
+ *
+ * `stays-put` is the sixth, added by D71 for level 11: it asks that the devices the level placed
+ * are still exactly where the level put them. It is a goal and not a pinned device, on purpose.
+ * A pin would have to travel in the device and therefore in the saved lab and in the case payload
+ * (D70 keeps the payload without new fields), and it would forbid the drag silently. A goal is
+ * data of the level alone: the student keeps every control — dragging still works, and dragging
+ * is exactly how the trick of «acércalo» is tried — while the panel says out loud, from the first
+ * second, that the router and the phone have to stay where they are. The level teaches that a
+ * repeater is the answer, instead of hiding the question.
  */
 export type Goal =
   | { kind: 'online'; deviceId: string }
   | { kind: 'manual-online'; deviceId: string }
   | { kind: 'address-is'; deviceId: string; ip: string; gateway: string }
   | { kind: 'router-network'; lanIp: string; dhcpStart: number; dhcpEnd: number }
-  | { kind: 'device-named'; deviceId: string; name: string };
+  | { kind: 'device-named'; deviceId: string; name: string }
+  | { kind: 'stays-put'; devices: readonly StaysPutDevice[] };
 
 /**
- * The ids of the levels, in the order they were added: the eight of S72 and the two of S74.
+ * One device a `stays-put` goal holds in place: which device, and the point the level wrote into
+ * its start lab. The coordinates are the goal's own copy, so the goal keeps answering the same
+ * thing even if the level data is never read again.
+ */
+export interface StaysPutDevice {
+  deviceId: string;
+  position: Point;
+}
+
+/**
+ * The ids of the levels, in the order they were added: the eight of S72, the two of S74 and the
+ * one of D71.
  *
  * This tuple is the source of `LevelId`, and `Level.id` is typed with that union, so a level
  * whose id is not here does not compile. The selector's id→catalogue-key table is typed over
@@ -48,9 +69,12 @@ export const LEVEL_IDS = [
   'reparto-de-direcciones',
   'la-red-del-otro-aula',
   'el-aula-rotulada',
+  // D71: the challenge of the repeater, added after the ten of S72 and S74, which keep their
+  // number: the eleven levels are one walk and the new one is its last step.
+  'el-movil-del-fondo',
 ] as const;
 
-/** The ten ids a level can have (S72, S74), as a union the compiler checks (R2-004). */
+/** The eleven ids a level can have (S72, S74, D71), as a union the compiler checks (R2-004). */
 export type LevelId = (typeof LEVEL_IDS)[number];
 
 /** Whether that string is the id of a level: an id nobody defines is not progress (S66). */
@@ -97,8 +121,9 @@ function isGoalMet(
   statuses: ReturnType<typeof computeStatus>,
   goal: Goal,
 ): boolean {
-  // The router goal asks about the lab and not about a device, so it never looks one up.
+  // The two goals that ask about the lab and not about one device never look one up.
   if (goal.kind === 'router-network') return routerNetworkIsMet(lab, goal);
+  if (goal.kind === 'stays-put') return staysPutIsMet(lab, goal);
 
   const device = getDevice(lab, goal.deviceId);
   if (device === undefined) return false;
@@ -135,6 +160,19 @@ function routerNetworkIsMet(lab: Lab, goal: { lanIp: string; dhcpStart: number; 
   return isHostIp(goal.lanIp) && dhcpRangeIsValidFor(goal.lanIp, goal.dhcpStart, goal.dhcpEnd);
 }
 
+/**
+ * Whether the devices the level placed are still where the level put them (D71). A device the
+ * student deleted fails the goal — it is not in its place either — and the comparison is by
+ * coordinates, not by object identity, so a lab read back from storage or from a case answers
+ * the same as the one that was on screen.
+ */
+function staysPutIsMet(lab: Lab, goal: { devices: readonly StaysPutDevice[] }): boolean {
+  return goal.devices.every(({ deviceId, position }) => {
+    const device = getDevice(lab, deviceId);
+    return device !== undefined && device.position.x === position.x && device.position.y === position.y;
+  });
+}
+
 /** A level is complete when it asked for something and all of it is met (S69). */
 export function isLevelComplete(states: GoalState[]): boolean {
   return states.length > 0 && states.every((state) => state.met);
@@ -148,6 +186,11 @@ const AT = {
   middleLeft: { x: 420, y: 600 },
   middleRight: { x: 640, y: 600 },
   right: { x: 880, y: 560 },
+  // D71: the two ends of level 11, one on each side of the canvas, 1019 units apart. That is
+  // outside the 700-unit circle of 2,4 GHz (D63) and far enough that a repeater halfway — 509
+  // units from each end — covers both with its own circles. A single repeater, never two.
+  farRouter: { x: 140, y: 200 },
+  farPhone: { x: 1130, y: 440 },
 } satisfies Record<string, Point>;
 
 /** Level 1: the router works and the laptop has no cable at all. */
@@ -284,14 +327,25 @@ function unnamedClassroom(names: DeviceNames): Lab {
 }
 
 /**
+ * Level 11 (D71): the router on one side of the classroom, with its line to the Internet, and the
+ * phone at the back — 1019 units from the router, outside both circles — with its WiFi on and not
+ * joined. One repeater in between is enough for the phone to join and navigate; that is the only
+ * way out, because the level asks the two of them to stay where it put them.
+ */
+function phoneAtTheBack(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.farRouter, names);
+  return add('phone', withInternet(router.lab, router.id), AT.farPhone, names).lab;
+}
+
+/**
  * Every start lab and every goal of one language, built once and cached per language (D44):
- * `deviceNames('es')` and `deviceNames('en')` are stable objects, so the ten levels of the
+ * `deviceNames('es')` and `deviceNames('en')` are stable objects, so the eleven levels of the
  * language on screen are built the first time they are asked for and reused afterwards.
  */
 const CACHE = new WeakMap<DeviceNames, Level[]>();
 
 /**
- * The ten levels of S72 and S74, as data, each with the difficulty it declares (S75). Every
+ * The levels of S72, S74 and D71, as data, each with the difficulty it declares (S75). Every
  * start lab is built with the plain domain mutators — the same ones the student will use to
  * fix it — so a level is a lab the app itself could have produced, and every mistake in it is
  * a mistake the app allows. Titles and briefs live in the i18n catalogues (S71); the domain
@@ -330,6 +384,7 @@ function buildLevels(names: DeviceNames): Level[] {
   const LAB_8 = misplacedManualAddresses(names);
   const LAB_9 = classroomInAnotherNetwork(names);
   const LAB_10 = unnamedClassroom(names);
+  const LAB_11 = phoneAtTheBack(names);
 
   return [
     { id: 'enchufa-portatil', order: 1, difficulty: 'easy', startLab: LAB_1, goals: [online(LAB_1, born('laptop', 1))] },
@@ -424,6 +479,26 @@ function buildLevels(names: DeviceNames): Level[] {
       goals: [
         { kind: 'device-named', deviceId: idOf(LAB_10, names.router), name: 'Router-2B' },
         { kind: 'device-named', deviceId: idOf(LAB_10, born('desktop', 1)), name: 'PC-Docente' },
+      ],
+    },
+    // D71: the eleventh, orange, added after the ten of S72 and S74 without touching them. The
+    // phone has to reach the Internet and the router and the phone have to stay where the level
+    // put them, which leaves the repeater as the only answer. The goal of «siguen en su sitio»
+    // starts green on purpose: it is the frame of the level, not its answer.
+    {
+      id: 'el-movil-del-fondo',
+      order: 11,
+      difficulty: 'medium',
+      startLab: LAB_11,
+      goals: [
+        online(LAB_11, born('phone', 1)),
+        {
+          kind: 'stays-put',
+          devices: [
+            { deviceId: idOf(LAB_11, names.router), position: { ...AT.farRouter } },
+            { deviceId: idOf(LAB_11, born('phone', 1)), position: { ...AT.farPhone } },
+          ],
+        },
       ],
     },
   ];
