@@ -155,6 +155,20 @@ export const CAPABILITIES: Record<DeviceKind, Capabilities> = {
 export type DeviceNames = Record<DeviceKind, string>;
 
 /**
+ * Every word a default name may start with, per kind and in any language the app speaks (D44).
+ * The numbering looks at all of them, so a language switch never repeats a number. The i18n
+ * catalogue can only use labels listed here; a test keeps both in step.
+ */
+export const DEFAULT_LABELS: Record<DeviceKind, readonly string[]> = {
+  router: ['Router'],
+  switch: ['Switch'],
+  laptop: ['Laptop', 'Portátil'],
+  desktop: ['PC', 'Ordenador'],
+  phone: ['Smartphone', 'Móvil'],
+  internet: ['Internet'],
+};
+
+/**
  * The names of a lab built with no language at hand, like the domain suite: the English ones
  * the app has always used. The app itself always passes the names of the language on screen,
  * because in Spanish a laptop is born as `Portátil-1` and a phone as `Móvil-1` (D44).

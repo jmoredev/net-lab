@@ -2,6 +2,7 @@ import { hostOctet, isHostIp, isIpv4, networkOf } from './subnet';
 import {
   CAPABILITIES,
   DEFAULT_DEVICE_NAMES,
+  DEFAULT_LABELS,
   fail,
   ok,
   MAX_DEVICES,
@@ -374,35 +375,25 @@ export function setAddressing(lab: Lab, deviceId: string, patch: AddressingPatch
 
 /**
  * The name a device of `kind` is born with (S25, D44): the label of its kind in the language
- * it is being created in, numbered per kind.
+ * it is being created in, with the lowest free number, as it always was.
  *
- * The number continues from the highest one a device of that kind already carries, whatever
- * word precedes it: a lab holding `Portátil-1` and `Portátil-2` gives the next English laptop
- * `Laptop-3`, so a language switch never creates a duplicate and never restarts the counting
- * (D44). The final loop keeps the old guarantee too: a name written by hand can hold the
- * candidate, and then the next free number is used.
+ * A number is taken when any device already wears `<label>-<n>` (case-insensitive, like
+ * `renameDevice` compares) for any default label of the kind in any language: a lab holding
+ * `Portátil-1` and `Portátil-2` gives the next English laptop `Laptop-3`, so a language
+ * switch never repeats a number. Inside one language nothing changes: a deleted device's
+ * number comes back and a hand-written name only blocks the exact name it wears.
  */
 function defaultName(lab: Lab, kind: DeviceKind, names: DeviceNames): string {
   const label = names[kind];
   if (kind === 'router') return label;
 
-  let next = 1;
-  for (const device of lab.devices) {
-    if (device.kind !== kind) continue;
-    const numbered = TRAILING_NUMBER.exec(device.name);
-    if (numbered === null) continue;
-    next = Math.max(next, Number(numbered[1]) + 1);
-  }
-  // Lowercased, like `renameDevice` compares: otherwise a device renamed to `LAPTOP-1` would
-  // not be seen here and the next laptop would be born as a duplicate `Laptop-1`.
-  while (lab.devices.some((device) => device.name.toLowerCase() === `${label}-${next}`.toLowerCase())) {
-    next += 1;
-  }
-  return `${label}-${next}`;
+  const labels = new Set([label, ...DEFAULT_LABELS[kind]].map((word) => word.toLowerCase()));
+  const worn = new Set(lab.devices.map((device) => device.name.toLowerCase()));
+  const taken = (n: number) => [...labels].some((word) => worn.has(`${word}-${n}`));
+  let n = 1;
+  while (taken(n)) n += 1;
+  return `${label}-${n}`;
 }
-
-/** The trailing number of a default name, like the `2` of `Portátil-2`. */
-const TRAILING_NUMBER = /-(\d+)$/;
 
 /**
  * The factory MAC of the device created with `seq` (S61). The case payload does not carry
