@@ -84,7 +84,7 @@ El punto de acceso por cable. El PLC. Repetidores encadenados. Paredes y obstác
 | T2 — Cobertura y bandas en el dominio: radios, banda derivada, `connectWifi` que falla fuera de cobertura, diagnóstico `out-of-coverage` con catálogo y quiz | S92, S95, S96, S98, D63–D66 | worker | 4f2afe6 |
 | T3 — Repetidor WiFi: tipo nuevo en todos los sitios que dependen del tipo, unión automática, clientes servidos por él, camino del paquete, guardado y casos | S94, S97, D67, D68, D70 | worker | 6cc358d |
 | T4 — Lienzo y panel: dos círculos por emisor con rótulos, banda y emisor en el panel del cliente y del repetidor | S92, S95, S97, D65, D67, D69 | worker | ca3be8c |
-| T5 — Nivel 11 «El móvil del fondo», resolubilidad, README y suite completa | S94, S98, D71 | worker | |
+| T5 — Nivel 11 «El móvil del fondo», resolubilidad, README y suite completa | S94, S98, D71 | worker | 6427190 |
 
 ## Log
 
@@ -101,4 +101,4 @@ Añadir también el repetidor Wifi»
 
 **L6 — T1–T3 hechas (5c2d3e6, 4f2afe6, 6cc358d).** API de cobertura en `src/domain/coverage.ts`: `wifiEmitters`, `bandOf`, `bestWifiLink`, `isCovered`, `wifiLinkFor`, `repeaterUplink` y `joinedRepeaters`. Decisiones del worker en T3: el repetidor nace con `wifiEnabled: true` y no usa `wifiAssociated`; `connectWifi` y `setWifiEnabled` sobre un repetidor no hacen nada, y está documentado en el código. Su estado se calcula como el de un switch: navega mientras está unido. Sin unir, sus motivos van en este orden: `wifi-disabled`, `not-connected`, `router-wifi-off`, `out-of-coverage`. Una comparación con la base dio un volcado idéntico para el ejemplo y los diez niveles (estado, concesiones DHCP, rutas y payload). Suite: 784 tests, `tsc` limpio.
 
-**L7 — T4 y T5 hechas (ca3be8c y el commit de T5).** Los rótulos de los círculos van en el punto más alto de su círculo que queda dentro del lienzo, con letra de 18 unidades. El nivel 11 impide acercar los equipos con un objetivo `stays-put`, «Router y Móvil-1 siguen en su sitio», en vez de bloquearlos. Con un objetivo, el payload de los casos no gana campos y la regla se ve en pantalla. Posiciones: router en (140,200) y móvil en (1130,440), a 1018,7 unidades; un repetidor a mitad de camino queda a 509,3 de cada uno. Suite: 806 tests en 63 archivos, `tsc` limpio y build OK.
+**L7 — T4 y T5 hechas (ca3be8c, 6427190).** Los rótulos de los círculos van en el punto más alto de su círculo que queda dentro del lienzo, con letra de 18 unidades. El nivel 11 impide acercar los equipos con un objetivo `stays-put`, «Router y Móvil-1 siguen en su sitio», en vez de bloquearlos. Con un objetivo, el payload de los casos no gana campos y la regla se ve en pantalla. Posiciones: router en (140,200) y móvil en (1130,440), a 1018,7 unidades; un repetidor a mitad de camino queda a 509,3 de cada uno. Suite: 806 tests en 63 archivos, `tsc` limpio y build OK.
