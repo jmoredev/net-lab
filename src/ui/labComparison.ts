@@ -1,4 +1,5 @@
 import { createExampleLab } from '../domain/example';
+import { deviceNames } from '../i18n';
 import type { Device, Lab, PortRef } from '../domain/types';
 
 /**
@@ -17,7 +18,7 @@ export function hasWork(lab: Lab): boolean {
 
 /** Whether this lab shows the same network `createExampleLab()` builds. */
 export function isExampleLab(lab: Lab): boolean {
-  return canonical(lab) === canonicalExample();
+  return canonicalExamples().has(canonical(lab));
 }
 
 /**
@@ -82,10 +83,19 @@ function sorted(value: unknown): unknown {
   );
 }
 
-/** The example is deterministic, so its canonical form is built once and reused. */
-let exampleKey: string | null = null;
+/**
+ * The example is deterministic, so its canonical forms are built once and reused: one per
+ * language, because its devices are born with the names of the language on screen (D44) and
+ * a Spanish example stays the example when the app is read in English, and the other way round.
+ */
+let exampleKeys: ReadonlySet<string> | null = null;
 
-function canonicalExample(): string {
-  if (exampleKey === null) exampleKey = canonical(createExampleLab());
-  return exampleKey;
+function canonicalExamples(): ReadonlySet<string> {
+  if (exampleKeys === null) {
+    exampleKeys = new Set([
+      canonical(createExampleLab(deviceNames('es'))),
+      canonical(createExampleLab(deviceNames('en'))),
+    ]);
+  }
+  return exampleKeys;
 }

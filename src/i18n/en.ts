@@ -11,13 +11,15 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'app.title': 'Net-Lab — network lab',
   'header.labGroup': 'Lab',
   'header.loadExample': 'Load example',
-  'header.caseGroup': 'Case',
   'case.label': 'Case brief',
   'case.untitled': 'Untitled case',
   'case.by': 'By {author}',
   'header.clearLab': 'Clear lab',
   'header.shareCase': 'Share case',
   'header.importCase': 'Open case',
+  // The bar of artboard 05 (D56): every other action lives behind this menu.
+  'header.moreOptions': 'More options',
+  'header.menuHowItWorks': 'How it works',
   'banner.dismiss': 'Dismiss',
   'confirm.loadExample': 'Load the example? Every device and cable in the lab will be removed.',
   'confirm.clearLab': 'Clear the lab? Every device and cable will be removed.',
@@ -55,15 +57,19 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'lang.es': 'ES',
   'lang.en': 'ENG',
 
-  // Palette
+  // Palette (D45)
   'palette.label': 'Device palette',
-  'palette.title': 'Devices',
-  'palette.routerTaken': 'The lab already has a router.',
+  'palette.title': 'Add',
+  'palette.taken': 'There is one already',
   'palette.full': 'The lab already holds {max} devices.',
   'palette.hint': 'Click a device to add it, or drag it onto the canvas.',
   'palette.trashHint': 'Drop here to delete',
+  'palette.aboutSwitch': 'More cable sockets',
+  'palette.aboutLaptop': 'Cable or WiFi',
+  'palette.aboutDesktop': 'Cable only',
+  'palette.aboutPhone': 'WiFi only',
 
-  // Device kinds
+  // Device kinds: the names of the palette and the names a device is born with (D44, D45).
   'kind.router': 'Router',
   'kind.switch': 'Switch',
   'kind.laptop': 'Laptop',
@@ -75,8 +81,8 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.zone': 'Canvas',
   'canvas.description':
     'Network lab canvas: drag a device to move it and click one to open its panel',
-  'canvas.emptyTitle': 'The lab is empty.',
-  'canvas.emptyHint': 'Drag a device from the palette to get started.',
+  'canvas.emptyTitle': 'Only the Internet is here: build your network.',
+  'canvas.emptyHint': 'Click «Router» in «Add» to start; then add a laptop and connect it.',
   'canvas.sending': 'Sending a packet from {from} to {to}',
   'canvas.unknownDevice': 'a device',
   'canvas.cableBetween': 'Cable between {from} and {to}',
@@ -85,25 +91,52 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.wifiOnline': 'WiFi connected',
   'canvas.wifiOff': 'WiFi switched off',
   'canvas.wifiDisconnected': 'WiFi not joined',
+  // D60: the tag under each device carries the symbol and the word, never the colour alone.
+  'canvas.tagOnline': '✓ Online',
+  'canvas.tagOffline': '✕ No Internet',
+  'canvas.statusWordOnline': 'online',
+  'canvas.statusWordOffline': 'no Internet',
+  'canvas.deviceStatus': '{device}, {status}',
+  // D59: the floating label of a socket, free or taken.
+  'canvas.portFree': '{port} · free',
+  'canvas.portOccupied': 'Occupied by {device}',
 
   // Shared state words
   'status.online': 'Has Internet access',
   'status.offline': 'No Internet access',
 
-  // Device panel
+  // Device panel (D47)
   'panel.label': 'Selected device panel',
   'panel.internetFixed': 'The Internet node is fixed: it cannot be moved or removed.',
-  'panel.connections': 'Connections',
-  'panel.addressing': 'Addressing',
+  'panel.connections': 'How does it connect?',
+  'panel.address': 'Its address on the network',
   'panel.configuration': 'Settings',
+  'panel.details': 'Technical details',
   'panel.ports': 'Ports',
-  'panel.cable': 'Cable',
   'panel.phoneNoCable': 'A phone takes no cable: it connects over WiFi only.',
   'panel.connectByCable': 'Connect with a cable',
+  // D52: cabling with clicks, in English too.
+  'panel.byCable': 'With a cable',
+  'panel.byWifi': 'Over WiFi',
+  'panel.plugInto': 'Which device do you plug it into?',
+  'panel.freeSocketOne': '1 free socket',
+  'panel.freeSockets': '{count} free sockets',
+  'panel.plugHint': 'The first free socket is used. You can change it in «Technical details».',
+  'panel.pluggedInto': 'Plugged into {device} · {port}',
+  'panel.cableTarget': '{device} · {sockets}',
   'panel.cables': 'Cables',
-  'panel.send': 'Send a packet',
+  'panel.send': 'Send a test packet',
   'panel.noTargets': 'There is no other device to send to.',
-  'panel.concepts': 'Key ideas',
+  'panel.allConcepts': 'All key ideas',
+
+  // The glossary of the panel (D46): the question of the «?» and the term it asks about.
+  'glossary.question': 'What is {term}?',
+  'glossary.ip': 'the IP',
+  'glossary.mac': 'the MAC',
+  'glossary.dhcp': 'DHCP',
+  'glossary.gateway': 'the gateway',
+  'glossary.wifi': 'the WiFi',
+  'glossary.cable': 'a cable versus WiFi',
 
   // Fields
   'field.name': 'Name',
@@ -111,7 +144,7 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'field.ip': 'IP',
   'field.gateway': 'Gateway',
   'field.internet': 'Internet',
-  'field.ethernet': 'Ethernet',
+  'field.ethernet': 'Cable enabled',
   'field.wifi': 'WiFi',
   'field.ipAddress': 'IP address',
   'field.manualIp': 'Manual IP',
@@ -135,8 +168,9 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'mode.manual': 'Manual',
 
   // Actions
-  'action.connectWifi': 'Join the WiFi',
+  'action.connectWifi': 'Connect over WiFi',
   'action.disconnectWifi': 'Leave the WiFi',
+  'action.unplug': 'Unplug',
   'action.disconnect': 'Disconnect',
   'action.send': 'Send',
   'action.deleteDevice': 'Delete device',
@@ -168,8 +202,12 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.goalDeviceNamed': '{name} is renamed to {target}',
   // The state of a goal, said out loud: colour alone never reaches a screen reader (S69).
   'levels.goalMet': 'Done',
+  // D58: the first pending goal is where the student stands, and it says so in words.
+  'levels.goalNow': 'You are here',
   'levels.goalPending': 'Pending',
   'levels.panelTitle': 'Level goals',
+  // D58: the line of what each level is practised with, for the band and for the card.
+  'levels.learnLine': 'What you will practise: {text}',
   'levels.done': 'Level complete!',
   'levels.next': 'Next level',
   'levels.backToLevels': 'Back to the levels',
@@ -206,6 +244,47 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.el-aula-rotulada.title': 'The labelled classroom',
   'levels.el-aula-rotulada.brief':
     'Before sharing the network, give everything a name of its own: the router must be called Router-2B and the teacher PC, PC-Docente.',
+
+  // D58: what each level is practised with, drafted from its brief and its goals.
+  'levels.enchufa-portatil.learn':
+    'Wiring a device up, and which one opens the way to the Internet.',
+  'levels.falta-cable-internet.learn': 'Why the router needs its own cable to the Internet.',
+  'levels.wifi-sin-enganchar.learn':
+    'Joining the router WiFi, which is not the same as switching it on.',
+  'levels.switch-del-aula.learn':
+    'What a switch is for and how it shares the classroom cables.',
+  'levels.ip-puesta-a-mano.learn':
+    'A manual IP on the right network: same subnet and same gateway.',
+  'levels.lio-de-cables.learn':
+    'Cable or WiFi, and why the IP has to come from the same network.',
+  'levels.monta-el-aula.learn':
+    'Building a whole network: cable, WiFi, switch and the way out to the Internet.',
+  'levels.reparto-de-direcciones.learn':
+    'Telling a manual IP from DHCP and fixing two different networks.',
+  'levels.la-red-del-otro-aula.learn':
+    'Moving the router to another network and handing out its addresses.',
+  'levels.el-aula-rotulada.learn':
+    'Naming the devices so you can recognise them on the network.',
+
+  // D57: the dictionary of the menu, with every analogy of the panel.
+  'dictionary.title': 'Network dictionary',
+
+  // D55: the welcome of the first visit, as artboard 04 draws it.
+  'welcome.title': 'Welcome to Net-Lab',
+  'welcome.lead':
+    'Here you build a network like the one at home or at school and find out why a device does —or does not— reach the Internet.',
+  'welcome.step1': '1. Place devices',
+  'welcome.step1Text': 'A router, laptops, desktop PCs and phones.',
+  'welcome.step2': '2. Connect them',
+  'welcome.step2Text': 'By cable or over WiFi, like in real life.',
+  'welcome.step3': '3. Reach the Internet',
+  'welcome.step3Text': 'When something fails, we ask you why you think it is.',
+  'welcome.firstChallenge': 'First challenge: {title}',
+  'welcome.note':
+    'It only appears the first time. You can see it again from «More options › How it works».',
+  'welcome.startLevel1': 'Start level 1',
+  'welcome.seeAllLevels': 'See every challenge',
+  'welcome.freeLab': 'I would rather build my network freely',
 
   // Domain diagnostics (S22)
   'ethernet-disabled': 'Ethernet is switched off on this device.',

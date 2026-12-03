@@ -21,13 +21,16 @@ export type UiKey =
   | 'app.title'
   | 'header.labGroup'
   | 'header.loadExample'
-  | 'header.caseGroup'
   | 'case.label'
   | 'case.untitled'
   | 'case.by'
   | 'header.clearLab'
   | 'header.shareCase'
   | 'header.importCase'
+  // The bar of the artboard 05 (D56): the rest of the actions live behind one menu, which is
+  // opened by its own name and lists «Cómo funciona» among its options (D55).
+  | 'header.moreOptions'
+  | 'header.menuHowItWorks'
   | 'banner.dismiss'
   | 'confirm.loadExample'
   | 'confirm.clearLab'
@@ -58,13 +61,17 @@ export type UiKey =
   | 'lang.switcher'
   | 'lang.es'
   | 'lang.en'
-  // Palette.
+  // Palette (D45): the title, the line under each label and the disabled router.
   | 'palette.label'
   | 'palette.title'
-  | 'palette.routerTaken'
+  | 'palette.taken'
   | 'palette.full'
   | 'palette.hint'
   | 'palette.trashHint'
+  | 'palette.aboutSwitch'
+  | 'palette.aboutLaptop'
+  | 'palette.aboutDesktop'
+  | 'palette.aboutPhone'
   // Device names of the palette, resolved instead of `CAPABILITIES[kind].label` (S40).
   | 'kind.router'
   | 'kind.switch'
@@ -85,23 +92,51 @@ export type UiKey =
   | 'canvas.wifiOnline'
   | 'canvas.wifiOff'
   | 'canvas.wifiDisconnected'
+  // State and sockets written in words on the canvas (D59, D60): the tag under each device,
+  // the state inside its accessible name, and the floating label of a port.
+  | 'canvas.tagOnline'
+  | 'canvas.tagOffline'
+  | 'canvas.statusWordOnline'
+  | 'canvas.statusWordOffline'
+  | 'canvas.deviceStatus'
+  | 'canvas.portFree'
+  | 'canvas.portOccupied'
   // Shared state words: the panel rows and the hover summary say the same thing (S22, S29).
   | 'status.online'
   | 'status.offline'
-  // Selected device panel.
+  // Selected device panel (D47): the blocks in the order of the artboard, the two disclosures
+  // of the technical detail and the glossary that every term with an analogy carries (D46).
   | 'panel.label'
   | 'panel.internetFixed'
   | 'panel.connections'
-  | 'panel.addressing'
+  | 'panel.address'
   | 'panel.configuration'
+  | 'panel.details'
   | 'panel.ports'
-  | 'panel.cable'
   | 'panel.phoneNoCable'
   | 'panel.connectByCable'
+  // Cabling with clicks (D52): the two media of «¿Cómo se conecta?», the question of the
+  // target list, the sockets each device still has free, and the row of a cable already made.
+  | 'panel.byCable'
+  | 'panel.byWifi'
+  | 'panel.plugInto'
+  | 'panel.freeSocketOne'
+  | 'panel.freeSockets'
+  | 'panel.plugHint'
+  | 'panel.pluggedInto'
+  | 'panel.cableTarget'
   | 'panel.cables'
   | 'panel.send'
   | 'panel.noTargets'
-  | 'panel.concepts'
+  | 'panel.allConcepts'
+  // The «?» of the glossary (D46): the question it asks, and the short name of each term.
+  | 'glossary.question'
+  | 'glossary.ip'
+  | 'glossary.mac'
+  | 'glossary.dhcp'
+  | 'glossary.gateway'
+  | 'glossary.wifi'
+  | 'glossary.cable'
   // Field labels.
   | 'field.name'
   | 'field.mac'
@@ -131,6 +166,7 @@ export type UiKey =
   // Buttons that act on the lab.
   | 'action.connectWifi'
   | 'action.disconnectWifi'
+  | 'action.unplug'
   | 'action.disconnect'
   | 'action.send'
   | 'action.deleteDevice'
@@ -156,8 +192,12 @@ export type UiKey =
   | 'levels.goalRouterNetwork'
   | 'levels.goalDeviceNamed'
   | 'levels.goalMet'
+  // The first pending goal is where the student stands, and the band says so in words (D58).
+  | 'levels.goalNow'
   | 'levels.goalPending'
   | 'levels.panelTitle'
+  // «Qué vas a practicar: …», the line of each level that the band and the card carry (D58).
+  | 'levels.learnLine'
   | 'levels.done'
   | 'levels.next'
   | 'levels.backToLevels'
@@ -184,6 +224,33 @@ export type UiKey =
   | 'levels.la-red-del-otro-aula.brief'
   | 'levels.el-aula-rotulada.title'
   | 'levels.el-aula-rotulada.brief'
+  // One line of «what you will practise» per level, in both languages (D58).
+  | 'levels.enchufa-portatil.learn'
+  | 'levels.falta-cable-internet.learn'
+  | 'levels.wifi-sin-enganchar.learn'
+  | 'levels.switch-del-aula.learn'
+  | 'levels.ip-puesta-a-mano.learn'
+  | 'levels.lio-de-cables.learn'
+  | 'levels.monta-el-aula.learn'
+  | 'levels.reparto-de-direcciones.learn'
+  | 'levels.la-red-del-otro-aula.learn'
+  | 'levels.el-aula-rotulada.learn'
+  // The dictionary of the menu (D57): the title of the dialog and of its option.
+  | 'dictionary.title'
+  // The welcome of the first visit (D55), its three steps, its strip and its three doors.
+  | 'welcome.title'
+  | 'welcome.lead'
+  | 'welcome.step1'
+  | 'welcome.step1Text'
+  | 'welcome.step2'
+  | 'welcome.step2Text'
+  | 'welcome.step3'
+  | 'welcome.step3Text'
+  | 'welcome.firstChallenge'
+  | 'welcome.note'
+  | 'welcome.startLevel1'
+  | 'welcome.seeAllLevels'
+  | 'welcome.freeLab'
   // The socratic diagnosis (S76–S80): the question of the panel, the hint button, the feedback
   // of the risk, the reveal line and the blocked send, then one short label and one hint for
   // each of the eleven rows of the diagnostic table, named after the code they belong to.

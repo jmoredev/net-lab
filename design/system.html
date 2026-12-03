@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Net-Lab — sistema de diseño</title>
+<style>
+  :root{--bg:#f6f7f9;--surface:#fff;--border:#d7dbe2;--text:#1b1f26;--text-muted:#5b6472;--accent:#1f6feb;--state-online:#1a7f37;--state-offline:#c62828;--level-easy:#1a7f37;--level-medium:#b45309;--level-hard:#c62828;--radius:10px;--space:8px;
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.45;color:var(--text);background:var(--bg)}
+  body{margin:0;padding:40px;width:1360px}
+  h1{margin:0 0 4px;font-size:1.5rem} h2{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted);margin:32px 0 12px}
+  p{margin:0;color:var(--text-muted)}
+  .row{display:flex;flex-wrap:wrap;gap:16px}
+  .sw{width:150px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+  .sw div{height:64px} .sw p{padding:8px 10px;font-size:.8125rem} .sw code{display:block;color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .type p{color:var(--text);margin:6px 0}
+  .box{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+  .button{padding:8px 12px;font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;cursor:pointer}
+  .button:hover{border-color:var(--accent)} .button:focus-visible{outline:2px solid var(--accent);outline-offset:2px} .button:disabled{opacity:.5}
+  .badge{display:inline-block;font-size:.75rem;padding:1px 8px;border-radius:999px;border:1px solid}
+  .quiz{padding:12px 14px;background:color-mix(in srgb,var(--accent) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border));border-radius:var(--radius);width:300px}
+  .quiz b{color:var(--accent)} .quiz .button{display:block;width:100%;text-align:left;margin-top:8px}
+  .dev{width:96px;height:96px;border:1px solid var(--border);border-radius:var(--radius);display:grid;place-items:center;background:var(--surface)}
+  .dev.sel{outline:3px solid var(--accent)}
+  .sp{display:flex;align-items:end;gap:12px} .sp span{background:color-mix(in srgb,var(--accent) 25%,var(--surface));display:block}
+</style>
+</head>
+<body>
+<main>
+<h1>Net-Lab — sistema de diseño</h1>
+<p>Tokens sincronizados desde <code>src/styles.css</code>. Solo valores presentes en el código.</p>
+
+<h2>Colores</h2>
+<div class="row">
+  <div class="sw"><div style="background:var(--bg)"></div><p><code>--bg</code>#f6f7f9</p></div>
+  <div class="sw"><div style="background:var(--surface)"></div><p><code>--surface</code>#ffffff</p></div>
+  <div class="sw"><div style="background:var(--border)"></div><p><code>--border</code>#d7dbe2</p></div>
+  <div class="sw"><div style="background:var(--text)"></div><p><code>--text</code>#1b1f26</p></div>
+  <div class="sw"><div style="background:var(--text-muted)"></div><p><code>--text-muted</code>#5b6472</p></div>
+  <div class="sw"><div style="background:var(--accent)"></div><p><code>--accent</code>#1f6feb</p></div>
+  <div class="sw"><div style="background:var(--state-online)"></div><p><code>--state-online</code>#1a7f37</p></div>
+  <div class="sw"><div style="background:var(--state-offline)"></div><p><code>--state-offline</code>#c62828</p></div>
+  <div class="sw"><div style="background:var(--level-medium)"></div><p><code>--level-medium</code>#b45309</p></div>
+</div>
+
+<h2>Tipografía</h2>
+<div class="box type">
+  <p style="font-size:1.125rem;font-weight:700">Net-Lab — laboratorio de redes (1.125rem, títulos)</p>
+  <p style="font-size:1rem">Pulsa un dispositivo para añadirlo (1rem, base 16px / 1.45)</p>
+  <p style="font-size:.9375rem">Puerta de enlace · 192.168.1.1 (0.9375rem, filas del panel)</p>
+  <p style="font-size:.8125rem;color:var(--text-muted)">Rango DHCP: desde (0.8125rem, etiquetas)</p>
+  <p style="font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text-muted)">Conexiones (0.75rem, títulos de sección)</p>
+  <p style="font-family:ui-monospace,SFMono-Regular,Menlo,monospace">02:00:5E:00:00:03 (mono)</p>
+</div>
+
+<h2>Espaciado y radios</h2>
+<div class="row">
+  <div class="sp box"><span style="width:8px;height:8px"></span><span style="width:16px;height:16px"></span><span style="width:24px;height:24px"></span><span style="width:32px;height:32px"></span><p>--space 8px y múltiplos</p></div>
+  <div class="box" style="border-radius:8px">8px botones</div>
+  <div class="box">10px --radius</div>
+  <div class="box" style="border-radius:999px">999px pastillas</div>
+</div>
+
+<h2>Componentes</h2>
+<div class="row" style="align-items:flex-start">
+  <div class="box row" style="gap:8px;align-items:center">
+    <button class="button">Cargar ejemplo</button><button class="button">Desafíos</button><button class="button" disabled>Deshacer</button>
+  </div>
+  <div class="box row" style="gap:8px;align-items:center">
+    <span class="badge" style="color:var(--level-easy)">Fácil</span>
+    <span class="badge" style="color:var(--level-medium)">Medio</span>
+    <span class="badge" style="color:var(--level-hard)">Difícil</span>
+  </div>
+  <div class="quiz" role="group" aria-label="Ejemplo de quiz">
+    <strong>¿Por qué crees que no llega a internet?</strong>
+    <button class="button"><b>A.</b> No recibe dirección del router</button>
+    <button class="button"><b>B.</b> No está conectado a ninguna red</button>
+  </div>
+  <div class="row" style="gap:16px">
+    <div class="dev" aria-label="Portátil"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2 19h20"/></svg></div>
+    <div class="dev sel" aria-label="Portátil seleccionado"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2 19h20"/></svg></div>
+  </div>
+</div>
+</main>
+</body>
+</html>

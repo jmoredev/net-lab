@@ -12,7 +12,7 @@ import {
   type Result,
 } from './lab';
 import { isHostIp } from './subnet';
-import type { DeviceKind, Point } from './types';
+import { DEFAULT_DEVICE_NAMES, type DeviceKind, type DeviceNames, type Point } from './types';
 
 /**
  * One thing a level asks the student to make true (S65, S73). Two kinds cover reaching the
@@ -151,39 +151,39 @@ const AT = {
 } satisfies Record<string, Point>;
 
 /** Level 1: the router works and the laptop has no cable at all. */
-function cablelessLaptop(): Lab {
-  const router = add('router', createLab(), AT.router);
-  return withInternet(add('laptop', router.lab, AT.left).lab, router.id);
+function cablelessLaptop(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.router, names);
+  return withInternet(add('laptop', router.lab, AT.left, names).lab, router.id);
 }
 
 /** Level 2: the LAN is perfect and the WAN cable to the Internet node is missing. */
-function labWithoutWanCable(): Lab {
-  const router = add('router', createLab(), AT.router);
-  const labSwitch = add('switch', router.lab, AT.switchDevice);
-  const pc = add('desktop', labSwitch.lab, AT.left);
+function labWithoutWanCable(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.router, names);
+  const labSwitch = add('switch', router.lab, AT.switchDevice, names);
+  const pc = add('desktop', labSwitch.lab, AT.left, names);
   const toSwitch = connect(pc.lab, { deviceId: pc.id, portId: 'eth' }, { deviceId: labSwitch.id, portId: 'p2' });
   return connect(toSwitch, { deviceId: labSwitch.id, portId: 'p1' }, { deviceId: router.id, portId: 'lan1' });
 }
 
 /** Level 3: the router broadcasts and the laptop never joined the network. */
-function unassociatedLaptop(): Lab {
-  const router = add('router', createLab(), AT.router);
-  return withInternet(add('laptop', router.lab, AT.left).lab, router.id);
+function unassociatedLaptop(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.router, names);
+  return withInternet(add('laptop', router.lab, AT.left, names).lab, router.id);
 }
 
 /** Level 4: the switch and the three PCs exist, but nobody is wired to anything. */
-function disconnectedClassroom(): Lab {
-  const router = add('router', createLab(), AT.router);
-  const labSwitch = add('switch', router.lab, AT.switchDevice);
-  const first = add('desktop', labSwitch.lab, AT.left);
-  const second = add('desktop', first.lab, AT.middleLeft);
-  return withInternet(add('desktop', second.lab, AT.middleRight).lab, router.id);
+function disconnectedClassroom(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.router, names);
+  const labSwitch = add('switch', router.lab, AT.switchDevice, names);
+  const first = add('desktop', labSwitch.lab, AT.left, names);
+  const second = add('desktop', first.lab, AT.middleLeft, names);
+  return withInternet(add('desktop', second.lab, AT.middleRight, names).lab, router.id);
 }
 
 /** Level 5: the laptop is wired, but its manual address belongs to another network. */
-function wrongManualAddress(): Lab {
-  const router = add('router', createLab(), AT.router);
-  const laptop = add('laptop', router.lab, AT.left);
+function wrongManualAddress(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.router, names);
+  const laptop = add('laptop', router.lab, AT.left, names);
   const wired = withInternet(
     connect(laptop.lab, { deviceId: laptop.id, portId: 'eth' }, { deviceId: router.id, portId: 'lan1' }),
     router.id,
@@ -196,33 +196,33 @@ function wrongManualAddress(): Lab {
  * reads them — a PC with no cable, a phone whose radio is off, and a laptop whose
  * manual address belongs to another network.
  */
-function mixedFailures(): Lab {
-  const router = add('router', createLab(), AT.router);
-  const laptop = add('laptop', router.lab, AT.left);
+function mixedFailures(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.router, names);
+  const laptop = add('laptop', router.lab, AT.left, names);
   const wired = withInternet(
     connect(laptop.lab, { deviceId: laptop.id, portId: 'eth' }, { deviceId: router.id, portId: 'lan1' }),
     router.id,
   );
   const misAddressed = manually(wired, laptop.id, '192.168.2.50');
-  const withPhone = add('phone', misAddressed, AT.right);
-  return unwrap(setWifiEnabled(add('desktop', withPhone.lab, AT.middleLeft).lab, withPhone.id, false));
+  const withPhone = add('phone', misAddressed, AT.right, names);
+  return unwrap(setWifiEnabled(add('desktop', withPhone.lab, AT.middleLeft, names).lab, withPhone.id, false));
 }
 
 /** Level 7: a whole classroom to build from nothing, including the line to the Internet. */
-function scatteredClassroom(): Lab {
-  const router = add('router', createLab(), AT.router);
-  const labSwitch = add('switch', router.lab, AT.switchDevice);
-  const first = add('desktop', labSwitch.lab, AT.left);
-  const second = add('desktop', first.lab, AT.middleLeft);
-  return add('laptop', second.lab, AT.middleRight).lab;
+function scatteredClassroom(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.router, names);
+  const labSwitch = add('switch', router.lab, AT.switchDevice, names);
+  const first = add('desktop', labSwitch.lab, AT.left, names);
+  const second = add('desktop', first.lab, AT.middleLeft, names);
+  return add('laptop', second.lab, AT.middleRight, names).lab;
 }
 
 /** Level 8: two laptops with manual addresses in wrong networks, and a phone that never joined. */
-function misplacedManualAddresses(): Lab {
-  const router = add('router', createLab(), AT.router);
-  const first = add('laptop', router.lab, AT.left);
-  const second = add('laptop', first.lab, AT.middleLeft);
-  const withPhone = add('phone', second.lab, AT.right);
+function misplacedManualAddresses(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.router, names);
+  const first = add('laptop', router.lab, AT.left, names);
+  const second = add('laptop', first.lab, AT.middleLeft, names);
+  const withPhone = add('phone', second.lab, AT.right, names);
   const wiredFirst = connect(withPhone.lab, { deviceId: first.id, portId: 'eth' }, { deviceId: router.id, portId: 'lan1' });
   const wiredSecond = connect(wiredFirst, { deviceId: second.id, portId: 'eth' }, { deviceId: router.id, portId: 'lan2' });
   const base = withInternet(wiredSecond, router.id);
@@ -234,12 +234,12 @@ function misplacedManualAddresses(): Lab {
  * and a laptop with a manual address — while the other classroom uses `192.168.5.x`. Nothing
  * is broken here: everything is simply in the wrong network, so both goals start red.
  */
-function classroomInAnotherNetwork(): Lab {
-  const router = add('router', createLab(), AT.router);
-  const labSwitch = add('switch', router.lab, AT.switchDevice);
-  const first = add('desktop', labSwitch.lab, AT.left);
-  const second = add('desktop', first.lab, AT.middleLeft);
-  const laptop = add('laptop', second.lab, AT.right);
+function classroomInAnotherNetwork(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.router, names);
+  const labSwitch = add('switch', router.lab, AT.switchDevice, names);
+  const first = add('desktop', labSwitch.lab, AT.left, names);
+  const second = add('desktop', first.lab, AT.middleLeft, names);
+  const laptop = add('laptop', second.lab, AT.right, names);
 
   const wiredSwitch = connect(
     laptop.lab,
@@ -265,10 +265,10 @@ function classroomInAnotherNetwork(): Lab {
 }
 
 /** Level 10: a running classroom whose devices still carry the names they were born with. */
-function unnamedClassroom(): Lab {
-  const router = add('router', createLab(), AT.router);
-  const labSwitch = add('switch', router.lab, AT.switchDevice);
-  const pc = add('desktop', labSwitch.lab, AT.left);
+function unnamedClassroom(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.router, names);
+  const labSwitch = add('switch', router.lab, AT.switchDevice, names);
+  const pc = add('desktop', labSwitch.lab, AT.left, names);
 
   const wiredSwitch = connect(
     pc.lab,
@@ -283,17 +283,12 @@ function unnamedClassroom(): Lab {
   return withInternet(wiredPc, router.id);
 }
 
-/** Every start lab, built once at module load: each level reads its own lab below. */
-const LAB_1 = cablelessLaptop();
-const LAB_2 = labWithoutWanCable();
-const LAB_3 = unassociatedLaptop();
-const LAB_4 = disconnectedClassroom();
-const LAB_5 = wrongManualAddress();
-const LAB_6 = mixedFailures();
-const LAB_7 = scatteredClassroom();
-const LAB_8 = misplacedManualAddresses();
-const LAB_9 = classroomInAnotherNetwork();
-const LAB_10 = unnamedClassroom();
+/**
+ * Every start lab and every goal of one language, built once and cached per language (D44):
+ * `deviceNames('es')` and `deviceNames('en')` are stable objects, so the ten levels of the
+ * language on screen are built the first time they are asked for and reused afterwards.
+ */
+const CACHE = new WeakMap<DeviceNames, Level[]>();
 
 /**
  * The ten levels of S72 and S74, as data, each with the difficulty it declares (S75). Every
@@ -301,91 +296,138 @@ const LAB_10 = unnamedClassroom();
  * fix it — so a level is a lab the app itself could have produced, and every mistake in it is
  * a mistake the app allows. Titles and briefs live in the i18n catalogues (S71); the domain
  * carries only ids.
+ *
+ * The names of the devices are the ones of the language the level is built in (D44), and the
+ * goals of a level are written while that same lab is being built (R2-001): `born(kind, n)`
+ * spells the name the builder just gave the device, `idOf` looks that name up in the lab of this
+ * very build, and the goal keeps the id it finds. So a goal never reads a name again: renaming a
+ * device after the level is entered does not touch it. What a goal does depend on is the build
+ * that created it — the default names of that language — which is why the two languages build
+ * two sets of levels, and why a level is only asked about the lab the app handed over. The
+ * `device-named` goals are the exception, and say so: they compare the name on screen with the
+ * literal target the level asks for (`Router-2B`, `PC-Docente`), in any language.
  */
-export const LEVELS: Level[] = [
-  { id: 'enchufa-portatil', order: 1, difficulty: 'easy', startLab: LAB_1, goals: [online(LAB_1, 'Laptop-1')] },
-  {
-    id: 'falta-cable-internet',
-    order: 2,
-    difficulty: 'easy',
-    startLab: LAB_2,
-    goals: [online(LAB_2, 'PC-1')],
-  },
-  {
-    id: 'wifi-sin-enganchar',
-    order: 3,
-    difficulty: 'easy',
-    startLab: LAB_3,
-    goals: [online(LAB_3, 'Laptop-1')],
-  },
-  {
-    id: 'switch-del-aula',
-    order: 4,
-    difficulty: 'medium',
-    startLab: LAB_4,
-    goals: [online(LAB_4, 'PC-1'), online(LAB_4, 'PC-2'), online(LAB_4, 'PC-3')],
-  },
-  {
-    id: 'ip-puesta-a-mano',
-    order: 5,
-    difficulty: 'hard',
-    startLab: LAB_5,
-    goals: [{ kind: 'manual-online', deviceId: idOf(LAB_5, 'Laptop-1') }],
-  },
-  {
-    id: 'lio-de-cables',
-    order: 6,
-    difficulty: 'medium',
-    startLab: LAB_6,
-    goals: [online(LAB_6, 'PC-1'), online(LAB_6, 'Smartphone-1'), online(LAB_6, 'Laptop-1')],
-  },
-  {
-    id: 'monta-el-aula',
-    order: 7,
-    difficulty: 'medium',
-    startLab: LAB_7,
-    goals: [online(LAB_7, 'PC-1'), online(LAB_7, 'PC-2'), online(LAB_7, 'Laptop-1')],
-  },
-  {
-    id: 'reparto-de-direcciones',
-    order: 8,
-    difficulty: 'hard',
-    startLab: LAB_8,
-    goals: [
-      { kind: 'manual-online', deviceId: idOf(LAB_8, 'Laptop-1') },
-      { kind: 'manual-online', deviceId: idOf(LAB_8, 'Laptop-2') },
-      online(LAB_8, 'Smartphone-1'),
-    ],
-  },
-  // S74: two challenges of concrete configuration, added after the eight of S72 and leaving
-  // them exactly as they were. Level 9 asks for the network of the classroom and one exact
-  // address; level 10, for the names of two devices.
-  {
-    id: 'la-red-del-otro-aula',
-    order: 9,
-    difficulty: 'hard',
-    startLab: LAB_9,
-    goals: [
-      { kind: 'router-network', lanIp: '192.168.5.1', dhcpStart: 100, dhcpEnd: 200 },
-      {
-        kind: 'address-is',
-        deviceId: idOf(LAB_9, 'Laptop-1'),
-        ip: '192.168.5.10',
-        gateway: '192.168.5.1',
-      },
-    ],
-  },
-  {
-    id: 'el-aula-rotulada',
-    order: 10,
-    difficulty: 'easy',
-    startLab: LAB_10,
-    goals: [
-      { kind: 'device-named', deviceId: idOf(LAB_10, 'Router'), name: 'Router-2B' },
-      { kind: 'device-named', deviceId: idOf(LAB_10, 'PC-1'), name: 'PC-Docente' },
-    ],
-  },
-];
+export function levelsIn(names: DeviceNames = DEFAULT_DEVICE_NAMES): Level[] {
+  const cached = CACHE.get(names);
+  if (cached !== undefined) return cached;
+
+  const built = buildLevels(names);
+  CACHE.set(names, built);
+  return built;
+}
+
+function buildLevels(names: DeviceNames): Level[] {
+  /** The name a device of `kind` was born with in this build (D44). */
+  const born = (kind: DeviceKind, n: number) => `${names[kind]}-${n}`;
+
+  const LAB_1 = cablelessLaptop(names);
+  const LAB_2 = labWithoutWanCable(names);
+  const LAB_3 = unassociatedLaptop(names);
+  const LAB_4 = disconnectedClassroom(names);
+  const LAB_5 = wrongManualAddress(names);
+  const LAB_6 = mixedFailures(names);
+  const LAB_7 = scatteredClassroom(names);
+  const LAB_8 = misplacedManualAddresses(names);
+  const LAB_9 = classroomInAnotherNetwork(names);
+  const LAB_10 = unnamedClassroom(names);
+
+  return [
+    { id: 'enchufa-portatil', order: 1, difficulty: 'easy', startLab: LAB_1, goals: [online(LAB_1, born('laptop', 1))] },
+    {
+      id: 'falta-cable-internet',
+      order: 2,
+      difficulty: 'easy',
+      startLab: LAB_2,
+      goals: [online(LAB_2, born('desktop', 1))],
+    },
+    {
+      id: 'wifi-sin-enganchar',
+      order: 3,
+      difficulty: 'easy',
+      startLab: LAB_3,
+      goals: [online(LAB_3, born('laptop', 1))],
+    },
+    {
+      id: 'switch-del-aula',
+      order: 4,
+      difficulty: 'medium',
+      startLab: LAB_4,
+      goals: [
+        online(LAB_4, born('desktop', 1)),
+        online(LAB_4, born('desktop', 2)),
+        online(LAB_4, born('desktop', 3)),
+      ],
+    },
+    {
+      id: 'ip-puesta-a-mano',
+      order: 5,
+      difficulty: 'hard',
+      startLab: LAB_5,
+      goals: [{ kind: 'manual-online', deviceId: idOf(LAB_5, born('laptop', 1)) }],
+    },
+    {
+      id: 'lio-de-cables',
+      order: 6,
+      difficulty: 'medium',
+      startLab: LAB_6,
+      goals: [
+        online(LAB_6, born('desktop', 1)),
+        online(LAB_6, born('phone', 1)),
+        online(LAB_6, born('laptop', 1)),
+      ],
+    },
+    {
+      id: 'monta-el-aula',
+      order: 7,
+      difficulty: 'medium',
+      startLab: LAB_7,
+      goals: [
+        online(LAB_7, born('desktop', 1)),
+        online(LAB_7, born('desktop', 2)),
+        online(LAB_7, born('laptop', 1)),
+      ],
+    },
+    {
+      id: 'reparto-de-direcciones',
+      order: 8,
+      difficulty: 'hard',
+      startLab: LAB_8,
+      goals: [
+        { kind: 'manual-online', deviceId: idOf(LAB_8, born('laptop', 1)) },
+        { kind: 'manual-online', deviceId: idOf(LAB_8, born('laptop', 2)) },
+        online(LAB_8, born('phone', 1)),
+      ],
+    },
+    // S74: two challenges of concrete configuration, added after the eight of S72 and leaving
+    // them exactly as they were. Level 9 asks for the network of the classroom and one exact
+    // address; level 10, for the names of two devices.
+    {
+      id: 'la-red-del-otro-aula',
+      order: 9,
+      difficulty: 'hard',
+      startLab: LAB_9,
+      goals: [
+        { kind: 'router-network', lanIp: '192.168.5.1', dhcpStart: 100, dhcpEnd: 200 },
+        {
+          kind: 'address-is',
+          deviceId: idOf(LAB_9, born('laptop', 1)),
+          ip: '192.168.5.10',
+          gateway: '192.168.5.1',
+        },
+      ],
+    },
+    {
+      id: 'el-aula-rotulada',
+      order: 10,
+      difficulty: 'easy',
+      startLab: LAB_10,
+      goals: [
+        { kind: 'device-named', deviceId: idOf(LAB_10, names.router), name: 'Router-2B' },
+        { kind: 'device-named', deviceId: idOf(LAB_10, born('desktop', 1)), name: 'PC-Docente' },
+      ],
+    },
+  ];
+}
 
 /** An `online` goal for the device a level's lab named at build time. */
 function online(lab: Lab, name: string): Goal {
@@ -405,8 +447,13 @@ function idOf(lab: Lab, name: string): string {
  * how a builder learns the id of the device it just added, instead of guessing a name the data
  * of the level may change later (R2-003).
  */
-function add(kind: DeviceKind, lab: Lab, position: Point): { lab: Lab; id: string } {
-  const next = unwrap(addDevice(lab, kind, position));
+function add(
+  kind: DeviceKind,
+  lab: Lab,
+  position: Point,
+  names: DeviceNames,
+): { lab: Lab; id: string } {
+  const next = unwrap(addDevice(lab, kind, position, names));
   const created = next.devices[next.devices.length - 1];
   return { lab: next, id: created.id };
 }

@@ -1,6 +1,8 @@
 import { hostOctet, isHostIp, isIpv4, networkOf } from './subnet';
 import {
   CAPABILITIES,
+  DEFAULT_DEVICE_NAMES,
+  DEFAULT_LABELS,
   fail,
   ok,
   MAX_DEVICES,
@@ -8,6 +10,7 @@ import {
   type AddressingMode,
   type Device,
   type DeviceKind,
+  type DeviceNames,
   type Lab,
   type Link,
   type Point,
@@ -15,7 +18,7 @@ import {
   type Result,
 } from './types';
 
-export type { AddressingMode, Device, DeviceKind, Lab, Link, Point, PortRef, Result } from './types';
+export type { AddressingMode, Device, DeviceKind, DeviceNames, Lab, Link, Point, PortRef, Result } from './types';
 
 export const INTERNET_ID = 'internet';
 export const PUBLIC_NETWORK = '203.0.113';
@@ -70,7 +73,12 @@ export function availablePorts(lab: Lab, deviceId: string): string[] {
   return portsOf(device).filter((portId) => portIsFree(lab, deviceId, portId));
 }
 
-export function addDevice(lab: Lab, kind: DeviceKind, position: Point): Result<Lab> {
+export function addDevice(
+  lab: Lab,
+  kind: DeviceKind,
+  position: Point,
+  names: DeviceNames = DEFAULT_DEVICE_NAMES,
+): Result<Lab> {
   if (kind === 'internet') return fail('internet-not-addable', 'El nodo Internet no se puede añadir.');
   if (kind === 'router' && lab.router) return fail('router-already-exists', 'Ya hay un router en el laboratorio.');
   if (userDeviceCount(lab) >= MAX_DEVICES) {
@@ -83,7 +91,7 @@ export function addDevice(lab: Lab, kind: DeviceKind, position: Point): Result<L
   const device: Device = {
     id: `d${seq}`,
     kind,
-    name: defaultName(lab, kind),
+    name: defaultName(lab, kind, names),
     mac: macFor(seq),
     position,
     ethernetEnabled: portsOfKind(kind).length > 0,
@@ -365,13 +373,25 @@ export function setAddressing(lab: Lab, deviceId: string, patch: AddressingPatch
   );
 }
 
-function defaultName(lab: Lab, kind: DeviceKind): string {
-  const label = CAPABILITIES[kind].label;
+/**
+ * The name a device of `kind` is born with (S25, D44): the label of its kind in the language
+ * it is being created in, with the lowest free number, as it always was.
+ *
+ * A number is taken when any device already wears `<label>-<n>` (case-insensitive, like
+ * `renameDevice` compares) for any default label of the kind in any language: a lab holding
+ * `Portátil-1` and `Portátil-2` gives the next English laptop `Laptop-3`, so a language
+ * switch never repeats a number. Inside one language nothing changes: a deleted device's
+ * number comes back and a hand-written name only blocks the exact name it wears.
+ */
+function defaultName(lab: Lab, kind: DeviceKind, names: DeviceNames): string {
+  const label = names[kind];
   if (kind === 'router') return label;
+
+  const labels = new Set([label, ...DEFAULT_LABELS[kind]].map((word) => word.toLowerCase()));
+  const worn = new Set(lab.devices.map((device) => device.name.toLowerCase()));
+  const taken = (n: number) => [...labels].some((word) => worn.has(`${word}-${n}`));
   let n = 1;
-  // Lowercased, like `renameDevice` compares: otherwise a device renamed to `LAPTOP-1` would
-  // not be seen here and the next laptop would be born as a duplicate `Laptop-1`.
-  while (lab.devices.some((device) => device.name.toLowerCase() === `${label}-${n}`.toLowerCase())) n += 1;
+  while (taken(n)) n += 1;
   return `${label}-${n}`;
 }
 

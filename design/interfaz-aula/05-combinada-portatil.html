@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Net-Lab — 5: combinada para portátil de 15″</title>
+<style>
+  :root{--bg:#f6f7f9;--surface:#fff;--border:#d7dbe2;--text:#1b1f26;--text-muted:#5b6472;--accent:#1f6feb;--state-online:#1a7f37;--state-offline:#c62828;--level-easy:#1a7f37;--level-medium:#b45309;--level-hard:#c62828;--radius:10px;--space:8px;
+    font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.45;color:var(--text);background:var(--bg)}
+  *{box-sizing:border-box} body{margin:0;width:1366px;height:620px;overflow:hidden;display:flex;flex-direction:column}
+  button{font:inherit;color:inherit}
+  .button{padding:8px 14px;min-height:40px;background:var(--surface);border:1px solid var(--border);border-radius:8px;cursor:pointer}
+  .button:hover{border-color:var(--accent)}
+  .button:focus-visible,.chip:focus-visible,summary:focus-visible,.dev:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .button--primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+  /* Header: one primary action, the rest behind «Más opciones» */
+  header{display:flex;align-items:center;gap:10px;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--border)}
+  header h1{font-size:1.0625rem;margin:0 auto 0 0}
+  .sep{width:1px;height:26px;background:var(--border)}
+  /* Level band: steps from direction 2, laid out horizontally */
+  .level{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:8px 16px;background:var(--surface);border-bottom:1px solid var(--border)}
+  .level__title{font-weight:700;font-size:1rem;display:flex;gap:8px;align-items:center}
+  .badge{display:inline-block;font-size:.8125rem;padding:0 9px;border-radius:999px;border:1px solid currentColor;font-weight:600}
+  .level__brief{margin:0;color:var(--text-muted);font-size:.9375rem}
+  .learn{margin:0;font-size:.875rem;color:var(--text-muted)} .learn b{color:var(--text)}
+  .steps{grid-row:span 3;list-style:none;margin:0;padding:0;display:flex;gap:8px}
+  .step{display:grid;grid-template-columns:26px auto;gap:0 8px;align-items:center;padding:6px 12px 6px 8px;border:1px solid var(--border);border-radius:var(--radius);font-size:.9375rem;line-height:1.25}
+  .step__dot{grid-row:span 2;width:26px;height:26px;border-radius:999px;display:grid;place-items:center;font-weight:700;font-size:.875rem;border:2px solid var(--border);color:var(--text-muted)}
+  .step small{font-size:.8125rem;font-weight:700;color:var(--text-muted)}
+  .step--met{border-color:color-mix(in srgb,var(--state-online) 40%,var(--border));background:color-mix(in srgb,var(--state-online) 7%,var(--surface))}
+  .step--met .step__dot{background:var(--state-online);border-color:var(--state-online);color:var(--surface)} .step--met small{color:var(--state-online)}
+  .step--now{border:2px solid var(--accent)} .step--now .step__dot{border-color:var(--accent);color:var(--accent)} .step--now small{color:var(--accent)}
+  /* Body */
+  .body{flex:1;display:grid;grid-template-columns:184px 1fr 360px;min-height:0}
+  .palette{padding:12px;border-right:1px solid var(--border);background:var(--surface);overflow:auto}
+  .eyebrow{font-size:.875rem;font-weight:700;margin:0 0 8px}
+  .palette ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .pal{width:100%;display:grid;grid-template-columns:24px 1fr;gap:0 8px;align-items:center;text-align:left;padding:6px 8px;min-height:48px}
+  .pal svg{grid-row:span 2} .pal small{color:var(--text-muted);font-size:.8125rem;line-height:1.25}
+  .pal[disabled]{opacity:.6;cursor:not-allowed}
+  .canvas{padding:10px 12px;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .paper{position:relative;flex:1;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+  .paper svg.wires{position:absolute;inset:0;color:var(--text-muted)}
+  .dev{position:absolute;width:112px;text-align:center;cursor:pointer;border-radius:var(--radius)}
+  .dev__box{position:relative;width:76px;height:76px;margin:0 auto;border:1px solid var(--border);border-radius:var(--radius);display:grid;place-items:center;background:var(--surface)}
+  .dev:hover .dev__box{border-color:var(--accent)}
+  .dev--sel .dev__box{outline:3px solid var(--accent)}
+  .dev__name{font-size:.9375rem;font-weight:600;margin-top:3px;line-height:1.2}
+  .tag{display:inline-block;font-size:.8125rem;font-weight:600;padding:0 8px;border-radius:999px}
+  .tag--ok{color:var(--state-online);background:color-mix(in srgb,var(--state-online) 10%,var(--surface))}
+  .tag--ko{color:var(--state-offline);background:color-mix(in srgb,var(--state-offline) 8%,var(--surface))}
+  /* Ports: 24px targets with a 13px label, highlighted while the pointer is over them */
+  .port{position:absolute;width:22px;height:22px;border-radius:999px;border:2px solid var(--text-muted);background:var(--surface)}
+  .port--used{background:var(--text-muted)}
+  .port--hover{border-color:var(--accent);box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 25%,transparent)}
+  .portlabel{position:absolute;font-size:.8125rem;color:var(--text-muted);white-space:nowrap}
+  .tip{position:absolute;font-size:.8125rem;background:var(--text);color:var(--surface);padding:3px 8px;border-radius:6px;white-space:nowrap}
+  .hint{margin:0;font-size:.875rem;color:var(--text-muted)}
+  /* Panel (direction 1) */
+  .panel{border-left:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;min-height:0}
+  .panel__head{padding:10px 16px;border-bottom:1px solid var(--border);display:grid;gap:8px}
+  .panel__kind{display:flex;gap:8px;align-items:center} .panel__kind h2{margin:0;font-size:1.0625rem}
+  .status{display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:var(--radius);font-weight:700;color:var(--state-offline);background:color-mix(in srgb,var(--state-offline) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--state-offline) 30%,var(--border))}
+  .panel__scroll{padding:12px 16px;overflow:auto;display:grid;gap:14px;align-content:start}
+  .reveal{padding:10px 12px;border-radius:var(--radius);background:color-mix(in srgb,var(--state-online) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--state-online) 35%,var(--border));font-size:.9375rem}
+  .reveal strong{color:var(--state-online)} .reveal p{margin:2px 0 0}
+  h3{font-size:1rem;margin:0 0 8px}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .choice{display:flex;gap:8px;align-items:center;justify-content:center;min-height:48px}
+  .choice--on{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 6%,var(--surface));font-weight:600}
+  .flow{margin-top:8px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--accent) 30%,var(--border));border-radius:var(--radius);background:color-mix(in srgb,var(--accent) 4%,var(--surface))}
+  .flow p{margin:0 0 8px;font-weight:600} .flow small{display:block;color:var(--text-muted);font-weight:400;font-size:.8125rem;margin-top:6px}
+  .target{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:6px}
+  .target span{color:var(--text-muted);font-size:.875rem}
+  .rows{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:.9375rem;margin:0;align-items:center}
+  .rows dt{color:var(--text-muted);display:flex;gap:6px;align-items:center} .rows dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+  .chip{width:24px;height:24px;border-radius:999px;border:1px solid var(--accent);color:var(--accent);background:var(--surface);font-size:.8125rem;font-weight:700;cursor:pointer;line-height:1}
+  details{border-top:1px solid var(--border);padding-top:10px} summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="g-router" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="11" width="18" height="7" rx="1.5"/><path d="M7 11V6M17 11V6"/></g></symbol>
+  <symbol id="g-switch" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M5 12h2M9 12h2M13 12h2M17 12h2"/></g></symbol>
+  <symbol id="g-laptop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="5" width="16" height="11" rx="1"/><path d="M2 19h20"/></g></symbol>
+  <symbol id="g-desktop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="12" rx="1"/><path d="M12 16v4M8 20h8"/></g></symbol>
+  <symbol id="g-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></g></symbol>
+  <symbol id="g-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></g></symbol>
+  <symbol id="g-cable" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6"><rect x="8" y="2" width="8" height="7" rx="1"/><path d="M12 9v13"/></g></symbol>
+  <symbol id="g-wifi" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9a13 13 0 0 1 18 0M6 12.5a8.5 8.5 0 0 1 12 0M9 16a4 4 0 0 1 6 0"/><circle cx="12" cy="19" r="1" fill="currentColor"/></g></symbol>
+</svg>
+
+<header>
+  <h1>Net-Lab — laboratorio de redes</h1>
+  <button class="button button--primary">Desafíos</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button class="button" aria-keyshortcuts="Control+Z">Deshacer</button>
+  <button class="button" disabled style="opacity:.5" aria-keyshortcuts="Control+Y">Rehacer</button>
+  <span class="sep" aria-hidden="true"></span>
+  <button class="button" aria-haspopup="menu" title="Diccionario de redes, Cómo funciona, Cargar ejemplo, Vaciar laboratorio, Abrir caso, Compartir caso">Más opciones ▾</button>
+  <button class="button" aria-label="Idioma: español">ES ▾</button>
+</header>
+
+<section class="level" aria-label="Nivel en curso">
+  <div class="level__title">Nivel 6 · Un lío de cables <span class="badge" style="color:var(--level-medium)">Medio</span></div>
+  <ol class="steps" aria-label="Objetivos del nivel">
+    <li class="step step--met"><span class="step__dot" aria-hidden="true">✓</span>Ordenador-1 llega a Internet<small>Conseguido</small></li>
+    <li class="step step--now"><span class="step__dot" aria-hidden="true">2</span>Portátil-1 llega a Internet<small>Estás aquí</small></li>
+    <li class="step"><span class="step__dot" aria-hidden="true">3</span>Móvil-1 llega a Internet<small>Pendiente</small></li>
+  </ol>
+  <p class="level__brief">Tres dispositivos y tres problemas distintos: sin cable, sin radio y con la IP equivocada.</p>
+  <p class="learn"><b>Qué vas a practicar:</b> cable o WiFi, y por qué la IP tiene que ser de la misma red.</p>
+</section>
+
+<div class="body">
+  <nav class="palette" aria-label="Añadir un dispositivo">
+    <p class="eyebrow">Añadir</p>
+    <ul>
+      <li><button class="button pal" disabled><svg width="22" height="22"><use href="#g-router"/></svg>Router<small>Ya hay uno</small></button></li>
+      <li><button class="button pal"><svg width="22" height="22"><use href="#g-switch"/></svg>Switch<small>Más enchufes de cable</small></button></li>
+      <li><button class="button pal"><svg width="22" height="22"><use href="#g-laptop"/></svg>Portátil<small>Cable o WiFi</small></button></li>
+      <li><button class="button pal"><svg width="22" height="22"><use href="#g-desktop"/></svg>Ordenador<small>Solo por cable</small></button></li>
+      <li><button class="button pal"><svg width="22" height="22"><use href="#g-phone"/></svg>Móvil<small>Solo por WiFi</small></button></li>
+    </ul>
+  </nav>
+
+  <main class="canvas" aria-label="Lienzo">
+    <div class="paper">
+      <svg class="wires" width="100%" height="100%" aria-hidden="true">
+        <line x1="355" y1="40" x2="640" y2="52" stroke="currentColor" stroke-width="3"/>
+        <line x1="299" y1="107" x2="148" y2="227" stroke="currentColor" stroke-width="3"/>
+      </svg>
+      <!-- Internet -->
+      <div class="dev" style="left:620px;top:12px" tabindex="0" role="button" aria-label="Internet"><div class="dev__box"><svg width="38" height="38"><use href="#g-globe"/></svg></div><div class="dev__name">Internet</div></div>
+      <!-- Router with WAN on top and four LAN ports under it -->
+      <div class="dev" style="left:270px;top:30px" tabindex="0" role="button" aria-label="Router, navega"><div class="dev__box"><svg width="38" height="38"><use href="#g-router"/></svg></div><div class="dev__name" style="margin-top:22px">Router</div><span class="tag tag--ok">✓ Navega</span></div>
+      <span class="port port--used" style="left:345px;top:30px"></span><span class="portlabel" style="left:300px;top:6px">Internet</span>
+      <span class="port port--used" style="left:288px;top:96px"></span>
+      <span class="port" style="left:314px;top:96px"></span>
+      <span class="port port--hover" style="left:340px;top:96px"></span>
+      <span class="port" style="left:366px;top:96px"></span>
+      <span class="tip" style="left:396px;top:97px">LAN 3 · libre</span>
+      <!-- Clients -->
+      <div class="dev" style="left:92px;top:226px" tabindex="0" role="button" aria-label="Ordenador-1, navega"><div class="dev__box"><svg width="38" height="38"><use href="#g-desktop"/></svg></div><div class="dev__name">Ordenador-1</div><span class="tag tag--ok">✓ Navega</span></div>
+      <span class="port port--used" style="left:137px;top:216px"></span>
+      <div class="dev dev--sel" style="left:300px;top:250px" tabindex="0" role="button" aria-label="Portátil-1, sin Internet, seleccionado"><div class="dev__box"><svg width="38" height="38"><use href="#g-laptop"/></svg></div><div class="dev__name">Portátil-1</div><span class="tag tag--ko">✕ Sin Internet</span></div>
+      <span class="port" style="left:345px;top:240px"></span>
+      <div class="dev" style="left:500px;top:226px" tabindex="0" role="button" aria-label="Móvil-1, sin Internet"><div class="dev__box"><svg width="38" height="38"><use href="#g-phone"/></svg></div><div class="dev__name">Móvil-1</div><span class="tag tag--ko">✕ Sin Internet</span></div>
+    </div>
+    <p class="hint">Pulsa un equipo para ver su ficha. Para cablear, usa «Con cable» en la ficha o arrastra de un enchufe a otro.</p>
+  </main>
+
+  <aside class="panel" aria-label="Ficha del equipo seleccionado">
+    <div class="panel__head">
+      <div class="panel__kind"><svg width="24" height="24" aria-hidden="true"><use href="#g-laptop"/></svg><h2>Portátil-1</h2><button class="button" style="margin-left:auto;min-height:34px;padding:4px 10px">Renombrar</button></div>
+      <div class="status" role="status"><span aria-hidden="true">✕</span> No llega a Internet</div>
+    </div>
+    <div class="panel__scroll">
+      <div class="reveal" role="status">
+        <strong>¡Has acertado!</strong>
+        <p>Este dispositivo no está conectado a ninguna red.</p>
+      </div>
+
+      <section aria-labelledby="h-con">
+        <h3 id="h-con">¿Cómo se conecta?</h3>
+        <div class="choices">
+          <button class="button choice choice--on" aria-expanded="true"><svg width="22" height="22" aria-hidden="true"><use href="#g-cable"/></svg>Con cable</button>
+          <button class="button choice"><svg width="22" height="22" aria-hidden="true"><use href="#g-wifi"/></svg>Por WiFi</button>
+        </div>
+        <div class="flow" role="group" aria-labelledby="h-flow">
+          <p id="h-flow">¿A qué equipo lo enchufas?</p>
+          <button class="button target">Router <span>3 enchufes libres</span></button>
+          <small>Se usa el primer enchufe libre. Puedes cambiarlo en «Detalles técnicos».</small>
+        </div>
+      </section>
+
+      <section aria-labelledby="h-dir">
+        <h3 id="h-dir">Su dirección en la red</h3>
+        <dl class="rows">
+          <dt>IP <button class="chip" aria-label="¿Qué es la IP?">?</button></dt><dd>—</dd>
+          <dt>Puerta de enlace <button class="chip" aria-label="¿Qué es la puerta de enlace?">?</button></dt><dd>—</dd>
+        </dl>
+      </section>
+
+      <details><summary>Detalles técnicos (MAC, IP manual, enchufes)</summary></details>
+      <details><summary>Enviar un paquete de prueba</summary></details>
+    </div>
+  </aside>
+</div>
+</body>
+</html>

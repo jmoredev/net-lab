@@ -19,7 +19,10 @@ import {
   type Lab,
   type Result,
 } from '../lab';
-import { LEVELS, LEVEL_IDS, evaluateGoals, isLevelComplete, type Level } from '../levels';
+import { LEVEL_IDS, evaluateGoals, isLevelComplete, levelsIn, type Level } from '../levels';
+
+/** The ten levels as the domain builds them with no language at hand, which is English (D44). */
+const LEVELS = levelsIn();
 
 function unwrap(result: Result<Lab>): Lab {
   if (!result.ok) throw new Error(result.error);

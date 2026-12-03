@@ -27,9 +27,14 @@
   box-sizing: border-box;
 }
 
+/* D62: the app is a window, not a document. The page itself never scrolls at 1366x620 - only
+   the panel does - so the shell is pinned to the height of the window and clipped, and no
+   child can push a scrollbar out of it. */
+html,
 body {
   margin: 0;
-  min-height: 100vh;
+  height: 100%;
+  overflow: hidden;
 }
 
 #root {
@@ -40,13 +45,18 @@ body {
   display: flex;
   flex-direction: column;
   height: 100vh;
+  overflow: hidden;
 }
 
+/* D62: one row, always. The title is the only part that may shrink, so a narrow window
+   takes width from the name of the app and never from the buttons of the bar. */
 .app__header {
   display: flex;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+  min-width: 0;
   padding: 10px 20px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
@@ -54,18 +64,25 @@ body {
 
 .app__title {
   margin: 0;
+  min-width: 0;
   font-size: 1.125rem;
   letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .app__actions {
   display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
   gap: 8px;
   align-items: center;
 }
 
-/* The header holds two groups of buttons: the lab and the case file. The hairline is the
-   whole separation, so the row reads as two gestures rather than four buttons in a row. */
+/* The header holds one group of buttons — the challenges and the history of the lab — and one
+   menu with everything else (D56). The hairline separates the two gestures, so the row reads as
+   «the walk» and «the rest» instead of a row of loose buttons. */
 .app__group {
   display: flex;
   align-items: center;
@@ -75,6 +92,56 @@ body {
 .app__group + .app__group {
   padding-left: 8px;
   border-left: 1px solid var(--border);
+}
+
+/* The menu of D56 (artboard 05): its button is a normal one; the list hangs under it and
+   over the canvas, so opening it never moves anything on screen. */
+.app__menu {
+  position: relative;
+  display: flex;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.menu__item {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.menu__item:hover:not(:disabled) {
+  background: var(--bg);
+  color: var(--accent);
+}
+
+.menu__item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.menu__item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 /* Language switcher (S36, D24): two contiguous controls, the active one in the accent colour.
@@ -93,6 +160,7 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-height: 40px;
   padding: 6px 10px;
   font: inherit;
   font-size: 0.8125rem;
@@ -137,7 +205,9 @@ body {
 .app__body {
   display: flex;
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
+  overflow: hidden;
 }
 
 .banner {
@@ -187,6 +257,8 @@ body {
    the browser. Only the variables of the palette are used, as in the banner and the case. */
 .dialog {
   width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
   padding: 20px;
   font: inherit;
   color: var(--text);
@@ -265,12 +337,14 @@ body {
   color: var(--state-offline);
 }
 
+/* D61: the titles of the palette, of the panel and of the level band leave the 12 px capitals
+   behind and read as a sentence at 1rem. */
 .zone__title {
   margin: 0 0 12px;
-  font-size: 0.75rem;
+  font-size: 1rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  text-transform: none;
+  letter-spacing: normal;
   color: var(--text-muted);
 }
 
@@ -293,19 +367,36 @@ body {
   list-style: none;
 }
 
+/* The buttons of the artboard 05 (D45): icon and label, with the use of the device under it.
+   Two rows of a grid so the icon spans both lines, and 48px tall, which is the click target
+   S90 asks for on a 15-inch laptop. */
 .palette__button {
-  display: flex;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 0 10px;
   width: 100%;
-  padding: 10px 12px;
+  min-height: 48px;
+  padding: 8px 10px;
   font: inherit;
+  text-align: left;
   color: var(--text);
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   cursor: grab;
   transition: border-color 120ms ease;
+}
+
+.palette__button > .glyph {
+  grid-row: span 2;
+}
+
+.palette__about {
+  grid-column: 2;
+  font-size: 0.875rem;
+  line-height: 1.25;
+  color: var(--text-muted);
 }
 
 .palette__button:hover:not(:disabled) {
@@ -325,13 +416,13 @@ body {
 
 .palette__note {
   margin: 12px 0 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--state-offline);
 }
 
 .palette__hint {
   margin: 12px 0 0;
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--text-muted);
 }
 
@@ -355,7 +446,9 @@ body {
   flex-direction: column;
   gap: 8px;
   min-width: 0;
+  min-height: 0;
   padding: 12px;
+  overflow: hidden;
 }
 
 .canvas-zone__caption {
@@ -502,17 +595,58 @@ body {
   stroke-width: 2;
 }
 
+/* D59: the size of the caption, of the port label and of the status tag lives in `geometry.ts`
+   and travels as a presentation attribute, in viewBox units, because the canvas scales with the
+   window. CSS only says how they are painted. */
 .device__caption {
   fill: var(--text-muted);
-  font-size: 12px;
   pointer-events: none;
+}
+
+/* D60: the state of the device, under the caption, in green or in red. */
+.device__tag {
+  pointer-events: none;
+}
+
+.device__tag--online {
+  fill: var(--state-online);
+}
+
+.device__tag--offline {
+  fill: var(--state-offline);
 }
 
 /* Ethernet ports on the border of the box, each with its name (S32). */
 .port {
   stroke-width: 1.5;
+  pointer-events: none;
+  transition: fill 120ms ease, stroke 120ms ease;
+}
+
+/* D59: the port under the pointer or with the focus is ringed in the accent colour. The ring is
+   a circle of its own, drawn under the dot, so the dot itself never grows. */
+.port--active {
+  stroke: var(--accent);
+}
+
+.port__ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  pointer-events: none;
+}
+
+/* D59: the invisible hit zone. It is a target by distance, resolved on the device group, so the
+   ring does not steal the press from the socket next to it. */
+.port__hit {
+  fill: transparent;
+  stroke: none;
+  pointer-events: none;
+}
+
+/* With the pointer over a socket of the device, the box offers a cable (D59). */
+.device--over-port {
   cursor: crosshair;
-  transition: fill 120ms ease;
 }
 
 .port--free {
@@ -527,13 +661,7 @@ body {
 
 .port__label {
   fill: var(--text-muted);
-  font-size: 9px;
   pointer-events: none;
-}
-
-/* While a packet is on its way nothing on the canvas can be dragged or picked (S23). */
-.canvas-zone[aria-busy='true'] .port {
-  cursor: default;
 }
 
 .glyph {
@@ -551,14 +679,15 @@ body {
   color: var(--state-online);
 }
 
-/* Interface off: neutral mid grey, never red (S34). */
+/* Interface off: no mark is drawn at all, so this class is only a fallback (S34, D48). */
 .device__wifi--off {
   color: var(--text-muted);
 }
 
-/* Enabled but not joined: red, the same meaning as the no-connection state (S26, S34). */
-.device__wifi--disconnected {
-  color: var(--state-offline);
+/* Radio on but not joined: neutral grey, never red, because nothing is broken yet (D48).
+   Red belongs to «Sin salida a Internet», which the box and the status row already carry. */
+.device__wifi--idle {
+  color: var(--text-muted);
 }
 
 .tooltip rect {
@@ -568,7 +697,18 @@ body {
 }
 
 .tooltip__line {
-  font-size: 11.5px;
+  font-size: 16px;
+}
+
+/* D59: the label of a port is a dark pill, as artboard 05 draws it, so it never hides the
+   socket it names. */
+.tooltip--port rect {
+  fill: var(--text);
+  stroke: none;
+}
+
+.tooltip--port .tooltip__line {
+  fill: var(--surface);
 }
 
 .tooltip__line--plain {
@@ -590,6 +730,7 @@ body {
   flex: 0 0 340px;
   flex-direction: column;
   gap: 16px;
+  min-height: 0;
   padding: 16px;
   overflow-y: auto;
   background: var(--surface);
@@ -603,12 +744,45 @@ body {
 }
 
 .panel__kind {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--text-muted);
+}
+
+/* The state of the device, first under its name (D47.2): the word and the shape carry it, the
+   colour only reinforces it. */
+.panel__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.panel__status--online {
+  color: var(--state-online);
+  background: color-mix(in srgb, var(--state-online) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--state-online) 35%, var(--border));
+}
+
+.panel__status--offline {
+  color: var(--state-offline);
+  background: color-mix(in srgb, var(--state-offline) 7%, var(--surface));
+  border-color: color-mix(in srgb, var(--state-offline) 30%, var(--border));
+}
+
+.panel__status-mark {
+  font-weight: 700;
 }
 
 .panel__name-static {
@@ -625,11 +799,14 @@ body {
 }
 
 .panel__subtitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  text-transform: none;
+  letter-spacing: normal;
   color: var(--text-muted);
 }
 
@@ -642,7 +819,11 @@ body {
   font-size: 0.9375rem;
 }
 
+/* The labels of the panel carry their «?» when the term has an analogy (D46). */
 .panel__key {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   color: var(--text-muted);
 }
 
@@ -756,6 +937,79 @@ body {
   color: var(--text-muted);
 }
 
+/* The reason a panel action failed, written in the block of that action (D51): a sentence of the
+   catalogue in the colour of the failures, with no border and no dismiss button of its own. */
+.panel__failure {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--state-offline);
+}
+
+/* The two media of «¿Cómo se conecta?» (D52): two big targets, and the open one filled with the
+   accent. Its `aria-expanded` carries the same thing for anyone not reading colours. */
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.choice {
+  min-height: 40px;
+}
+
+.choice--on {
+  font-weight: 600;
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+}
+
+/* The question that opens the list of devices to plug into (D52). */
+.panel__question {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.targets {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A device to plug into: its name, the sockets it has free, and the whole width of the button
+   as the target of the click (S90, D52). */
+.cable-target {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+}
+
+.cable-target__name {
+  font-weight: 600;
+}
+
+.cable-target__sockets {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* A cable already plugged into the selected device: where it goes and how to take it out (D52). */
+.plugged {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plugged__text {
+  font-size: 0.9375rem;
+}
+
 .field {
   display: flex;
   flex-direction: column;
@@ -763,7 +1017,7 @@ body {
 }
 
 .field__label {
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
   color: var(--text-muted);
 }
 
@@ -798,7 +1052,10 @@ body {
   font-size: 0.9375rem;
 }
 
+/* D61: every action of the panel and of the bar is 40 px tall, which is the click target S90
+   asks for on the touchpads of the classroom. */
 .button {
+  min-height: 40px;
   padding: 8px 12px;
   font: inherit;
   color: var(--text);
@@ -820,6 +1077,19 @@ body {
 
 .button--wide {
   width: 100%;
+}
+
+/* The one primary action of the bar (D56): filled with the accent colour, so «Desafíos» is the
+   first thing the eye finds. White text, because the accent is dark enough for it. */
+.button--primary {
+  font-weight: 600;
+  color: var(--surface);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.button--primary:hover:not(:disabled) {
+  border-color: var(--text);
 }
 
 .ports,
@@ -896,6 +1166,94 @@ body {
   border-left: 2px solid var(--border);
 }
 
+/* The disclosures of the panel (D46, D47): «Detalles técnicos», «Enviar un paquete de
+   prueba» and «Todos los conceptos» start closed and only mount their content when open. */
+.panel__details {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.panel__summary {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.panel__summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.panel__details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 10px;
+}
+
+/* The «?» of the glossary (D46): a round chip next to the term, filled while it is open. */
+/* D61: the "?" is a button of the panel, so it is 40 px tall like the others. It is the one
+   place where D61 overrules artboard 05, which draws the chip at 24 px. */
+.glossary__toggle {
+  display: inline-grid;
+  place-items: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.glossary__toggle[aria-expanded='true'] {
+  color: var(--surface);
+  background: var(--accent);
+}
+
+.glossary__toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The explanation and its analogy, right below the row that asked for them (D46). */
+.glossary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  font-size: 0.875rem;
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+}
+
+.glossary__explanation {
+  margin: 0;
+}
+
+.glossary__analogy {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* A field with the «?» of its term on the same line (D46). */
+.field__line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.field__line .field__input {
+  flex: 1;
+  min-width: 0;
+}
+
 /* While a packet travels the whole lab is locked (S23); display: contents
    keeps the panel as a direct grid item of .app__body. */
 .app__panel {
@@ -907,6 +1265,113 @@ body {
   margin: 0;
   padding: 8px 16px 0;
   font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+/* The welcome of the first visit (S88, D55; artboard 04): the three steps side by side, the
+   strip of the first challenge and the three doors under it. It is a dialog, so the backdrop
+   and the focus trap are the browser's. */
+.dialog--welcome {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.welcome__lead {
+  margin: 8px 0 20px;
+  font-size: 1rem;
+  color: var(--text-muted);
+}
+
+.welcome__steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.welcome__step {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.welcome__step-title {
+  display: block;
+  color: var(--accent);
+}
+
+.welcome__step-text {
+  margin: 4px 0 0;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
+/* The first challenge, with the difficulty of the level the button starts (S75, D55). */
+.welcome__first {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  border-radius: var(--radius);
+}
+
+.welcome__note {
+  margin: 14px 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* The dictionary of D57: every analogy as a folded entry, one open at a time. */
+.dialog--dictionary {
+  width: min(640px, calc(100vw - 32px));
+}
+
+.dictionary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dictionary__entry {
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.dictionary__entry[open] {
+  border-color: var(--accent);
+}
+
+.dictionary__term {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dictionary__term:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dictionary__body {
+  padding-top: 6px;
+}
+
+.dictionary__explanation,
+.dictionary__analogy {
+  margin: 0 0 6px;
+  font-size: 0.9375rem;
+}
+
+.dictionary__analogy {
   color: var(--text-muted);
 }
 
@@ -963,6 +1428,12 @@ body {
 
 .level-card__title {
   font-weight: 600;
+}
+
+/* D58: what the level practises, one short line under its title. */
+.level-card__learn {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
 }
 
 /* The two marks of the progress store (S66): completed, and where the student left off. */
@@ -1033,34 +1504,96 @@ body {
   max-width: 90ch;
 }
 
-.goals__subtitle {
-  margin: 4px 0 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+/* D58: the line of what the level practises, under its brief and in the same band. */
+.goals__learn {
+  margin: 0;
+  max-width: 90ch;
+  font-size: 0.875rem;
   color: var(--text-muted);
 }
 
+.goals__subtitle {
+  margin: 4px 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--text-muted);
+}
+
+/* The goals are numbered steps, side by side as the artboard draws them (D58): the dot holds
+   the number, the line the sentence, and the word of the state the colour of the step. */
 .goals__list {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  flex-wrap: wrap;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .goals__item {
-  font-size: 0.875rem;
+  display: grid;
+  grid-template-columns: 26px auto;
+  align-items: center;
+  gap: 0 8px;
+  padding: 6px 12px 6px 8px;
+  font-size: 0.9375rem;
+  line-height: 1.25;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
 }
 
-/* Green and red, and the panel also answers in words through the goal sentence (S69). */
+.goals__step {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  border: 2px solid var(--border);
+  border-radius: 999px;
+}
+
+.goals__state {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+/* Green and red, and the panel also answers in words next to the number (S69, D58). */
 .goals__item--met {
+  background: color-mix(in srgb, var(--state-online) 7%, var(--surface));
+  border-color: color-mix(in srgb, var(--state-online) 40%, var(--border));
+}
+
+.goals__item--met .goals__step {
+  color: var(--surface);
+  background: var(--state-online);
+  border-color: var(--state-online);
+}
+
+.goals__item--met .goals__state {
   color: var(--state-online);
 }
 
-.goals__item--pending {
+/* The step the student is standing on is ringed with the accent colour, and never red. */
+.goals__item--now {
+  border: 2px solid var(--accent);
+}
+
+.goals__item--now .goals__step {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.goals__item--now .goals__state {
+  color: var(--accent);
+}
+
+.goals__item--pending .goals__state {
   color: var(--state-offline);
 }
 

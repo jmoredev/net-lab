@@ -1,0 +1,42 @@
+{
+  "title": "Net-Lab — interfaz para el aula",
+  "brief": "Rediseño amable de Net-Lab para alumnado de ESO y Bachillerato sin conocimientos de redes, en PCs de aula (1366×768 o proyector): vocabulario unificado, glosario '?', panel por niveles de detalle, estados claros, bienvenida y legibilidad.",
+  "feature": "odd/tasks/interfaz-amigable.md",
+  "artboards": [
+    {
+      "file": "01-ficha-amable.html",
+      "title": "1 · Ficha amable (misma estructura, panel rehecho)",
+      "tradeoff": "Misma estructura de tres columnas que hoy: es la más barata de implementar y no cambia los hábitos. El panel queda corto, con lo técnico plegado, pero sigue siendo una columna que hay que leer hacia abajo.",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "file": "02-mision-guiada.html",
+      "title": "2 · Misión guiada (objetivos a la izquierda, panel con pestañas)",
+      "tradeoff": "Es la que más guía en los Desafíos: misión, pasos y qué se practica siempre a la vista, y pestañas Lo básico / Avanzado / ¿Qué significa?. En modo libre la columna izquierda necesita otro contenido, y las pestañas esconden información detrás de un clic.",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "file": "03-lienzo-protagonista.html",
+      "title": "3 · Lienzo protagonista (panel abajo y diccionario fijo)",
+      "tradeoff": "Es la mejor para el proyector: lienzo ancho, equipos grandes y el diccionario de redes siempre visible. El panel inferior quita altura al lienzo y es el cambio más grande de implementar.",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "file": "04-bienvenida.html",
+      "title": "Bienvenida (común a las tres)",
+      "tradeoff": "Pantalla de primera visita que lleva al nivel 1 en un clic; respeta el modo libre como alternativa visible. Añade un diálogo más que hay que poder volver a ver desde «Más opciones».",
+      "width": 1366,
+      "height": 768
+    },
+    {
+      "file": "05-combinada-portatil.html",
+      "title": "5 · Combinada para portátil de 15″ (recomendada)",
+      "tradeoff": "La estructura de la 01 con los pasos de la 02 en la franja del nivel, cableado por clics («¿A qué equipo lo enchufas?») y enchufes de 22 px con resaltado para el touchpad. Pensada para 1366×620 útiles. El diccionario completo y las acciones del laboratorio pasan a «Más opciones», que queda a un clic.",
+      "width": 1366,
+      "height": 620
+    }
+  ]
+}

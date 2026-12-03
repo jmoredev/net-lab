@@ -10,7 +10,10 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createExampleLab } from '../../domain/example';
-import { LEVELS } from '../../domain/levels';
+import { levelsIn } from '../../domain/levels';
+
+/** The ten levels as the domain builds them with no language at hand, which is English (D44). */
+const LEVELS = levelsIn();
 import { addDevice, createLab, type Lab } from '../../domain/lab';
 import type { Result } from '../../domain/types';
 import { ES } from '../../i18n/es';

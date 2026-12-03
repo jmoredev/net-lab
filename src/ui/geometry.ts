@@ -5,8 +5,31 @@ import { portLabel } from './format';
 export const CANVAS = { width: 1240, height: 800 };
 export const DEVICE_SIZE = 88;
 
-/** Radius of the port dot drawn on the border of the device box (S32). */
-export const PORT_RADIUS = 5;
+/**
+ * Radius of the port dot drawn on the border of the device box (S32, D59 as amended in L17).
+ * The router sockets are 17.6 units apart and their positions are frozen, so the dot stays at 8:
+ * two neighbours never overlap, and the 20-unit hit zone below is what makes them easy to aim.
+ */
+export const PORT_RADIUS = 8;
+
+/**
+ * Radius of the invisible hit zone of a port (D59: 20 or more).
+ *
+ * It is a logical zone, not a second circle painted over the first: the sockets of the router
+ * are 17.6 units apart, so two rings of 20 would overlap and the topmost one would always win.
+ * The device group resolves the nearest port of the point the pointer is on, which is the same
+ * rule `findPortAt` already used to end a cable drag.
+ */
+export const PORT_HIT_RADIUS = 20;
+
+/**
+ * Sizes of the text of the canvas, in viewBox units (D59). The viewBox is 1240×800 and the
+ * canvas of a 1366 px laptop is about 800 px wide, so a scale of about 0,65 turns 22 units
+ * into the 14 px the spec asks to read.
+ */
+export const DEVICE_CAPTION_FONT = 22;
+export const PORT_LABEL_FONT = 16;
+export const STATUS_TAG_FONT = 18;
 
 const INTERNET_AT: Point = { x: CANVAS.width - 150, y: 40 };
 const MARGIN = 48;
@@ -14,7 +37,6 @@ const STEP = DEVICE_SIZE + 56;
 const COLUMNS = 5;
 const ROWS = 4;
 const TOP = 168;
-const PORT_HIT_RADIUS = PORT_RADIUS * 3;
 
 export type PortSide = 'left' | 'right' | 'top' | 'bottom';
 

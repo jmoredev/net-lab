@@ -10,6 +10,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
+import { openMoreOptions } from './headerActions';
+import { startWithWelcomeSeen } from './storageSetup';
 import { ANALOGIES } from '../analogies';
 import { EN } from '../../i18n/en';
 import { ES } from '../../i18n/es';
@@ -29,11 +31,11 @@ async function addDevice(user: User, label: string): Promise<void> {
   await user.click(screen.getByRole('button', { name: label }));
 }
 
-/** Router and laptop joined by cable from the panel, which lists the free ports (S13). */
+/** Router and laptop joined from the panel, with the target button of D52 (S13). */
 async function cableRouterAndLaptop(user: User): Promise<void> {
   await addDevice(user, 'Router');
-  await addDevice(user, 'Laptop');
-  await user.click(screen.getByRole('button', { name: 'LAN 1' }));
+  await addDevice(user, 'Portátil');
+  await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
 }
 
 /** Selects a device on the canvas by its caption, which may carry its address (S29). */
@@ -56,8 +58,9 @@ function pageText(): string {
 }
 
 beforeEach(() => {
-  // Every test starts as a first visit: nothing stored means Spanish (S37).
-  localStorage.clear();
+  // Every test starts with nothing stored: Spanish by default (S37) and the welcome of D55
+  // already read, which every test but the ones of the welcome itself takes for granted.
+  startWithWelcomeSeen();
 });
 
 afterEach(() => {
@@ -70,11 +73,12 @@ afterEach(() => {
  * ---------------------------------------------------------------------------------- */
 
 describe('the language switcher', () => {
-  it('opens in Spanish and marks the whole document as Spanish', () => {
-    renderApp();
+  it('opens in Spanish and marks the whole document as Spanish', async () => {
+    const { user } = renderApp();
+    await openMoreOptions(user);
 
-    expect(screen.getByRole('button', { name: 'Cargar ejemplo' })).not.toBeNull();
-    expect(screen.getByRole('button', { name: 'Laptop' })).not.toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Cargar ejemplo' })).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Portátil' })).not.toBeNull();
     expect(document.documentElement.lang).toBe('es');
     expect(document.title).toBe(ES['app.title']);
   });
@@ -83,10 +87,15 @@ describe('the language switcher', () => {
     const { user } = renderApp();
     await addDevice(user, 'Router');
     expect(screen.getByText('Configuración')).not.toBeNull();
+    // The concepts are one of the closed disclosures of the panel (D46): the test opens it
+    // so the didactic text of the router is really on screen in both languages.
+    await user.click(screen.getByText(ES['panel.allConcepts']));
 
     await switchLanguage(user, 'ENG');
+    // The actions of the lab and of the case live behind the menu now (D56), in English too.
+    await openMoreOptions(user, EN['header.moreOptions']);
 
-    expect(screen.getByRole('button', { name: 'Load example' })).not.toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Load example' })).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Laptop' })).not.toBeNull();
     expect(screen.getByRole('complementary', { name: 'Device palette' })).not.toBeNull();
     expect(screen.getByRole('complementary', { name: 'Selected device panel' })).not.toBeNull();
@@ -140,7 +149,7 @@ describe('validation messages in English', () => {
   it('shows the duplicate-name banner in English after the switch', async () => {
     const { user } = renderApp();
     await addDevice(user, 'Router');
-    await addDevice(user, 'Laptop');
+    await addDevice(user, 'Portátil');
     await switchLanguage(user, 'ENG');
 
     const nameField = screen.getByLabelText('Name');
@@ -165,19 +174,21 @@ describe('remembering the choice', () => {
     expect(localStorage.getItem(LANG_STORAGE_KEY)).toBe('en');
 
     view.unmount();
-    renderApp();
+    const second = renderApp();
+    await openMoreOptions(second.user, EN['header.moreOptions']);
 
-    expect(screen.getByRole('button', { name: 'Load example' })).not.toBeNull();
-    expect(screen.queryByRole('button', { name: 'Cargar ejemplo' })).toBeNull();
+    expect(screen.getByRole('menuitem', { name: 'Load example' })).not.toBeNull();
+    expect(screen.queryByRole('menuitem', { name: 'Cargar ejemplo' })).toBeNull();
     expect(document.documentElement.lang).toBe('en');
   });
 
-  it('falls back to Spanish without throwing when the stored value is not a language', () => {
+  it('falls back to Spanish without throwing when the stored value is not a language', async () => {
     localStorage.setItem(LANG_STORAGE_KEY, 'fr');
 
     expect(() => renderApp()).not.toThrow();
 
-    expect(screen.getByRole('button', { name: 'Cargar ejemplo' })).not.toBeNull();
+    await openMoreOptions(userEvent.setup());
+    expect(screen.getByRole('menuitem', { name: 'Cargar ejemplo' })).not.toBeNull();
     expect(document.documentElement.lang).toBe('es');
   });
 });
@@ -212,14 +223,14 @@ const ONE_SCREEN: UiKey[] = [
   'header.clearLab',
   'palette.title',
   'palette.hint',
-  'palette.routerTaken',
+  'palette.taken',
   'panel.configuration',
-  'panel.ports',
+  'panel.details',
   'panel.send',
-  'panel.concepts',
-  'field.gateway',
+  'panel.allConcepts',
   'field.routerLanIp',
   'field.dhcpStart',
+  // The send controls live inside «Enviar un paquete de prueba», which the test opens (D47.7).
   'field.destination',
   'action.send',
   'action.deleteDevice',
@@ -242,11 +253,20 @@ describe('one language on one screen', () => {
       screen.getByRole('button', { name: new RegExp(ES['levels.falta-cable-internet.title']) }),
     );
     selectDeviceByCaption('Router');
+    // The send is one of the closed disclosures of the panel (D47.7): opening it puts its
+    // controls on screen, which is what this list has to check in both languages.
+    await user.click(screen.getByText(ES['panel.send']));
+
+    // Two of the sentences of the list are options of the menu of D56: it is opened here
+    // instead of being taken for granted.
+    await openMoreOptions(user);
 
     // The list is only worth asserting if every sentence is really on screen in Spanish.
     for (const key of ONE_SCREEN) expect(pageText()).toContain(ES[key]);
 
+    // The switch is outside the menu, so choosing a language closes it: it is opened again.
     await switchLanguage(user, 'ENG');
+    await openMoreOptions(user, EN['header.moreOptions']);
 
     for (const key of ONE_SCREEN) {
       expect(pageText()).not.toContain(ES[key]);

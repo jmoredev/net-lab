@@ -15,13 +15,15 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'app.title': 'Net-Lab — laboratorio de redes',
   'header.labGroup': 'Laboratorio',
   'header.loadExample': 'Cargar ejemplo',
-  'header.caseGroup': 'Caso',
   'case.label': 'Enunciado del caso',
   'case.untitled': 'Caso sin título',
   'case.by': 'Por {author}',
   'header.clearLab': 'Vaciar laboratorio',
   'header.shareCase': 'Compartir caso',
   'header.importCase': 'Abrir caso',
+  // La barra del artboard 05 (D56): el resto de acciones vive detrás de este menú.
+  'header.moreOptions': 'Más opciones',
+  'header.menuHowItWorks': 'Cómo funciona',
   'banner.dismiss': 'Descartar',
   'confirm.loadExample': '¿Seguro que quieres cargar el ejemplo? Se quitarán todos los dispositivos y sus cables.',
   'confirm.clearLab': '¿Seguro que quieres vaciar el laboratorio? Se quitarán todos los dispositivos y sus cables.',
@@ -60,28 +62,33 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'lang.es': 'ES',
   'lang.en': 'ENG',
 
-  // Palette
+  // Palette (D45)
   'palette.label': 'Paleta de dispositivos',
-  'palette.title': 'Dispositivos',
-  'palette.routerTaken': 'Ya hay un router en el laboratorio.',
+  'palette.title': 'Añadir',
+  'palette.taken': 'Ya hay uno',
   'palette.full': 'El laboratorio ya tiene {max} dispositivos.',
   'palette.hint': 'Pulsa un dispositivo para añadirlo o arrástralo al lienzo.',
   'palette.trashHint': 'Suelta aquí para eliminar',
+  'palette.aboutSwitch': 'Más enchufes de cable',
+  'palette.aboutLaptop': 'Cable o WiFi',
+  'palette.aboutDesktop': 'Solo por cable',
+  'palette.aboutPhone': 'Solo por WiFi',
 
-  // Device kinds
+  // Device kinds: the names of the palette and the names a device is born with (D44, D45).
   'kind.router': 'Router',
   'kind.switch': 'Switch',
-  'kind.laptop': 'Laptop',
-  'kind.desktop': 'PC',
-  'kind.phone': 'Smartphone',
+  'kind.laptop': 'Portátil',
+  'kind.desktop': 'Ordenador',
+  'kind.phone': 'Móvil',
   'kind.internet': 'Internet',
 
   // Canvas
   'canvas.zone': 'Lienzo',
   'canvas.description':
     'Lienzo del laboratorio de redes: arrastra los dispositivos para colocarlos y pulsa uno para abrir su panel',
-  'canvas.emptyTitle': 'El laboratorio está vacío.',
-  'canvas.emptyHint': 'Arrastra un dispositivo desde la paleta para empezar.',
+  'canvas.emptyTitle': 'Solo está Internet: monta tu red.',
+  'canvas.emptyHint':
+    'Pulsa «Router» en «Añadir» para empezar; después añade un portátil y conéctalo.',
   'canvas.sending': 'Enviando un paquete de {from} a {to}',
   'canvas.unknownDevice': 'un dispositivo',
   'canvas.cableBetween': 'Cable entre {from} y {to}',
@@ -90,25 +97,55 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.wifiOnline': 'WiFi conectado',
   'canvas.wifiOff': 'WiFi desactivado',
   'canvas.wifiDisconnected': 'WiFi sin conectar',
+  // D60: la etiqueta bajo cada equipo lleva el símbolo y la palabra, nunca solo el color.
+  'canvas.tagOnline': '✓ Navega',
+  'canvas.tagOffline': '✕ Sin Internet',
+  // D60: el nombre accesible del equipo dice también su estado.
+  'canvas.statusWordOnline': 'navega',
+  'canvas.statusWordOffline': 'sin Internet',
+  'canvas.deviceStatus': '{device}, {status}',
+  // D59: la etiqueta flotante de un enchufe, libre u ocupado.
+  'canvas.portFree': '{port} · libre',
+  'canvas.portOccupied': 'Ocupado por {device}',
 
   // Shared state words
   'status.online': 'Con salida a Internet',
   'status.offline': 'Sin salida a Internet',
 
-  // Device panel
+  // Device panel (D47)
   'panel.label': 'Panel del dispositivo seleccionado',
   'panel.internetFixed': 'El nodo Internet está fijo: no se puede mover ni eliminar.',
-  'panel.connections': 'Conexiones',
-  'panel.addressing': 'Direccionamiento',
+  'panel.connections': '¿Cómo se conecta?',
+  'panel.address': 'Su dirección en la red',
   'panel.configuration': 'Configuración',
+  'panel.details': 'Detalles técnicos',
   'panel.ports': 'Puertos',
-  'panel.cable': 'Cable',
   'panel.phoneNoCable': 'Un móvil no admite cable: solo se conecta por WiFi.',
   'panel.connectByCable': 'Conectar por cable',
+  // D52: cablear con clics. La pregunta del destino, los enchufes libres que quedan en cada
+  // equipo, la pista de que se usa el primero y la fila de un cable ya puesto.
+  'panel.byCable': 'Con cable',
+  'panel.byWifi': 'Por WiFi',
+  'panel.plugInto': '¿A qué equipo lo enchufas?',
+  'panel.freeSocketOne': '1 enchufe libre',
+  'panel.freeSockets': '{count} enchufes libres',
+  'panel.plugHint': 'Se usa el primer enchufe libre. Puedes cambiarlo en «Detalles técnicos».',
+  'panel.pluggedInto': 'Enchufado a {device} · {port}',
+  // El nombre accesible del botón de un equipo: el nombre y los enchufes que le quedan (D52).
+  'panel.cableTarget': '{device} · {sockets}',
   'panel.cables': 'Cables',
-  'panel.send': 'Enviar un paquete',
+  'panel.send': 'Enviar un paquete de prueba',
   'panel.noTargets': 'No hay ningún otro dispositivo al que enviar.',
-  'panel.concepts': 'Conceptos',
+  'panel.allConcepts': 'Todos los conceptos',
+
+  // The glossary of the panel (D46): the question of the «?» and the term it asks about.
+  'glossary.question': '¿Qué es {term}?',
+  'glossary.ip': 'la IP',
+  'glossary.mac': 'la MAC',
+  'glossary.dhcp': 'DHCP',
+  'glossary.gateway': 'la puerta de enlace',
+  'glossary.wifi': 'la WiFi',
+  'glossary.cable': 'el cable frente a la WiFi',
 
   // Fields
   'field.name': 'Nombre',
@@ -116,7 +153,7 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'field.ip': 'IP',
   'field.gateway': 'Puerta de enlace',
   'field.internet': 'Internet',
-  'field.ethernet': 'Ethernet',
+  'field.ethernet': 'Cable activado',
   'field.wifi': 'WiFi',
   'field.ipAddress': 'Dirección IP',
   'field.manualIp': 'IP manual',
@@ -140,8 +177,9 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'mode.manual': 'Manual',
 
   // Actions
-  'action.connectWifi': 'Conectar a la WiFi',
+  'action.connectWifi': 'Conectar por WiFi',
   'action.disconnectWifi': 'Desconectar de la WiFi',
+  'action.unplug': 'Desenchufar',
   'action.disconnect': 'Desconectar',
   'action.send': 'Enviar',
   'action.deleteDevice': 'Eliminar dispositivo',
@@ -173,8 +211,12 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.goalDeviceNamed': '{name} pasa a llamarse {target}',
   // The state of a goal, said out loud: colour alone never reaches a screen reader (S69).
   'levels.goalMet': 'Conseguido',
+  // D58: el primer objetivo pendiente es el sitio del alumnado, y se dice con palabras.
+  'levels.goalNow': 'Estás aquí',
   'levels.goalPending': 'Pendiente',
   'levels.panelTitle': 'Objetivos del nivel',
+  // D58: la línea de qué se practica en cada nivel, para la franja y para la tarjeta.
+  'levels.learnLine': 'Qué vas a practicar: {text}',
   'levels.done': '¡Nivel superado!',
   'levels.next': 'Siguiente nivel',
   'levels.backToLevels': 'Volver a los niveles',
@@ -211,6 +253,48 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.el-aula-rotulada.title': 'El aula rotulada',
   'levels.el-aula-rotulada.brief':
     'Antes de compartir la red, pon nombres propios: el router debe llamarse Router-2B y el PC del docente, PC-Docente.',
+
+  // D58: qué se practica en cada nivel, redactado a partir de su consigna y sus objetivos.
+  'levels.enchufa-portatil.learn':
+    'A conectar un equipo con cable y quién da salida a Internet.',
+  'levels.falta-cable-internet.learn':
+    'Por qué el router necesita su propio cable a Internet.',
+  'levels.wifi-sin-enganchar.learn':
+    'A unirse a la WiFi del router, que no es lo mismo que encenderla.',
+  'levels.switch-del-aula.learn':
+    'Para qué sirve un switch y cómo reparte los cables del aula.',
+  'levels.ip-puesta-a-mano.learn':
+    'Una IP manual de la red correcta: misma subred y misma puerta de enlace.',
+  'levels.lio-de-cables.learn':
+    'Cable o WiFi, y por qué la IP tiene que ser de la misma red.',
+  'levels.monta-el-aula.learn':
+    'A montar una red entera: cable, WiFi, switch y salida a Internet.',
+  'levels.reparto-de-direcciones.learn':
+    'A distinguir IP manual de DHCP y a corregir dos redes distintas.',
+  'levels.la-red-del-otro-aula.learn':
+    'A cambiar la red del router y a repartir direcciones de esa red.',
+  'levels.el-aula-rotulada.learn':
+    'A poner nombres a los equipos para reconocerlos en la red.',
+
+  // D57: el diccionario del menú, con todas las analogías del panel.
+  'dictionary.title': 'Diccionario de redes',
+
+  // D55: la bienvenida de la primera visita, tal como la dibuja el artboard 04.
+  'welcome.title': 'Te damos la bienvenida a Net-Lab',
+  'welcome.lead':
+    'Aquí montas una red como la de tu casa o tu instituto y descubres por qué un equipo llega —o no— a Internet.',
+  'welcome.step1': '1. Coloca equipos',
+  'welcome.step1Text': 'Un router, portátiles, ordenadores y móviles.',
+  'welcome.step2': '2. Conéctalos',
+  'welcome.step2Text': 'Con cable o por WiFi, como en la vida real.',
+  'welcome.step3': '3. Llega a Internet',
+  'welcome.step3Text': 'Si algo falla, te preguntamos por qué crees que es.',
+  'welcome.firstChallenge': 'Primer desafío: {title}',
+  'welcome.note':
+    'Solo aparece la primera vez. Puedes volver a verla desde «Más opciones › Cómo funciona».',
+  'welcome.startLevel1': 'Empezar el nivel 1',
+  'welcome.seeAllLevels': 'Ver todos los desafíos',
+  'welcome.freeLab': 'Prefiero montar mi red libremente',
 
   // Domain diagnostics (S22): the eleven rows of the diagnosis table.
   'ethernet-disabled': 'La conexión Ethernet está desactivada en este dispositivo.',

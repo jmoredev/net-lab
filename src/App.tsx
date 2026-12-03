@@ -2,17 +2,20 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { computeStatus } from './domain/diagnostics';
 import { createExampleLab } from './domain/example';
 import { getDevice } from './domain/lab';
-import { LEVELS, type Level } from './domain/levels';
+import { levelsIn, type Level } from './domain/levels';
 import { findHops } from './domain/path';
 import { LanguageProvider, useI18n } from './i18n/LanguageProvider';
-import { resolveStoredMessage } from './i18n';
+import { deviceNames, resolveStoredMessage } from './i18n';
 import type { Travel } from './ui/animation';
 import { caseFailureText } from './ui/caseMessage';
 import { CasePanel } from './ui/components/CasePanel';
+import { DictionaryDialog } from './ui/components/DictionaryDialog';
 import { ExportDialog } from './ui/components/ExportDialog';
 import { GoalsPanel } from './ui/components/GoalsPanel';
 import { ImportDialog } from './ui/components/ImportDialog';
 import { LevelsDialog } from './ui/components/LevelsDialog';
+import { MoreOptionsMenu } from './ui/components/MoreOptionsMenu';
+import { WelcomeDialog, firstLevelIn } from './ui/components/WelcomeDialog';
 import { DevicePalette } from './ui/components/DevicePalette';
 import { DevicePanel, type SendProblem } from './ui/components/DevicePanel';
 import { LabCanvas } from './ui/components/LabCanvas';
@@ -30,6 +33,7 @@ import { makeQuizGate, reasonHidden } from './ui/quiz';
 import { clearFragment, readCaseFromHash, type StartupCase } from './ui/startup';
 import { clearLab, loadLab, saveLab } from './ui/storage';
 import { useStoredCase } from './ui/useStoredCase';
+import { markWelcomeSeen, shouldShowWelcome } from './ui/welcome';
 
 /** The stored lab of S31 when it is still valid, the empty start of S24 otherwise. */
 function initialState() {
@@ -41,8 +45,8 @@ function initialState() {
  * The level after this one by `order`, or `null` on the last (S69). The order of S67 is a
  * suggestion for the walk, so "next level" is nothing more than the next number.
  */
-function nextLevelOf(level: Level): Level | null {
-  const ordered = [...LEVELS].sort((a, b) => a.order - b.order);
+function nextLevelOf(level: Level, levels: Level[]): Level | null {
+  const ordered = [...levels].sort((a, b) => a.order - b.order);
   const index = ordered.findIndex((candidate) => candidate.id === level.id);
   return index === -1 ? null : (ordered[index + 1] ?? null);
 }
@@ -86,6 +90,14 @@ function NetLab() {
   const [boot, setBoot] = useState<StartupCase | null>(null);
   /** The level selector of S68, on top of whatever lab is on screen. */
   const [levelsOpen, setLevelsOpen] = useState(false);
+  /** The dictionary of the menu (D57): a dialog of its own, over whatever is on screen. */
+  const [dictionaryOpen, setDictionaryOpen] = useState(false);
+  /**
+   * The welcome of the first visit (D55). It is decided here and only here: the stored flag
+   * and the case link are read before the hash is cleared, so a `#c=` link never opens it and
+   * a first visit always does. From then on the parent owns it, as it owns every dialog.
+   */
+  const [welcomeOpen, setWelcomeOpen] = useState(() => shouldShowWelcome(window.location.hash));
   /** The progress of S66: `superados` and `ultimo`, in this browser and nowhere else. */
   const [progress, setProgress] = useState<LevelProgress>(loadLevelProgress);
   /**
@@ -105,11 +117,17 @@ function NetLab() {
   const refreshQuiz = useCallback(() => setQuizRevision((revision) => revision + 1), []);
   const statuses = useMemo(() => computeStatus(state.lab), [state.lab]);
   const hasDevices = state.lab.devices.some((device) => device.kind !== 'internet');
+  /**
+   * The ten levels in the language on screen (D44): the labs of the levels are built with the
+   * names of that language, and switching language only builds the other set. The list is
+   * cached per language in the domain, so this is not a new build on every render.
+   */
+  const levels = levelsIn(deviceNames(lang));
   const activeLevel =
     activeLevelId === null
       ? null
-      : (LEVELS.find((level) => level.id === activeLevelId) ?? null);
-  const followingLevel = activeLevel === null ? null : nextLevelOf(activeLevel);
+      : (levels.find((level) => level.id === activeLevelId) ?? null);
+  const followingLevel = activeLevel === null ? null : nextLevelOf(activeLevel, levels);
   /**
    * True while a level is being played: the lab on screen was handed over broken on purpose,
    * so every reason is a planted fault and opens the quiz (D41).
@@ -242,7 +260,8 @@ function NetLab() {
   /** Loads the preconfigured example of S24, asking first when that would throw work away. */
   function loadExample() {
     if (hasDevices && !window.confirm(t('confirm.loadExample'))) return;
-    dispatch({ type: 'load', lab: createExampleLab() });
+    // The example is born with the names of the language on screen (D44).
+    dispatch({ type: 'load', lab: createExampleLab(deviceNames(lang)) });
     setTravel(null);
     leaveLevel();
   }
@@ -281,27 +300,38 @@ function NetLab() {
     remember(withLevelCompleted(progress, levelId));
   }
 
+  /**
+   * Any way of closing the welcome — its three doors and the Escape — remembers that it was
+   * seen (D55). It lives here so no door can forget it.
+   */
+  function closeWelcome(): void {
+    setWelcomeOpen(false);
+    markWelcomeSeen();
+  }
+
+  /**
+   * «Empezar el nivel 1» (D55): the first level of the walk, through the same door as the
+   * selector (S68) and with the question it already asks. The welcome is only closed once the
+   * level is really entered, so a decline leaves the student where they were reading.
+   */
+  function startFirstLevel(): void {
+    if (needsReplaceConfirmation(state.lab) && !window.confirm(t('import.confirmReplace'))) return;
+    const first = firstLevelIn(lang);
+    closeWelcome();
+    enterLevel(first);
+  }
+
   return (
     <div className="app">
       <header className="app__header">
         <h1 className="app__title">{t('app.title')}</h1>
         <div className="app__actions">
-          {/* Two groups, because they are two kinds of gesture: what happens to the lab and
-              what reads or writes a file. "Vaciar laboratorio" never shares a row with the
-              button that saves a case, and each group carries its own name for the screen
-              reader (like the language switch below). */}
+          {/* The bar of the artboard 05 (D56): one primary action — the challenges — the
+              history of the lab next to it, and every other gesture behind «Más opciones». */}
           <div className="app__group" role="group" aria-label={t('header.labGroup')}>
-            <button type="button" className="button" disabled={busy} onClick={loadExample}>
-              {t('header.loadExample')}
-            </button>
-            <button type="button" className="button" disabled={busy} onClick={resetLab}>
-              {t('header.clearLab')}
-            </button>
-            {/* The way into the challenges is a lab-level gesture, so it sits with the other
-                two: it replaces the lab on screen, and it is never behind a lock (S67, S68). */}
             <button
               type="button"
-              className="button"
+              className="button button--primary"
               disabled={busy}
               onClick={() => setLevelsOpen(true)}
             >
@@ -329,24 +359,17 @@ function NetLab() {
               {t('action.redo')}
             </button>
           </div>
-          <div className="app__group" role="group" aria-label={t('header.caseGroup')}>
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={() => setImportOpen(true)}
-            >
-              {t('header.importCase')}
-            </button>
-            <button
-              type="button"
-              className="button"
-              disabled={busy}
-              onClick={() => setExportOpen(true)}
-            >
-              {t('header.shareCase')}
-            </button>
-          </div>
+          {/* The six options of D56 in one accessible menu: their actions, their questions
+              and their dialogs are the ones of the bar before this change. */}
+          <MoreOptionsMenu
+            busy={busy}
+            onDictionary={() => setDictionaryOpen(true)}
+            onHowItWorks={() => setWelcomeOpen(true)}
+            onLoadExample={loadExample}
+            onClearLab={resetLab}
+            onImportCase={() => setImportOpen(true)}
+            onShareCase={() => setExportOpen(true)}
+          />
           <LanguageSwitch />
         </div>
       </header>
@@ -429,6 +452,23 @@ function NetLab() {
         progress={progress}
         onClose={() => setLevelsOpen(false)}
         onEnter={enterLevel}
+      />
+
+      {/* The dictionary of D57: every analogy of the app, folded, in the language on screen. */}
+      <DictionaryDialog open={dictionaryOpen} onClose={() => setDictionaryOpen(false)} />
+
+      {/* The welcome of D55: the first visit, or «Cómo funciona» from the menu. It offers the
+          first level of the walk, the selector, or the free editor, and every door remembers
+          that it was read. */}
+      <WelcomeDialog
+        open={welcomeOpen}
+        firstLevel={firstLevelIn(lang)}
+        onStartLevel={startFirstLevel}
+        onSeeLevels={() => {
+          closeWelcome();
+          setLevelsOpen(true);
+        }}
+        onClose={closeWelcome}
       />
 
       <div className="app__body">

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Lab } from '../../domain/lab';
-import { LEVELS, type Level, type LevelDifficulty, type LevelId } from '../../domain/levels';
+import { levelsIn, type Level, type LevelDifficulty, type LevelId } from '../../domain/levels';
+import { deviceNames } from '../../i18n';
 import { useI18n } from '../../i18n/LanguageProvider';
 import type { UiKey } from '../../i18n/types';
 import { needsReplaceConfirmation } from '../labComparison';
@@ -18,51 +19,62 @@ export interface LevelsDialogProps {
 }
 
 /**
- * The catalogue keys of the title and the brief of every level (S71). Typed as a `Record` over
+ * The catalogue keys of the title, the brief and the line of what is practised in every level
+ * (S71, D58). Typed as a `Record` over
  * `LevelId`, so a level whose id is in the union without an entry here fails to compile, and
  * every value has to be an existing `UiKey`: the catalogue guarantee is the compiler's again,
  * instead of a cast over an arbitrary string (R2-004).
  */
-const LEVEL_TEXT_KEYS: Record<LevelId, { title: UiKey; brief: UiKey }> = {
+const LEVEL_TEXT_KEYS: Record<LevelId, { title: UiKey; brief: UiKey; learn: UiKey }> = {
   'enchufa-portatil': {
     title: 'levels.enchufa-portatil.title',
     brief: 'levels.enchufa-portatil.brief',
+    learn: 'levels.enchufa-portatil.learn',
   },
   'falta-cable-internet': {
     title: 'levels.falta-cable-internet.title',
     brief: 'levels.falta-cable-internet.brief',
+    learn: 'levels.falta-cable-internet.learn',
   },
   'wifi-sin-enganchar': {
     title: 'levels.wifi-sin-enganchar.title',
     brief: 'levels.wifi-sin-enganchar.brief',
+    learn: 'levels.wifi-sin-enganchar.learn',
   },
   'switch-del-aula': {
     title: 'levels.switch-del-aula.title',
     brief: 'levels.switch-del-aula.brief',
+    learn: 'levels.switch-del-aula.learn',
   },
   'ip-puesta-a-mano': {
     title: 'levels.ip-puesta-a-mano.title',
     brief: 'levels.ip-puesta-a-mano.brief',
+    learn: 'levels.ip-puesta-a-mano.learn',
   },
   'lio-de-cables': {
     title: 'levels.lio-de-cables.title',
     brief: 'levels.lio-de-cables.brief',
+    learn: 'levels.lio-de-cables.learn',
   },
   'monta-el-aula': {
     title: 'levels.monta-el-aula.title',
     brief: 'levels.monta-el-aula.brief',
+    learn: 'levels.monta-el-aula.learn',
   },
   'reparto-de-direcciones': {
     title: 'levels.reparto-de-direcciones.title',
     brief: 'levels.reparto-de-direcciones.brief',
+    learn: 'levels.reparto-de-direcciones.learn',
   },
   'la-red-del-otro-aula': {
     title: 'levels.la-red-del-otro-aula.title',
     brief: 'levels.la-red-del-otro-aula.brief',
+    learn: 'levels.la-red-del-otro-aula.learn',
   },
   'el-aula-rotulada': {
     title: 'levels.el-aula-rotulada.title',
     brief: 'levels.el-aula-rotulada.brief',
+    learn: 'levels.el-aula-rotulada.learn',
   },
 };
 
@@ -70,7 +82,7 @@ const LEVEL_TEXT_KEYS: Record<LevelId, { title: UiKey; brief: UiKey }> = {
  * The catalogue key of a level's title or brief (S71), read from the typed table above. This is
  * the single seam between `LEVELS` and the dictionaries, and both catalogues carry all ten ids.
  */
-export function levelTextKey(id: LevelId, part: 'title' | 'brief'): UiKey {
+export function levelTextKey(id: LevelId, part: 'title' | 'brief' | 'learn'): UiKey {
   return LEVEL_TEXT_KEYS[id][part];
 }
 
@@ -114,7 +126,7 @@ export function difficultyBadgeClass(difficulty: LevelDifficulty): string {
  * open with nothing loaded (S68).
  */
 export function LevelsDialog({ open, lab, progress, onClose, onEnter }: LevelsDialogProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const firstCardRef = useRef<HTMLButtonElement>(null);
 
@@ -136,8 +148,9 @@ export function LevelsDialog({ open, lab, progress, onClose, onEnter }: LevelsDi
   if (!open) return null;
 
   // `order` is a visual suggestion (S67), so it decides the grid and nothing else. The data
-  // is copied before sorting: `LEVELS` is shared with the rest of the app.
-  const levels = [...LEVELS].sort((a, b) => a.order - b.order);
+  // is copied before sorting, and it is the set of the language on screen: entering a level
+  // loads the lab of that language, with its names (D44).
+  const levels = [...levelsIn(deviceNames(lang))].sort((a, b) => a.order - b.order);
 
   /** Enters a level, asking first when that would throw away work of the student's own (S68). */
   function enter(level: Level): void {
@@ -176,6 +189,10 @@ export function LevelsDialog({ open, lab, progress, onClose, onEnter }: LevelsDi
               >
                 <span className="level-card__order">{level.order}</span>
                 <span className="level-card__title">{t(levelTextKey(level.id, 'title'))}</span>
+                {/* D58: what this level practises, in the card that offers it. */}
+                <span className="level-card__learn">
+                  {t('levels.learnLine', { text: t(levelTextKey(level.id, 'learn')) })}
+                </span>
                 <span className={difficultyBadgeClass(level.difficulty)}>
                   {t(difficultyTextKey(level.difficulty))}
                 </span>

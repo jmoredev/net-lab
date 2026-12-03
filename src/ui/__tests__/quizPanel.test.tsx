@@ -11,6 +11,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
+import { startWithWelcomeSeen } from './storageSetup';
 import { ES } from '../../i18n/es';
 import { encodeCase } from '../../domain/case';
 import {
@@ -18,6 +19,7 @@ import {
   addDevice as addLabDevice,
   connectCable,
   createLab,
+  setWifiEnabled,
   type Lab,
   type Result,
 } from '../../domain/lab';
@@ -53,11 +55,11 @@ async function manualIp(user: User, ip: string): Promise<void> {
   await fill(user, ES['field.manualIp'], ip);
 }
 
-/** Router and laptop joined by cable from the panel, which lists the free ports (S13). */
+/** Router and laptop joined from the panel with the target button of D52 (S13). */
 async function cableRouterAndLaptop(user: User): Promise<void> {
   await addDevice(user, 'Router');
-  await addDevice(user, 'Laptop');
-  await user.click(screen.getByRole('button', { name: 'LAN 1' }));
+  await addDevice(user, 'Portátil');
+  await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
 }
 
 /** Opens the selector from the header and enters one level by its title (S67, S68). */
@@ -131,7 +133,7 @@ function optionLabels(): Record<DiagnosticMessageCode, string> {
 }
 
 beforeEach(() => {
-  window.localStorage.clear();
+  startWithWelcomeSeen();
   window.history.replaceState(null, '', '/');
 });
 
@@ -202,9 +204,9 @@ describe('the panel asks before it tells (S76, S77, S80)', () => {
 
     // Router with its line to the Internet and a laptop cabled to it: nothing is broken.
     await addDevice(user, 'Router');
-    await user.click(screen.getByRole('button', { name: 'WAN' }));
-    await addDevice(user, 'Laptop');
-    await user.click(screen.getByRole('button', { name: 'LAN 1' }));
+    await user.click(screen.getByRole('button', { name: 'Internet · 1 enchufe libre' }));
+    await addDevice(user, 'Portátil');
+    await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
 
     expect(screen.getByText(ES['status.online'])).not.toBeNull();
     expect(screen.queryByText(ES['quiz.question'])).toBeNull();
@@ -238,7 +240,7 @@ describe('the hint on demand (S78)', () => {
     // Another device, and back: the hint of the pair is still the one already asked for.
     selectDevice('Router');
     expect(screen.queryByText(ES['quiz.hint.ip-outside-subnet'])).toBeNull();
-    selectDevice('Laptop-1');
+    selectDevice('Portátil-1');
 
     expect(screen.getByText(ES['quiz.hint.ip-outside-subnet'])).not.toBeNull();
     expect(screen.queryByRole('button', { name: ES['quiz.hintAction'] })).toBeNull();
@@ -258,7 +260,7 @@ describe('the memory of the session (S79)', () => {
     await revealReason(user, ES['quiz.option.ip-outside-subnet']);
 
     selectDevice('Router');
-    selectDevice('Laptop-1');
+    selectDevice('Portátil-1');
 
     // The sentence, and neither the question nor the feedback of the moment it was answered.
     expect(
@@ -337,6 +339,22 @@ function beforeRouterWithoutAddress(): void {
   window.location.hash = `#c=${encoded.payload}`;
 }
 
+/**
+ * A laptop whose radio is off. Since D50 the client has one WiFi action and no switch of its
+ * radio, so the free panel can no longer switch it off: the door to this state is a case, the
+ * app's own `#c=` link (S43, S58), exactly as a student would meet a lab saved by someone else.
+ */
+function beforeLaptopWithoutRadio(): void {
+  const withLaptop = unwrap(addLabDevice(createLab(), 'laptop', { x: 320, y: 120 }));
+  const laptop = withLaptop.devices[withLaptop.devices.length - 1];
+  const encoded = encodeCase({
+    meta: null,
+    lab: unwrap(setWifiEnabled(withLaptop, laptop.id, false)),
+  });
+  if (!encoded.ok) throw new Error('expected the case to encode');
+  window.location.hash = `#c=${encoded.payload}`;
+}
+
 /** D41a: the student's own work in progress, shown directly in the free lab. */
 const EVIDENT_IN_FREE_LAB: FreeLabFailure[] = [
   {
@@ -344,7 +362,7 @@ const EVIDENT_IN_FREE_LAB: FreeLabFailure[] = [
     sentence: 'Este dispositivo no está conectado a ninguna red.',
     arrange: async (user) => {
       // A laptop that has not been plugged or joined yet: nothing is broken, it just is not there.
-      await addDevice(user, 'Laptop');
+      await addDevice(user, 'Portátil');
     },
   },
   {
@@ -358,16 +376,16 @@ const EVIDENT_IN_FREE_LAB: FreeLabFailure[] = [
     code: 'ethernet-disabled',
     sentence: 'La conexión Ethernet está desactivada en este dispositivo.',
     arrange: async (user) => {
-      await addDevice(user, 'Laptop');
+      await addDevice(user, 'Portátil');
       await user.click(screen.getByLabelText(ES['field.ethernet']));
     },
   },
   {
     code: 'wifi-disabled',
     sentence: 'La conexión WiFi está desactivada en este dispositivo.',
-    arrange: async (user) => {
-      await addDevice(user, 'Laptop');
-      await user.click(screen.getByLabelText(ES['field.wifi']));
+    before: beforeLaptopWithoutRadio,
+    arrange: async () => {
+      selectDevice('Laptop-1');
     },
   },
   {
@@ -375,12 +393,13 @@ const EVIDENT_IN_FREE_LAB: FreeLabFailure[] = [
     sentence: 'El WiFi del router está desactivado.',
     arrange: async (user) => {
       await addDevice(user, 'Router');
-      await addDevice(user, 'Laptop');
+      await addDevice(user, 'Portátil');
+      await user.click(screen.getByRole('button', { name: ES['panel.byWifi'] }));
       await user.click(screen.getByRole('button', { name: ES['action.connectWifi'] }));
       // The radio of the router goes off with the laptop already joined to it.
       selectDevice('Router');
       await user.click(screen.getByLabelText(ES['field.wifi']));
-      selectDevice('Laptop-1');
+      selectDevice('Portátil-1');
     },
   },
 ];
@@ -389,12 +408,12 @@ const EVIDENT_IN_FREE_LAB: FreeLabFailure[] = [
 const ERRORS_IN_FREE_LAB: FreeLabFailure[] = [
   {
     code: 'dead-end-cable',
-    sentence: 'Este cable va a Laptop-1, que no da salida a Internet.',
+    sentence: 'Este cable va a Portátil-1, que no da salida a Internet.',
     arrange: async (user) => {
       // Two laptops cabled together: a cable that ends where it cannot carry anything.
-      await addDevice(user, 'Laptop');
-      await addDevice(user, 'Laptop');
-      await user.click(screen.getByRole('button', { name: ES['port.ethernet'] }));
+      await addDevice(user, 'Portátil');
+      await addDevice(user, 'Portátil');
+      await user.click(screen.getByRole('button', { name: 'Portátil-1 · 1 enchufe libre' }));
     },
   },
   {
@@ -402,14 +421,15 @@ const ERRORS_IN_FREE_LAB: FreeLabFailure[] = [
     sentence: 'El router no tiene direcciones libres en su rango DHCP.',
     arrange: async (user) => {
       await addDevice(user, 'Router');
-      await addDevice(user, 'Laptop');
-      await user.click(screen.getByRole('button', { name: 'LAN 1' }));
-      await addDevice(user, 'Laptop');
-      await user.click(screen.getByRole('button', { name: 'LAN 2' }));
+      await addDevice(user, 'Portátil');
+      await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
+      await addDevice(user, 'Portátil');
+      // The first free socket is used, so the second laptop lands on LAN 2 (D52).
+      await user.click(screen.getByRole('button', { name: 'Router · 3 enchufes libres' }));
       // A range of one address for two wired clients: the second one is left without one.
       selectDevice('Router');
       await fill(user, ES['field.dhcpEnd'], '2');
-      selectDevice('Laptop-2');
+      selectDevice('Portátil-2');
     },
   },
   {
@@ -422,16 +442,17 @@ const ERRORS_IN_FREE_LAB: FreeLabFailure[] = [
   },
   {
     code: 'ip-duplicate',
-    sentence: 'La IP 192.168.1.50 ya está en uso por Laptop-2.',
+    sentence: 'La IP 192.168.1.50 ya está en uso por Portátil-2.',
     arrange: async (user) => {
       await addDevice(user, 'Router');
-      await addDevice(user, 'Laptop');
-      await user.click(screen.getByRole('button', { name: 'LAN 1' }));
-      await addDevice(user, 'Laptop');
-      await user.click(screen.getByRole('button', { name: 'LAN 2' }));
+      await addDevice(user, 'Portátil');
+      await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
+      await addDevice(user, 'Portátil');
+      // The first free socket is used, so the second laptop lands on LAN 2 (D52).
+      await user.click(screen.getByRole('button', { name: 'Router · 3 enchufes libres' }));
       await manualIp(user, '192.168.1.50');
       // The second laptop takes the address the first one is already wearing.
-      selectDevice('Laptop-1');
+      selectDevice('Portátil-1');
       await manualIp(user, '192.168.1.50');
     },
   },
@@ -455,8 +476,9 @@ const ERRORS_IN_FREE_LAB: FreeLabFailure[] = [
 ];
 
 describe('the evident mistakes of the free lab are shown directly (D41a)', () => {
-  for (const { code, sentence, arrange } of EVIDENT_IN_FREE_LAB) {
+  for (const { code, sentence, arrange, before } of EVIDENT_IN_FREE_LAB) {
     it(`shows ${code} as a sentence, without asking`, async () => {
+      before?.();
       const { user } = renderApp();
       await arrange(user);
 
@@ -494,6 +516,8 @@ describe('the send result (S76, D41)', () => {
     await manualIp(user, '10.0.0.5');
     expect(screen.getByText(ES['quiz.question'])).not.toBeNull();
 
+    // D47: the send block is folded until the student opens it.
+    await user.click(screen.getByText(ES['panel.send']));
     await user.selectOptions(
       screen.getByLabelText(ES['field.destination']),
       screen.getByRole('option', { name: ES['kind.internet'] }),
@@ -503,7 +527,7 @@ describe('the send result (S76, D41)', () => {
     const sentence = 'La IP 10.0.0.5 no pertenece a la subred 192.168.1.0.';
     // The sentence of the blocked send names the blocker and sends the student to the quiz.
     expect(
-      screen.getByText(ES['quiz.blockedSend'].replace('{name}', 'Laptop-1')),
+      screen.getByText(ES['quiz.blockedSend'].replace('{name}', 'Portátil-1')),
     ).not.toBeNull();
     // Not one surface prints the reason while the pair is pending.
     expect(screen.queryByText(sentence)).toBeNull();
@@ -514,7 +538,7 @@ describe('the send result (S76, D41)', () => {
 
     expect(screen.getAllByText(sentence)).toHaveLength(2);
     expect(
-      screen.queryByText(ES['quiz.blockedSend'].replace('{name}', 'Laptop-1')),
+      screen.queryByText(ES['quiz.blockedSend'].replace('{name}', 'Portátil-1')),
     ).toBeNull();
   });
 
@@ -528,6 +552,8 @@ describe('the send result (S76, D41)', () => {
     const sentence = 'El router no está conectado a Internet: falta el cable WAN.';
     expectShownDirectly(sentence);
 
+    // D47: the send block is folded until the student opens it.
+    await user.click(screen.getByText(ES['panel.send']));
     await user.selectOptions(
       screen.getByLabelText(ES['field.destination']),
       screen.getByRole('option', { name: ES['kind.internet'] }),
@@ -537,7 +563,7 @@ describe('the send result (S76, D41)', () => {
     // The panel and the result write the same sentence, and nobody is asked anything.
     expect(screen.getAllByText(sentence)).toHaveLength(2);
     expect(
-      screen.queryByText(ES['quiz.blockedSend'].replace('{name}', 'Laptop-1')),
+      screen.queryByText(ES['quiz.blockedSend'].replace('{name}', 'Portátil-1')),
     ).toBeNull();
     expect(screen.queryByText(ES['quiz.question'])).toBeNull();
   });
@@ -549,21 +575,23 @@ describe('the send result (S76, D41)', () => {
   it('still says there is no route when the origin works and the destination is not wired', async () => {
     const { user } = renderApp();
     await addDevice(user, 'Router');
-    await user.click(screen.getByRole('button', { name: 'WAN' }));
-    await addDevice(user, 'Laptop');
-    await user.click(screen.getByRole('button', { name: 'LAN 1' }));
+    await user.click(screen.getByRole('button', { name: 'Internet · 1 enchufe libre' }));
+    await addDevice(user, 'Portátil');
+    await user.click(screen.getByRole('button', { name: 'Router · 4 enchufes libres' }));
     // A second laptop, with no cable at all: the source works, the destination has no path.
-    await addDevice(user, 'Laptop');
-    selectDevice('Laptop-1');
+    await addDevice(user, 'Portátil');
+    selectDevice('Portátil-1');
 
+    // D47: the send block is folded until the student opens it.
+    await user.click(screen.getByText(ES['panel.send']));
     await user.selectOptions(
       screen.getByLabelText(ES['field.destination']),
-      screen.getByRole('option', { name: 'Laptop-2' }),
+      screen.getByRole('option', { name: 'Portátil-2' }),
     );
     await user.click(screen.getByRole('button', { name: ES['action.send'] }));
 
     expect(
-      screen.getByText(ES['send.noRoute'].replace('{name}', 'Laptop-2')),
+      screen.getByText(ES['send.noRoute'].replace('{name}', 'Portátil-2')),
     ).not.toBeNull();
   });
 });
@@ -577,7 +605,7 @@ describe('the socratic flow inside a level (D39, D41)', () => {
     const { user } = renderApp();
     await enterLevel(user, ES['levels.enchufa-portatil.title']);
 
-    selectDevice('Laptop-1');
+    selectDevice('Portátil-1');
 
     expect(screen.getByText(ES['status.offline'])).not.toBeNull();
     expect(screen.getByText(ES['quiz.question'])).not.toBeNull();
@@ -614,7 +642,7 @@ describe('the socratic flow inside a level (D39, D41)', () => {
     const { user } = renderApp();
     await enterLevel(user, ES['levels.lio-de-cables.title']);
 
-    selectDevice('Smartphone-1');
+    selectDevice('Móvil-1');
     expectAsked('wifi-disabled', 'La conexión WiFi está desactivada en este dispositivo.');
 
     await revealReason(user, ES['quiz.option.wifi-disabled']);

@@ -11,6 +11,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
+import { chooseMoreOption } from './headerActions';
+import { startWithWelcomeSeen } from './storageSetup';
 import { createExampleLab } from '../../domain/example';
 import type { CaseData, CaseMeta } from '../../domain/case';
 import { decodeCase, encodeCase } from '../../domain/case';
@@ -149,7 +151,7 @@ const invalidField = JSON.stringify({
 
 const futureVersion = JSON.stringify({ v: 2, lab: { dispositivos: [], cables: [] } });
 
-beforeEach(() => window.localStorage.clear());
+beforeEach(() => startWithWelcomeSeen());
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
@@ -665,7 +667,7 @@ describe('ImportDialog: the header button and the atomic load (S56)', () => {
     const encoded = encodedExample();
     render(<App />);
 
-    await user.click(screen.getByRole('button', { name: 'Abrir caso' }));
+    await chooseMoreOption(user, 'Abrir caso');
     expect(screen.getByRole('dialog')).toBeTruthy();
 
     fireEvent.change(field(), { target: { value: encoded.json } });

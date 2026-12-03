@@ -1,5 +1,5 @@
 import type { Diagnosis } from '../domain/diagnostics';
-import type { Result } from '../domain/types';
+import type { DeviceNames, Result } from '../domain/types';
 import { EN } from './en';
 import { ES } from './es';
 import type { Lang, MessageKey, MessageParams } from './types';
@@ -34,6 +34,35 @@ function fill(template: string, params?: MessageParams): string {
     const value = params[name];
     return value === undefined ? whole : String(value);
   });
+}
+
+/**
+ * The names a device is born with in one language (D44), read from the same `kind.*` keys the
+ * palette shows. They are built once, so the object of a language is stable: the levels and
+ * the example are cached by it, and the domain never has to know what language it is in.
+ */
+const DEVICE_NAMES: Record<Lang, DeviceNames> = {
+  es: {
+    router: ES['kind.router'],
+    switch: ES['kind.switch'],
+    laptop: ES['kind.laptop'],
+    desktop: ES['kind.desktop'],
+    phone: ES['kind.phone'],
+    internet: ES['kind.internet'],
+  },
+  en: {
+    router: EN['kind.router'],
+    switch: EN['kind.switch'],
+    laptop: EN['kind.laptop'],
+    desktop: EN['kind.desktop'],
+    phone: EN['kind.phone'],
+    internet: EN['kind.internet'],
+  },
+};
+
+/** `Router`, `Switch`, `Portátil`, `Ordenador`... in the active language (D44). */
+export function deviceNames(lang: Lang): DeviceNames {
+  return DEVICE_NAMES[lang];
 }
 
 /** The sentence of a diagnostic row, in the active language (S22, S38). */
