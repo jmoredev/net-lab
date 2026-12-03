@@ -41,10 +41,13 @@ const PACKET_RADIUS = 7;
 /**
  * Room between the box and the caption under it (S17, D59). The caption is 22 units tall and the
  * rows of the grid are 144 units apart with an 88-unit box, so the caption, the status tag and
- * the box of the next row have 56 units to share: 18 + 24 leaves the tag clear of the row below.
+ * the box of the next row have 56 units to share. 28 keeps the top of the caption (name and IP)
+ * clear of the LAN sockets of the router, whose 8-unit dots hang below the bottom edge; 20 more
+ * puts the tag right under it and still leaves it clear of the box of the row below (only the
+ * top socket of a router placed right underneath grazes its baseline).
  */
-const CAPTION_GAP = 18;
-const STATUS_TAG_GAP = 24;
+const CAPTION_GAP = 28;
+const STATUS_TAG_GAP = 20;
 const SELECTION_INSET = 5;
 /** The hover summary and the floating label of a port share these numbers (S29, D59). */
 const TOOLTIP_LINE_HEIGHT = 20;

@@ -237,6 +237,33 @@ describe('the sizes of the canvas (D59)', () => {
     expect(Number(caption?.getAttribute('font-size'))).toBeGreaterThanOrEqual(22);
   });
 
+  it('keeps the name and the IP under the sockets of the router and the tag above the next row', async () => {
+    const { user, container } = renderApp();
+    await addDevice(user, ES['kind.router']);
+
+    const group = deviceGroup(container, 'Router');
+    const caption = group.querySelector('.device__caption');
+    const tag = group.querySelector('.device__tag');
+    const dotRadius = Number(portView('Router, LAN 1').dot.getAttribute('r'));
+    const DEVICE_SIZE = 88;
+    const GRID_STEP = 144; // DEVICE_SIZE + 56, the rows of the grid.
+
+    // The top of the caption, estimated from its size, clears the dots that hang below the box.
+    const captionTop =
+      Number(caption?.getAttribute('y')) - Number(caption?.getAttribute('font-size')) * 0.8;
+    expect(captionTop).toBeGreaterThan(DEVICE_SIZE + dotRadius);
+
+    // The tag, one line below it, does not overlap the caption.
+    const captionBottom =
+      Number(caption?.getAttribute('y')) + Number(caption?.getAttribute('font-size')) * 0.22;
+    const tagTop = Number(tag?.getAttribute('y')) - Number(tag?.getAttribute('font-size')) * 0.7;
+    expect(tagTop).toBeGreaterThan(captionBottom);
+
+    // And it still ends above the box of the row underneath.
+    const tagBottom = Number(tag?.getAttribute('y')) + Number(tag?.getAttribute('font-size')) * 0.22;
+    expect(tagBottom).toBeLessThan(GRID_STEP);
+  });
+
   it('writes the labels of the ports at 16 units or more', async () => {
     const { user } = renderApp();
     await addDevice(user, ES['kind.router']);
