@@ -18,7 +18,7 @@ function emitter(deviceId: string, kind: 'router' | 'repeater', x: number): Wifi
 
 describe('coverage: the radius of each band (D63)', () => {
   it('keeps the two agreed radii, in viewBox units', () => {
-    expect(WIFI_RANGE).toEqual({ '2.4': 700, '5': 420 });
+    expect(WIFI_RANGE).toEqual({ '2.4': 450, '5': 270 });
   });
 });
 
@@ -26,7 +26,7 @@ describe('coverage: the band a client gets (D65)', () => {
   const router = [emitter('router-1', 'router', 0)];
 
   it('gives 5 GHz to a device well inside the small circle', () => {
-    expect(bestWifiLink(router, { x: 300, y: 0 })).toEqual({ emitterId: 'router-1', band: '5' });
+    expect(bestWifiLink(router, { x: 200, y: 0 })).toEqual({ emitterId: 'router-1', band: '5' });
   });
 
   it('counts the 5 GHz edge itself as inside', () => {
@@ -52,22 +52,22 @@ describe('coverage: the band a client gets (D65)', () => {
   });
 
   it('measures the distance from the emitter in both axes', () => {
-    // 600 and 300 are 670,8 apart: outside 5 GHz, inside 2,4 GHz.
-    expect(bestWifiLink(router, { x: 600, y: 300 })).toEqual({ emitterId: 'router-1', band: '2.4' });
+    // 200 and 200 are 282,8 apart: outside 5 GHz, inside 2,4 GHz.
+    expect(bestWifiLink(router, { x: 200, y: 200 })).toEqual({ emitterId: 'router-1', band: '2.4' });
   });
 
   it('prefers 5 GHz even when the 2,4 GHz emitter is the router', () => {
-    const emitters = [emitter('router-1', 'router', 500), emitter('repeater-1', 'repeater', 100)];
+    const emitters = [emitter('router-1', 'router', 400), emitter('repeater-1', 'repeater', 100)];
     expect(bestWifiLink(emitters, { x: 0, y: 0 })).toEqual({ emitterId: 'repeater-1', band: '5' });
   });
 
   it('gives a tie inside one band to the router, even from farther away', () => {
-    const emitters = [emitter('repeater-1', 'repeater', 100), emitter('router-1', 'router', 300)];
+    const emitters = [emitter('repeater-1', 'repeater', 100), emitter('router-1', 'router', 200)];
     expect(bestWifiLink(emitters, { x: 0, y: 0 })).toEqual({ emitterId: 'router-1', band: '5' });
   });
 
   it('gives a tie between two repeaters to the nearest one', () => {
-    const emitters = [emitter('repeater-far', 'repeater', 300), emitter('repeater-near', 'repeater', 100)];
+    const emitters = [emitter('repeater-far', 'repeater', 200), emitter('repeater-near', 'repeater', 100)];
     expect(bestWifiLink(emitters, { x: 0, y: 0 })).toEqual({ emitterId: 'repeater-near', band: '5' });
   });
 });

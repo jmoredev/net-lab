@@ -125,8 +125,8 @@ describe('the route through a repeater (D68)', () => {
   it('draws two WiFi legs, client to repeater and repeater to router', () => {
     let lab: Lab = unwrap(addDevice(createLab(), 'router', { x: 0, y: 0 }));
     const router = lab.devices[1].id;
-    lab = unwrap(addDevice(lab, 'repeater', { x: 700, y: 0 }));
-    lab = unwrap(addDevice(lab, 'phone', { x: 1400, y: 0 }));
+    lab = unwrap(addDevice(lab, 'repeater', { x: 400, y: 0 }));
+    lab = unwrap(addDevice(lab, 'phone', { x: 800, y: 0 }));
     const phone = lab.devices[3].id;
     lab = unwrap(connectWifi(lab, phone, true));
 
@@ -134,8 +134,8 @@ describe('the route through a repeater (D68)', () => {
     expect(segments).toHaveLength(2);
     expect(segments?.map((segment) => segment.medium)).toEqual(['wifi', 'wifi']);
     // Both legs end where the boxes are: the client, the repeater and the router.
-    expect(segments?.[0].from).toEqual({ x: 1444, y: 44 });
-    expect(segments?.[0].to).toEqual({ x: 744, y: 44 });
+    expect(segments?.[0].from).toEqual({ x: 844, y: 44 });
+    expect(segments?.[0].to).toEqual({ x: 444, y: 44 });
     expect(segments?.[1].to).toEqual({ x: 44, y: 44 });
   });
 });

@@ -88,7 +88,7 @@ function solvedLevel10(): Lab {
  */
 function solvedLevel11(): Lab {
   const level = levelOf('el-movil-del-fondo');
-  const withRepeater = unwrap(addDevice(level.startLab, 'repeater', { x: 635, y: 320 }));
+  const withRepeater = unwrap(addDevice(level.startLab, 'repeater', { x: 500, y: 380 }));
   return unwrap(connectWifi(withRepeater, idOf(withRepeater, 'Smartphone-1'), true));
 }
 

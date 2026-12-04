@@ -178,19 +178,36 @@ export function isLevelComplete(states: GoalState[]): boolean {
   return states.length > 0 && states.every((state) => state.met);
 }
 
-/** Positions on the 1240x800 canvas, at least 100px apart, as the example lab does. */
+/**
+ * Positions on the 1240x800 canvas, at least 100px apart, as the example lab does.
+ *
+ * L9 lowered the WiFi radii to 450 and 270 (S98, D63), so the bottom row of the old classroom —
+ * 447 to 568 units from the router — left the circles. The four anchors moved up and inwards
+ * until every WiFi client of every level stands inside 2,4 GHz with room to spare:
+ *
+ * | anchor | before | after | from the router |
+ * | --- | --- | --- | --- |
+ * | left | 200,600 | 300,480 | 412 |
+ * | middleLeft | 420,600 | 480,520 | 369 |
+ * | middleRight | 640,600 | 700,500 | 368 |
+ * | right | 880,560 | 880,400 | 400 |
+ *
+ * The cabled devices that share those anchors moved with them and keep their layout: the wired
+ * PC of level 2 still stands at the lower left, the switch stays under the router and nothing
+ * overlaps (the closest pair is 140 units apart, more than the 88-unit box).
+ */
 const AT = {
   router: { x: 560, y: 160 },
   switchDevice: { x: 560, y: 360 },
-  left: { x: 200, y: 600 },
-  middleLeft: { x: 420, y: 600 },
-  middleRight: { x: 640, y: 600 },
-  right: { x: 880, y: 560 },
-  // D71: the two ends of level 11, one on each side of the canvas, 1019 units apart. That is
-  // outside the 700-unit circle of 2,4 GHz (D63) and far enough that a repeater halfway — 509
-  // units from each end — covers both with its own circles. A single repeater, never two.
+  left: { x: 300, y: 480 },
+  middleLeft: { x: 480, y: 520 },
+  middleRight: { x: 700, y: 500 },
+  right: { x: 880, y: 400 },
+  // D71: the two ends of level 11, 805 units apart. That is outside the 450-unit circle of
+  // 2,4 GHz (D63) and far enough that a repeater halfway — 402 from each end — covers both with
+  // its own circles. A single repeater, never two.
   farRouter: { x: 140, y: 200 },
-  farPhone: { x: 1130, y: 440 },
+  farPhone: { x: 860, y: 560 },
 } satisfies Record<string, Point>;
 
 /** Level 1: the router works and the laptop has no cable at all. */
@@ -328,7 +345,7 @@ function unnamedClassroom(names: DeviceNames): Lab {
 
 /**
  * Level 11 (D71): the router on one side of the classroom, with its line to the Internet, and the
- * phone at the back — 1019 units from the router, outside both circles — with its WiFi on and not
+ * phone at the back — 805 units from the router, outside both circles — with its WiFi on and not
  * joined. One repeater in between is enough for the phone to join and navigate; that is the only
  * way out, because the level asks the two of them to stay where it put them.
  */

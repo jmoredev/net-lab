@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { decodeCase, encodeCase, type CaseData } from '../case';
+import { WIFI_RANGE, isCovered, repeaterUplink } from '../coverage';
 import { computeStatus } from '../diagnostics';
 import {
   INTERNET_ID,
@@ -22,6 +23,7 @@ import {
   type Result,
 } from '../lab';
 import { LEVEL_IDS, evaluateGoals, isLevelComplete, levelsIn, type Level } from '../levels';
+import { CAPABILITIES } from '../types';
 
 /** The levels as the domain builds them with no language at hand, which is English (D44). */
 const LEVELS = levelsIn();
@@ -85,6 +87,38 @@ describe('the levels (S72, S74, D71)', () => {
     expect(isLevelComplete(states)).toBe(false);
   });
 
+  /**
+   * S98 and D71: the radii are 450 and 270, and the phone of the eleventh level has to be out of
+   * reach *and* reachable by a single repeater. A repeater joins the router while its centre is
+   * inside 450 of it and serves any client inside 450 of itself, so a level solved with one hop
+   * needs a router-to-phone distance between 540 and 900; with margin on both sides the window is
+   * about 570 to 860, and the level sits at 805.
+   */
+  it('places the phone of level 11 within reach of one repeater, and not of the router (S98, D71)', () => {
+    const start = level('el-movil-del-fondo').startLab;
+    const positionOf = (kind: string) => {
+      const device = start.devices.find((candidate) => candidate.kind === kind);
+      if (device === undefined) throw new Error(`level 11 has no ${kind}`);
+      return device.position;
+    };
+    const router = positionOf('router');
+    const phone = positionOf('phone');
+    const distance = Math.hypot(phone.x - router.x, phone.y - router.y);
+
+    // Out of both circles, with margin above the big one.
+    expect(distance).toBeGreaterThan(WIFI_RANGE['2.4'] * 1.2);
+    // And near enough for a repeater halfway to be inside both circles with margin.
+    expect(distance).toBeLessThan(WIFI_RANGE['2.4'] * 2 * 0.95);
+
+    // The midpoint of the two is what the level teaches: it joins the router and covers the phone.
+    const middle = { x: (router.x + phone.x) / 2, y: (router.y + phone.y) / 2 };
+    const withRepeater = unwrap(addDevice(start, 'repeater', middle));
+    const repeater = withRepeater.devices[withRepeater.devices.length - 1];
+    expect(repeaterUplink(withRepeater, repeater)).not.toBeNull();
+    expect(isCovered(withRepeater, phone)).toBe(true);
+    expect(isCovered(start, phone)).toBe(false);
+  });
+
   it('is not solved by moving the phone or the router (D71)', () => {
     const eleventh = level('el-movil-del-fondo');
     const start = eleventh.startLab;
@@ -101,6 +135,26 @@ describe('the levels (S72, S74, D71)', () => {
     const routerDragged = unwrap(connectWifi(moveDevice(start, routerId, { x: 1040, y: 480 }), phoneId, true));
     expect(computeStatus(routerDragged)[phoneId]?.hasInternet).toBe(true);
     expect(isLevelComplete(evaluateGoals(routerDragged, eleventh.goals))).toBe(false);
+  });
+
+  it('keeps every WiFi client of every start lab inside the radii of L9 (S98, D63)', () => {
+    // The levels of the walk were laid out for radii of 700 and 420; with 450 and 270 each client
+    // that is meant to be reachable — every one except the phone of level 11 — has to stand inside
+    // the big circle with room to spare, or a level would teach a WiFi that cannot reach its own
+    // devices.
+    for (const entry of LEVELS) {
+      const router = entry.startLab.devices.find((device) => device.kind === 'router');
+      if (router === undefined) continue;
+      for (const device of entry.startLab.devices) {
+        if (!CAPABILITIES[device.kind].wifi || device.kind === 'router' || device.kind === 'repeater') continue;
+        if (entry.id === 'el-movil-del-fondo') continue;
+        const distance = Math.hypot(
+          device.position.x - router.position.x,
+          device.position.y - router.position.y,
+        );
+        expect(distance, `${entry.id}: ${device.name}`).toBeLessThanOrEqual(WIFI_RANGE['2.4'] - 30);
+      }
+    }
   });
 
   it('starts the two levels of S74 with a classroom that already works', () => {
@@ -322,10 +376,10 @@ function solveLevel10(): Lab {
 
 /**
  * Level 11: a repeater between the router and the phone, and the phone joining through it (D71).
- * The point is the middle of the way, where both circles reach: 509 units from each end.
+ * The point is the middle of the way, where both circles reach: 402 units from each end.
  */
 function solveLevel11(): Lab {
   const start = level('el-movil-del-fondo').startLab;
-  const withRepeater = unwrap(addDevice(start, 'repeater', { x: 635, y: 320 }));
+  const withRepeater = unwrap(addDevice(start, 'repeater', { x: 500, y: 380 }));
   return unwrap(connectWifi(withRepeater, idOf(withRepeater, 'Smartphone-1'), true));
 }

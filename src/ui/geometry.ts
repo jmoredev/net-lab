@@ -169,14 +169,14 @@ export interface WifiLabel {
 /**
  * The label of a coverage circle (D69), or `null` when no point of the circle can hold one.
  *
- * Two circles of 700 and 420 units on a viewBox of 1240×800 do not fit inside it when their
- * emitter stands near the middle: most of their stroke is off the canvas. What always fits is an
- * arc of the stroke, so the label is written on the highest point of the circle that stays
- * inside the canvas — the highest, because the caption of the device is written under its box,
- * and the highest point keeps the label away from it. The crossing points of the circle with the
- * box that holds the text delimit the arcs where the stroke is inside; one probe in the middle
- * of each arc is enough to know whether that whole arc is inside, and the highest of those probes
- * wins, ties going to the left.
+ * Two circles of 450 and 270 units on a viewBox of 1240×800 (S98) fit inside it only while their
+ * emitter stands away from the borders: at a corner or near the middle, part of their stroke is
+ * off the canvas. What always fits is an arc of the stroke, so the label is written on the
+ * highest point of the circle that stays inside the canvas — the highest, because the caption of
+ * the device is written under its box, and the highest point keeps the label away from it. The
+ * crossing points of the circle with the box that holds the text delimit the arcs where the
+ * stroke is inside; one probe in the middle of each arc is enough to know whether that whole arc
+ * is inside, and the highest of those probes wins, ties going to the left.
  */
 export function wifiLabel(centre: Point, radius: number): WifiLabel | null {
   const crossings = crossingAngles(centre, radius);

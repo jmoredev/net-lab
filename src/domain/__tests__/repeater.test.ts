@@ -168,18 +168,18 @@ describe('repeater: it joins the router on its own (D67, S97)', () => {
     const router = s.router();
     s.place(router, 0, 0);
     const near = s.add('repeater');
-    s.place(near, 500, 0);
-    // 920 from the router, which is past its 700, and exactly 420 from `near`: inside the
-    // small circle of a repeater that does emit, and still not joined.
+    s.place(near, 300, 0);
+    // 700 from the router, which is past its 450, and 400 from `near`: inside the big circle of
+    // a repeater that does emit, and still not joined.
     const far = s.add('repeater');
-    s.place(far, 920, 0);
+    s.place(far, 700, 0);
 
     expect(repeaterUplink(s.lab, getDevice(s.lab, near)!)).toEqual({ emitterId: router, band: '2.4' });
     expect(repeaterUplink(s.lab, getDevice(s.lab, far)!)).toBeNull();
     expect(wifiEmitters(s.lab).map((emitter) => emitter.deviceId)).toEqual([router, near]);
-    // The circles of `near`, the last node that really joined, reach up to 1200 and no further.
-    expect(isCovered(s.lab, { x: 1200, y: 0 })).toBe(true);
-    expect(isCovered(s.lab, { x: 1201, y: 0 })).toBe(false);
+    // The circles of `near`, the last node that really joined, reach up to 750 and no further.
+    expect(isCovered(s.lab, { x: 750, y: 0 })).toBe(true);
+    expect(isCovered(s.lab, { x: 751, y: 0 })).toBe(false);
   });
 
   it('stores nothing: the join lives in the geometry', () => {
@@ -213,9 +213,9 @@ describe('repeater: the clients it serves (D65, D67)', () => {
     const router = s.router();
     s.place(router, 0, 0);
     const repeater = s.add('repeater');
-    s.place(repeater, 700, 0);
+    s.place(repeater, 400, 0);
     const phone = s.add('phone');
-    s.place(phone, 1400, 0);
+    s.place(phone, 800, 0);
     s.plugWan();
     s.wifi(phone);
 
@@ -238,9 +238,9 @@ describe('repeater: the clients it serves (D65, D67)', () => {
     const router = s.router();
     s.place(router, 0, 0);
     const repeater = s.add('repeater');
-    s.place(repeater, 500, 0);
+    s.place(repeater, 200, 0);
     const phone = s.add('phone');
-    s.place(phone, 600, 0);
+    s.place(phone, 400, 0);
     s.wifi(phone);
 
     expect(wifiLinkFor(s.lab, getDevice(s.lab, phone)!)).toEqual({
@@ -299,9 +299,9 @@ describe('repeater: the clients it serves (D65, D67)', () => {
     const router = s.router();
     s.place(router, 0, 0);
     const repeater = s.add('repeater');
-    s.place(repeater, 700, 0);
+    s.place(repeater, 400, 0);
     const phone = s.add('phone');
-    s.place(phone, 1400, 0);
+    s.place(phone, 800, 0);
     s.plugWan();
     s.wifi(phone);
     s.routerWifi(false);
@@ -321,10 +321,10 @@ describe('repeater: the clients it serves (D65, D67)', () => {
     s.place(router, 0, 0);
     const repeater = s.add('repeater');
     // The repeater is out of the router circles, so it does not repeat; the phone is placed as
-    // if it were, far from both.
+    // if it were, inside the circle the repeater never gets to draw.
     s.place(repeater, 900, 0);
     const phone = s.add('phone');
-    s.place(phone, 1500, 0);
+    s.place(phone, 1250, 0);
 
     expect(computeStatus(s.lab)[phone].reason?.code).toBe('out-of-coverage');
     expect(computeLeases(s.lab).get(phone)).toBeUndefined();
@@ -337,9 +337,9 @@ describe('repeater: the packet goes through it (D68)', () => {
     const router = s.router();
     s.place(router, 0, 0);
     const repeater = s.add('repeater');
-    s.place(repeater, 700, 0);
+    s.place(repeater, 400, 0);
     const phone = s.add('phone');
-    s.place(phone, 1400, 0);
+    s.place(phone, 800, 0);
     s.wifi(phone);
 
     expect(findHops(s.lab, phone, router)).toEqual([
@@ -358,9 +358,9 @@ describe('repeater: the packet goes through it (D68)', () => {
     const router = s.router();
     s.place(router, 0, 0);
     const repeater = s.add('repeater');
-    s.place(repeater, 500, 0);
+    s.place(repeater, 200, 0);
     const phone = s.add('phone');
-    s.place(phone, 600, 0);
+    s.place(phone, 400, 0);
     s.wifi(phone);
 
     expect(findHops(s.lab, phone, router)).toEqual([
@@ -374,9 +374,9 @@ describe('repeater: the packet goes through it (D68)', () => {
     const router = s.router();
     s.place(router, 0, 0);
     const repeater = s.add('repeater');
-    s.place(repeater, 700, 0);
+    s.place(repeater, 400, 0);
     const phone = s.add('phone');
-    s.place(phone, 1400, 0);
+    s.place(phone, 800, 0);
     s.wifi(phone);
     s.routerWifi(false);
 

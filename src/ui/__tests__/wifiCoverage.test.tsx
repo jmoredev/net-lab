@@ -132,9 +132,9 @@ describe('the circles of the canvas (D69)', () => {
       expect(Number(circle.getAttribute('cx'))).toBe(centre.x);
       expect(Number(circle.getAttribute('cy'))).toBe(centre.y);
     }
-    // 2,4 GHz reaches 700 and 5 GHz 420, so the second one is drawn inside the first (D63).
+    // 2,4 GHz reaches 450 and 5 GHz 270, so the second one is drawn inside the first (D63).
     const radii = all.map((circle) => Number(circle.getAttribute('r'))).sort((a, b) => a - b);
-    expect(radii).toEqual([420, 700]);
+    expect(radii).toEqual([270, 450]);
     expect(labelOf(container, '2.4').textContent).toBe('2,4 GHz');
     expect(labelOf(container, '5').textContent).toBe('5 GHz');
   });
@@ -226,6 +226,27 @@ describe('the circles of the canvas (D69)', () => {
       cleanup();
     }
   });
+
+  /**
+   * D69 with the radii of S98: a repeater joined to the router draws its own two circles, and
+   * each one carries its label. The two emitters of this lab stand at opposite corners, so both
+   * circles leave the canvas on one side and the labels have to be written on what stays inside.
+   */
+  it('writes the four labels of a joined repeater inside the canvas too (S97, S98)', () => {
+    const withRouterLab = withRouter({ x: 52, y: 52 });
+    const withRepeater = unwrap(
+      addDevice(withRouterLab, 'repeater', { x: 400, y: 300 }, deviceNames('es')),
+    );
+    startWith(withRepeater);
+    const view = render(<App />);
+
+    const labels = Array.from(view.container.querySelectorAll('.wifi-coverage__label'));
+    expect(labels).toHaveLength(4);
+    for (const label of labels) {
+      expect(Number(label.getAttribute('font-size'))).toBeGreaterThanOrEqual(16);
+      expectInsideTheCanvas(label, `emitter ${label.closest('.wifi-coverage__emitter')?.getAttribute('data-emitter-id')}`);
+    }
+  });
 });
 
 /* ------------------------------------------------------------------------------------
@@ -234,7 +255,7 @@ describe('the circles of the canvas (D69)', () => {
 
 describe('the band of a client (D65)', () => {
   it('says it is connected on 5 GHz to the router when the router is close', () => {
-    startWith(withJoinedLaptop(withRouter({ x: 100, y: 100 }), { x: 400, y: 100 }));
+    startWith(withJoinedLaptop(withRouter({ x: 100, y: 100 }), { x: 340, y: 100 }));
     render(<App />);
 
     selectDevice('Portátil-1');
@@ -244,7 +265,7 @@ describe('the band of a client (D65)', () => {
 
   it('says 2,4 GHz between the two circles, and why with its «?» (D73)', async () => {
     const { user } = renderApp();
-    startWith(withJoinedLaptop(withRouter({ x: 100, y: 100 }), { x: 700, y: 100 }));
+    startWith(withJoinedLaptop(withRouter({ x: 100, y: 100 }), { x: 500, y: 100 }));
     render(<App />);
 
     selectDevice('Portátil-1');
@@ -264,9 +285,9 @@ describe('the band of a client (D65)', () => {
   it('names the repeater when the repeater is the one serving it', () => {
     const withRouterLab = withRouter({ x: 100, y: 100 });
     const joined = unwrap(
-      addDevice(withRouterLab, 'repeater', { x: 700, y: 100 }, deviceNames('es')),
+      addDevice(withRouterLab, 'repeater', { x: 350, y: 100 }, deviceNames('es')),
     );
-    const withClient = unwrap(addDevice(joined, 'laptop', { x: 1000, y: 100 }, deviceNames('es')));
+    const withClient = unwrap(addDevice(joined, 'laptop', { x: 550, y: 100 }, deviceNames('es')));
     const lab = unwrap(connectWifi(withClient, idOf(withClient, 'laptop'), true));
     startWith(lab);
 
@@ -297,7 +318,7 @@ describe('the band of a client (D65)', () => {
 describe('the panel of a repeater (D67)', () => {
   it('says it is joined to the router on 5 GHz', () => {
     startWith(
-      unwrap(addDevice(withRouter({ x: 100, y: 100 }), 'repeater', { x: 400, y: 100 }, deviceNames('es'))),
+      unwrap(addDevice(withRouter({ x: 100, y: 100 }), 'repeater', { x: 350, y: 100 }, deviceNames('es'))),
     );
     render(<App />);
 
@@ -308,7 +329,7 @@ describe('the panel of a repeater (D67)', () => {
 
   it('says it is joined on 2,4 GHz when only the big circle reaches it', () => {
     startWith(
-      unwrap(addDevice(withRouter({ x: 100, y: 100 }), 'repeater', { x: 700, y: 100 }, deviceNames('es'))),
+      unwrap(addDevice(withRouter({ x: 100, y: 100 }), 'repeater', { x: 500, y: 100 }, deviceNames('es'))),
     );
     render(<App />);
 

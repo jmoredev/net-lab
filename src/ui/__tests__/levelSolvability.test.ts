@@ -203,7 +203,7 @@ describe('every level is still solvable through the new controls (D50, D52)', ()
     expect(tooFar.lab).toEqual(state.lab);
 
     // The palette drops the repeater where the student pressed: halfway, with both circles in reach.
-    state = run(state, [{ type: 'add-device', kind: 'repeater', position: { x: 635, y: 320 } }]);
+    state = run(state, [{ type: 'add-device', kind: 'repeater', position: { x: 500, y: 380 } }]);
     expect(lab(state).devices.filter((device) => device.kind === 'repeater')).toHaveLength(1);
 
     state = join(state, 'Smartphone-1');

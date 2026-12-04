@@ -445,8 +445,8 @@ describe('case codec: a case with a WiFi repeater (S94, D70)', () => {
   /** A router, one repeater joined to it and a phone served by the repeater. */
   function labWithRepeater(): Lab {
     let lab = unwrap(addDevice(createLab(), 'router', { x: 0, y: 0 }));
-    lab = unwrap(addDevice(lab, 'repeater', { x: 300, y: 0 }));
-    lab = unwrap(addDevice(lab, 'phone', { x: 900, y: 0 }));
+    lab = unwrap(addDevice(lab, 'repeater', { x: 200, y: 0 }));
+    lab = unwrap(addDevice(lab, 'phone', { x: 400, y: 0 }));
     return unwrap(connectWifi(lab, lab.devices[3].id, true));
   }
 

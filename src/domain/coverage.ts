@@ -14,8 +14,13 @@ export type WifiBand = '2.4' | '5';
  * position of a device (D63). Every box is the same size, so that distance is also the one
  * between their centres. Constants of the domain: they are not configurable and never travel
  * in a case.
+ *
+ * L9 lowered both radii from 700/420 to 450/270 (S98): the circles were so big that they left
+ * the canvas, and a WiFi network whose reach is not visible teaches nothing. With these two the
+ * circles fit almost entirely on the 1240×800 viewBox and the repeater is still needed to reach
+ * the devices at the back of the classroom.
  */
-export const WIFI_RANGE: Record<WifiBand, number> = { '2.4': 700, '5': 420 };
+export const WIFI_RANGE: Record<WifiBand, number> = { '2.4': 450, '5': 270 };
 
 /**
  * An emitter of the circles: the router while its WiFi is on and, from T3 on, every repeater

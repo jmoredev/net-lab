@@ -1,4 +1,4 @@
-import { createExampleLab } from '../domain/example';
+import { createExampleLab, legacyExampleLabs } from '../domain/example';
 import { deviceNames } from '../i18n';
 import type { Device, Lab, PortRef } from '../domain/types';
 
@@ -87,15 +87,22 @@ function sorted(value: unknown): unknown {
  * The example is deterministic, so its canonical forms are built once and reused: one per
  * language, because its devices are born with the names of the language on screen (D44) and
  * a Spanish example stays the example when the app is read in English, and the other way round.
+ *
+ * The examples of earlier versions are here too (S98): lowering the WiFi radii of L9 moved three
+ * clients of the example, and a browser that stored the old one keeps exactly that lab. It is
+ * still the example — nobody edited it — so an import must not ask a question that has nothing
+ * to do with the student's work.
  */
 let exampleKeys: ReadonlySet<string> | null = null;
 
 function canonicalExamples(): ReadonlySet<string> {
   if (exampleKeys === null) {
-    exampleKeys = new Set([
-      canonical(createExampleLab(deviceNames('es'))),
-      canonical(createExampleLab(deviceNames('en'))),
-    ]);
+    const keys = new Set<string>();
+    for (const names of [deviceNames('es'), deviceNames('en')]) {
+      keys.add(canonical(createExampleLab(names)));
+      for (const legacy of legacyExampleLabs(names)) keys.add(canonical(legacy));
+    }
+    exampleKeys = keys;
   }
   return exampleKeys;
 }

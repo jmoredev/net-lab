@@ -18,13 +18,13 @@ Estado: S92–S99 recogen lo que pidió el usuario (L1–L4). D63–D74 son deci
 
 **S97 — El repetidor se une solo.** Respuesta del usuario: «Automático al colocarlo en cobertura (Recomendado)». Descripción aceptada: «Se une solo al router y repite las dos bandas con sus propios círculos. El panel dice a qué banda se enganchó.»
 
-**S98 — Alcance que no rompe lo existente.** Respuesta del usuario: «Cubre la zona donde se colocan equipos (Recomendado)». Descripción aceptada: «Lo existente casi no se rompe; el repetidor hace falta al alejar equipos. Ajusto solo los niveles que fallen.»
+**S98 — Alcance que cabe en el plano (reescrita por L8 y L9).** «Los rangos del wifi son tan grandes que se salen del propio plano de trabajo, aunque quizás sea "menos real" habría que hacerlos más pequeños no crees?». Respuesta del usuario: «2,4 GHz = 450 y 5 GHz = 270 (Recomendado)». Descripción aceptada: «Los círculos caben casi enteros en el lienzo y el repetidor se necesita al alejar equipos. Hay que recolocar el portátil de los niveles 1, 3, 5, 6, 8 y 9, el móvil de los niveles 6 y 8, y el portátil y el móvil del ejemplo.» Antes S98 era «Cubre la zona donde se colocan equipos» (L3).
 
 **S99 — Una sola temática en los ejemplos «?».** «Sería posible además que todos los ejemplos que añades con las "?" tuvieran la misma temática? Así será más fácil para el alumnado entender las diferencias. Es decir, si la temática es: una casa, que luego para el DHCP no se pase a hablar de un hotel. Yo en clase he utilizado la temática de "Paquetes de correos" con sus oficinas centrales, internacionales, locales, etc. Ak final la información de red  también en envía como paquetes». Cada analogía, de las que ya hay y de las nuevas, en español y en inglés, usa la temática de correos.
 
 ## Decisiones
 
-**D63 — Radios.** Se miden en unidades del viewBox desde el centro del emisor hasta el centro del equipo: **2,4 GHz = 700** y **5 GHz = 420**. Con 700 siguen cubiertos el móvil del ejemplo (668 unidades del router) y todos los portátiles de los diez niveles (568,5 como máximo); fuera solo queda la esquina inferior derecha del lienzo cuando el router está en su sitio. Los radios son constantes del dominio: no se guardan, no se configuran y no viajan en los casos.
+**D63 — Radios (reescrita por L9).** Se miden en unidades del viewBox desde el centro del emisor hasta el centro del equipo: **2,4 GHz = 450** y **5 GHz = 270**. Los clientes WiFi del ejemplo y de los diez niveles que quedaban a más de 450 del router se acercan hasta quedar dentro, sin cambiar qué se resuelve ni cómo; el nivel 11 acerca el móvil para que la distancia entre router y móvil quede entre 450 y 900 y un solo repetidor lo alcance. Antes eran 700 y 420. Los radios son constantes del dominio: no se guardan, no se configuran y no viajan en los casos.
 
 **D64 — Asociarse sigue siendo una acción.** «Conectar a la WiFi» (`join-wifi`/`associate-wifi`) sigue existiendo, y el nivel 3 «WiFi sin enganchar» sigue teniendo sentido. La cobertura y la banda son **derivadas**: nunca se guardan. Conectar un equipo que está fuera de cobertura falla con el error nuevo `out-of-coverage` junto al botón (D51). Un equipo ya asociado que se arrastra fuera de cobertura conserva `wifiAssociated` (la red recordada), pero no navega y su diagnóstico dice `out-of-coverage`; al volver a la zona cubierta navega solo.
 
@@ -84,6 +84,7 @@ El punto de acceso por cable. El PLC. Repetidores encadenados. Paredes y obstác
 | T2 — Cobertura y bandas en el dominio: radios, banda derivada, `connectWifi` que falla fuera de cobertura, diagnóstico `out-of-coverage` con catálogo y quiz | S92, S95, S96, S98, D63–D66 | worker | 4f2afe6 |
 | T3 — Repetidor WiFi: tipo nuevo en todos los sitios que dependen del tipo, unión automática, clientes servidos por él, camino del paquete, guardado y casos | S94, S97, D67, D68, D70 | worker | 6cc358d |
 | T4 — Lienzo y panel: dos círculos por emisor con rótulos, banda y emisor en el panel del cliente y del repetidor | S92, S95, S97, D65, D67, D69 | worker | ca3be8c |
+| T6 — Radios de 450/270 (L9): constantes, recolocar los clientes del ejemplo y de los niveles que queden fuera, acercar el móvil del nivel 11, tests y README | S98, D63, D71 | worker | |
 | T5 — Nivel 11 «El móvil del fondo», resolubilidad, README y suite completa | S94, S98, D71 | worker | 6427190 |
 
 ## Log
@@ -102,3 +103,7 @@ Añadir también el repetidor Wifi»
 **L6 — T1–T3 hechas (5c2d3e6, 4f2afe6, 6cc358d).** API de cobertura en `src/domain/coverage.ts`: `wifiEmitters`, `bandOf`, `bestWifiLink`, `isCovered`, `wifiLinkFor`, `repeaterUplink` y `joinedRepeaters`. Decisiones del worker en T3: el repetidor nace con `wifiEnabled: true` y no usa `wifiAssociated`; `connectWifi` y `setWifiEnabled` sobre un repetidor no hacen nada, y está documentado en el código. Su estado se calcula como el de un switch: navega mientras está unido. Sin unir, sus motivos van en este orden: `wifi-disabled`, `not-connected`, `router-wifi-off`, `out-of-coverage`. Una comparación con la base dio un volcado idéntico para el ejemplo y los diez niveles (estado, concesiones DHCP, rutas y payload). Suite: 784 tests, `tsc` limpio.
 
 **L7 — T4 y T5 hechas (ca3be8c, 6427190).** Los rótulos de los círculos van en el punto más alto de su círculo que queda dentro del lienzo, con letra de 18 unidades. El nivel 11 impide acercar los equipos con un objetivo `stays-put`, «Router y Móvil-1 siguen en su sitio», en vez de bloquearlos. Con un objetivo, el payload de los casos no gana campos y la regla se ve en pantalla. Posiciones: router en (140,200) y móvil en (1130,440), a 1018,7 unidades; un repetidor a mitad de camino queda a 509,3 de cada uno. Suite: 806 tests en 63 archivos, `tsc` limpio y build OK.
+
+**L8 — Revisión en local (usuario, verbatim).** «Los rangos del wifi son tan grandes que se salen del propio plano de trabajo, aunque quizás sea "menos real" habría que hacerlos más pequeños no crees?»
+
+**L9 — Decisión del usuario.** «2,4 GHz = 450 y 5 GHz = 270 (Recomendado)». Se reabren D63, S98 y la posición del nivel 11 (D71) con la tarea T6.

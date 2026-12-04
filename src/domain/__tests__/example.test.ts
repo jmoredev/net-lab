@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { WIFI_RANGE } from '../coverage';
 import { computeStatus } from '../diagnostics';
 import { createExampleLab } from '../example';
 import { INTERNET_ID, type Lab } from '../lab';
@@ -8,6 +9,8 @@ const CANVAS_WIDTH = 1240;
 const CANVAS_HEIGHT = 800;
 const DEVICE_SIZE = 88;
 const MIN_GAP = 100;
+/** The room a WiFi client of the example keeps inside the 2,4 GHz circle, in canvas units. */
+const COVERAGE_MARGIN = 30;
 
 const kindLabel = (device: Device): string => CAPABILITIES[device.kind].label;
 
@@ -121,5 +124,26 @@ describe('example lab: S24 layout', () => {
     expect(byName('Laptop-1').position.x).toBeLessThan(byName('Laptop-2').position.x);
     expect(byName('Laptop-1').position.x).toBeLessThan(byName('Smartphone-1').position.x);
     expect(byName('Laptop-1').position.y).toBeGreaterThan(byName('Switch-1').position.y);
+  });
+
+  /**
+   * S98: the radii of L9 are 450 and 270, and the example is the first thing a student sees, so
+   * both wireless clients have to be inside 2,4 GHz — with margin, not on the stroke — or the
+   * example would open with a device that cannot reach the WiFi it says it joined.
+   */
+  it('keeps both wireless clients inside the 2,4 GHz circle, with margin (S98, D63)', () => {
+    const lab = createExampleLab();
+    const router = lab.devices.find((device) => device.kind === 'router') as Device;
+    const wireless = lab.devices.filter((device) => device.wifiAssociated);
+
+    expect(wireless.map((device) => device.kind)).toEqual(['laptop', 'phone']);
+    for (const client of wireless) {
+      const distance = Math.hypot(
+        client.position.x - router.position.x,
+        client.position.y - router.position.y,
+      );
+      expect(distance, client.name).toBeLessThanOrEqual(WIFI_RANGE['2.4'] - COVERAGE_MARGIN);
+      expect(computeStatus(lab)[client.id].hasInternet, client.name).toBe(true);
+    }
   });
 });
