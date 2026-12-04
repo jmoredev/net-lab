@@ -47,8 +47,8 @@ Más tipos de equipos. Editor de desafíos para el docente (propuesta 5). Filtro
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 — Desafíos 12–17, objetivo `band-is`, textos es/en, resolubilidad y currículo | S100, S101, S103, D75–D80 | worker | |
-| T2 — Filtro por dificultad en el diálogo de Desafíos y README | S102, D81 | worker | |
+| T1 — Desafíos 12–17, objetivo `band-is`, textos es/en, resolubilidad y currículo | S100, S101, S103, D75–D80 | worker | c3d3d8c |
+| T2 — Filtro por dificultad en el diálogo de Desafíos y README | S102, D81 | worker | 5f11001 |
 
 ## Log
 
@@ -58,3 +58,7 @@ Más tipos de equipos. Editor de desafíos para el docente (propuesta 5). Filtro
 
 **L3 — Aprobación (usuario, verbatim).** «Me parece bien la lista
 Merge realizado»
+
+**L4 — T1 hecha (c3d3d8c).** 840 tests, `tsc` limpio, build OK. Una desviación que hay que enseñarle al usuario: en el 14, S103 decía «solo uno navega», pero `ip-duplicate` marca a los **dos** equipos del choque, así que el enunciado dice «ninguno navega». El 16 empieza con PC-1 y PC-2 navegando: es el estado parcial de D79 (`no-lease` en PC-3 e `ip-outside-subnet` en el portátil). El 12 empieza con los dos equipos en `router-wifi-off` sin asociar (D76).
+
+**L5 — T2 hecha (5f11001).** Filtro de cuatro botones exclusivos con su número de desafíos y los colores de dificultad; empieza en «Todos» cada vez y no se guarda. 854 tests, `tsc` limpio, build OK.
