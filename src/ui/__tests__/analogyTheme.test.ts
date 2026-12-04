@@ -50,6 +50,14 @@ describe('the single theme of every analogy (S99, D72)', () => {
     }
   });
 
+  it('warns that a repeater fed on 2,4 GHz is no faster on 5 GHz, with the bike and the motorbike (L11)', () => {
+    const es = ANALOGIES.es.repeater.cons ?? [];
+    const en = ANALOGIES.en.repeater.cons ?? [];
+
+    expect(es.some((line) => /2,4 GHz/.test(line) && /5 GHz/.test(line) && /bici/.test(line) && /moto/.test(line))).toBe(true);
+    expect(en.some((line) => /2\.4 GHz/.test(line) && /5 GHz/.test(line) && /bike/.test(line) && /motorbike/.test(line))).toBe(true);
+  });
+
   it('has every concept of the list in both languages, and nothing else', () => {
     expect(Object.keys(ANALOGIES.es).sort()).toEqual([...ANALOGY_KEYS].sort());
     expect(Object.keys(ANALOGIES.en).sort()).toEqual([...ANALOGY_KEYS].sort());

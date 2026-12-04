@@ -156,6 +156,7 @@ export const ANALOGIES: Record<Lang, Record<AnalogyKey, Analogy>> = {
       ],
       cons: [
         'Cada paquete viaja dos veces, así que la conexión puede ir más lenta.',
+        'Si el repetidor recibe del router en 2,4 GHz, aunque tú te conectes a él en 5 GHz no irás más rápido que esa conexión: si al punto de recogida los paquetes le llegan en bici, repartirlos luego en moto no hace que lleguen antes.',
         'Hay que colocarlo dentro de la cobertura del router.',
       ],
     },
@@ -283,6 +284,7 @@ export const ANALOGIES: Record<Lang, Record<AnalogyKey, Analogy>> = {
       ],
       cons: [
         'Every parcel travels twice, so the connection can be slower.',
+        'If the repeater hears the router on 2.4 GHz, joining it on 5 GHz will not make you any faster than that link: parcels that reach the pick-up point by bike do not arrive sooner because they leave it by motorbike.',
         'It has to be placed inside the coverage of the router.',
       ],
     },

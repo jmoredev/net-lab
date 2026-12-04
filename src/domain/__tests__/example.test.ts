@@ -128,16 +128,21 @@ describe('example lab: S24 layout', () => {
 
   /**
    * S98: the radii of L9 are 450 and 270, and the example is the first thing a student sees, so
-   * both wireless clients have to be inside 2,4 GHz — with margin, not on the stroke — or the
-   * example would open with a device that cannot reach the WiFi it says it joined.
+   * every client has to be inside 2,4 GHz — with margin, not on the stroke. The two wireless ones
+   * would otherwise open without the WiFi they say they joined, and the cabled laptop was moved to
+   * keep its WiFi fallback: unplugged, it must still be able to join (review R3-001 advisory).
    */
-  it('keeps both wireless clients inside the 2,4 GHz circle, with margin (S98, D63)', () => {
+  it('keeps every client of the example inside the 2,4 GHz circle, with margin (S98, D63)', () => {
     const lab = createExampleLab();
     const router = lab.devices.find((device) => device.kind === 'router') as Device;
-    const wireless = lab.devices.filter((device) => device.wifiAssociated);
+    const clients = lab.devices.filter((device) => device.kind === 'laptop' || device.kind === 'phone');
 
-    expect(wireless.map((device) => device.kind)).toEqual(['laptop', 'phone']);
-    for (const client of wireless) {
+    expect(clients.map((device) => [device.kind, device.wifiAssociated])).toEqual([
+      ['laptop', false],
+      ['laptop', true],
+      ['phone', true],
+    ]);
+    for (const client of clients) {
       const distance = Math.hypot(
         client.position.x - router.position.x,
         client.position.y - router.position.y,
