@@ -1,20 +1,21 @@
 /**
- * S55 with S98: lowering the WiFi radii moved three clients of the example, and a browser that
- * stored the example of an earlier version keeps exactly that lab. It is still the example — the
- * student edited nothing — so an import must not ask before replacing it, and the recognition of
- * the old layout is what this file pins.
+ * S55 with S98 and review R3-001: lowering the WiFi radii moved three clients of the example, and a
+ * browser that stored the example of an earlier version keeps exactly that lab, with two clients
+ * outside the new circles. `loadLab` opens it as the current example; a lab the student edited is
+ * left alone. This file pins both.
  *
  * The old example is written here by hand, position by position, because `createExampleLab` only
  * builds the current one: a test that asked the domain for it would move with the code and would
  * prove nothing.
  */
 import { describe, expect, it } from 'vitest';
-import { decodeCase, encodeCase } from '../../domain/case';
+import { computeStatus } from '../../domain/diagnostics';
 import { createExampleLab } from '../../domain/example';
 import { deviceNames } from '../../i18n';
 import type { Lang } from '../../i18n/types';
 import type { Lab } from '../../domain/lab';
-import { isExampleLab, needsReplaceConfirmation } from '../labComparison';
+import { isExampleLab, needsReplaceConfirmation, upgradeLegacyExample } from '../labComparison';
+import { STORAGE_KEY, loadLab, serialize } from '../storage';
 
 /**
  * The positions of the three moved clients before L9 (S98, D63), in the order the example builds
@@ -50,34 +51,52 @@ function exampleBeforeL9(lang: Lang = 'es'): Lab {
   };
 }
 
-describe('the example of an earlier version is still the example (S55, S98)', () => {
-  it('recognises the example with the old positions of the three moved clients', () => {
-    const legacy = exampleBeforeL9();
-    const at = (kind: string) => legacy.devices.find((device) => device.kind === kind && device.kind !== 'router');
+/** A storage that holds one stored lab, read through the public `loadLab`. */
+function storageWith(lab: Lab): Storage {
+  const raw = serialize(lab);
+  return { getItem: (key: string) => (key === STORAGE_KEY ? raw : null) } as unknown as Storage;
+}
 
-    expect(at('phone')?.position).toEqual({ x: 980, y: 680 });
-    expect(at('laptop')?.position).toEqual({ x: 200, y: 600 });
-    expect(isExampleLab(legacy)).toBe(true);
-    expect(needsReplaceConfirmation(legacy)).toBe(false);
-  });
-
-  it('keeps recognising it after the round trip through a payload', () => {
-    const encoded = encodeCase({ meta: null, lab: exampleBeforeL9() });
-    expect(encoded.ok).toBe(true);
-    if (!encoded.ok) return;
-    const decoded = decodeCase(encoded.payload);
-    expect(decoded.ok).toBe(true);
-    if (!decoded.ok) return;
-
-    expect(isExampleLab(decoded.data.lab)).toBe(true);
-    expect(needsReplaceConfirmation(decoded.data.lab)).toBe(false);
-  });
-
-  it('recognises the old example in English too, where the names are the same', () => {
+describe('the example of an earlier version opens as the current one (S55, S98, R3-001)', () => {
+  it('upgrades the stored old example to the current example, in both languages', () => {
     const langs: Lang[] = ['es', 'en'];
     for (const lang of langs) {
-      expect(isExampleLab(exampleBeforeL9(lang)), lang).toBe(true);
+      const legacy = exampleBeforeL9(lang);
+      expect(legacy.devices.find((device) => device.kind === 'phone')?.position, lang).toEqual({ x: 980, y: 680 });
+
+      const loaded = loadLab(storageWith(legacy));
+
+      expect(loaded, lang).toEqual(createExampleLab(deviceNames(lang)));
+      expect(isExampleLab(loaded as Lab), lang).toBe(true);
+      expect(needsReplaceConfirmation(loaded as Lab), lang).toBe(false);
     }
+  });
+
+  it('opens it with every client of the example online, inside the new circles', () => {
+    const loaded = loadLab(storageWith(exampleBeforeL9())) as Lab;
+    const statuses = computeStatus(loaded);
+    const clients = loaded.devices.filter((device) => device.kind === 'laptop' || device.kind === 'phone');
+
+    expect(clients.length).toBe(3);
+    for (const device of clients) {
+      expect(statuses[device.id]?.hasInternet, device.name).toBe(true);
+    }
+  });
+
+  it('no longer counts the old layout as the example on its own', () => {
+    const legacy = exampleBeforeL9();
+    expect(isExampleLab(legacy)).toBe(false);
+    expect(upgradeLegacyExample(legacy)).toEqual(createExampleLab(deviceNames('es')));
+  });
+
+  it('leaves a lab the student edited exactly as it was stored', () => {
+    const legacy = exampleBeforeL9();
+    const renamed: Lab = {
+      ...legacy,
+      devices: legacy.devices.map((device, index) => (index === 3 ? { ...device, name: 'Equipo de Ana' } : device)),
+    };
+
+    expect(loadLab(storageWith(renamed))).toEqual(renamed);
   });
 
   it('still asks for a lab of the student that only looks like the old example', () => {

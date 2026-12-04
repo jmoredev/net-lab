@@ -22,6 +22,25 @@ export function isExampleLab(lab: Lab): boolean {
 }
 
 /**
+ * The example of an earlier version, upgraded to the current one (S98, review R3-001). Lowering
+ * the WiFi radii of L9 moved three clients of the example, and a browser that stored the old one
+ * would open it with the wireless laptop and the phone outside the new circles: associated but
+ * without Internet, in a lab the student never touched. That stored lab is replaced by the current
+ * example in the same language; anything else, including a lab the student edited, is returned
+ * unchanged.
+ */
+export function upgradeLegacyExample(lab: Lab): Lab {
+  const key = canonical(lab);
+  for (const lang of ['es', 'en'] as const) {
+    const names = deviceNames(lang);
+    if (legacyExampleLabs(names).some((legacy) => canonical(legacy) === key)) {
+      return createExampleLab(names);
+    }
+  }
+  return lab;
+}
+
+/**
  * An import asks for confirmation only when it would throw away work that is not the example:
  * the empty lab is never worth stopping for, and the example is the state a teacher expects
  * to overwrite (S55).
@@ -88,10 +107,8 @@ function sorted(value: unknown): unknown {
  * language, because its devices are born with the names of the language on screen (D44) and
  * a Spanish example stays the example when the app is read in English, and the other way round.
  *
- * The examples of earlier versions are here too (S98): lowering the WiFi radii of L9 moved three
- * clients of the example, and a browser that stored the old one keeps exactly that lab. It is
- * still the example — nobody edited it — so an import must not ask a question that has nothing
- * to do with the student's work.
+ * The examples of earlier versions are not here: `loadLab` upgrades a stored one to the current
+ * example (`upgradeLegacyExample`), so the old layout never reaches the screen as "the example".
  */
 let exampleKeys: ReadonlySet<string> | null = null;
 
@@ -100,7 +117,6 @@ function canonicalExamples(): ReadonlySet<string> {
     const keys = new Set<string>();
     for (const names of [deviceNames('es'), deviceNames('en')]) {
       keys.add(canonical(createExampleLab(names)));
-      for (const legacy of legacyExampleLabs(names)) keys.add(canonical(legacy));
     }
     exampleKeys = keys;
   }
