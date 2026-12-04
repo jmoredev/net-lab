@@ -84,7 +84,7 @@ El punto de acceso por cable. El PLC. Repetidores encadenados. Paredes y obstác
 | T2 — Cobertura y bandas en el dominio: radios, banda derivada, `connectWifi` que falla fuera de cobertura, diagnóstico `out-of-coverage` con catálogo y quiz | S92, S95, S96, S98, D63–D66 | worker | 4f2afe6 |
 | T3 — Repetidor WiFi: tipo nuevo en todos los sitios que dependen del tipo, unión automática, clientes servidos por él, camino del paquete, guardado y casos | S94, S97, D67, D68, D70 | worker | 6cc358d |
 | T4 — Lienzo y panel: dos círculos por emisor con rótulos, banda y emisor en el panel del cliente y del repetidor | S92, S95, S97, D65, D67, D69 | worker | ca3be8c |
-| T6 — Radios de 450/270 (L9): constantes, recolocar los clientes del ejemplo y de los niveles que queden fuera, acercar el móvil del nivel 11, tests y README | S98, D63, D71 | worker | |
+| T6 — Radios de 450/270 (L9): constantes, recolocar los clientes del ejemplo y de los niveles que queden fuera, acercar el móvil del nivel 11, tests y README | S98, D63, D71 | worker + inline | cd1840d, 74589b3 |
 | T5 — Nivel 11 «El móvil del fondo», resolubilidad, README y suite completa | S94, S98, D71 | worker | 6427190 |
 
 ## Log
@@ -107,3 +107,5 @@ Añadir también el repetidor Wifi»
 **L8 — Revisión en local (usuario, verbatim).** «Los rangos del wifi son tan grandes que se salen del propio plano de trabajo, aunque quizás sea "menos real" habría que hacerlos más pequeños no crees?»
 
 **L9 — Decisión del usuario.** «2,4 GHz = 450 y 5 GHz = 270 (Recomendado)». Se reabren D63, S98 y la posición del nivel 11 (D71) con la tarea T6.
+
+**L10 — T6 verificada y revisada (cd1840d, 74589b3).** Riesgo de ítem 3, porque mueve el ejemplo y las anclas de los niveles. El verificador independiente dio pass-with-notes, con 815 tests. La revisión nativa (riesgo y fiabilidad) encontró R3-001: reconocer como ejemplo el ejemplo viejo guardado escondía un laboratorio con el portátil inalámbrico y el móvil sin Internet. La corrección (74589b3) hace que `loadLab` abra ese laboratorio guardado exacto como el ejemplo actual de su idioma; un laboratorio editado se deja tal cual. Como la corrección tocó `src/ui/storage.ts`, el usuario autorizó recuperar la revisión (linaje sucesor `review-f35565f04f42a903`). Resultado: aprobada y reconocida. Avisos no bloqueantes: R1-001, una disposición idéntica a la vieja se reemplaza; y R3-001 del linaje nuevo, el test de cobertura del ejemplo no comprueba el portátil cableado. Suite: 816 tests, `tsc` limpio.
