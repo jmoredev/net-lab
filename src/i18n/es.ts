@@ -73,6 +73,7 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'palette.aboutLaptop': 'Cable o WiFi',
   'palette.aboutDesktop': 'Solo por cable',
   'palette.aboutPhone': 'Solo por WiFi',
+  'palette.aboutRepeater': 'Amplía la WiFi del router hasta donde no llega.',
 
   // Device kinds: the names of the palette and the names a device is born with (D44, D45).
   'kind.router': 'Router',
@@ -80,7 +81,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'kind.laptop': 'Portátil',
   'kind.desktop': 'Ordenador',
   'kind.phone': 'Móvil',
+  'kind.repeater': 'Repetidor WiFi',
   'kind.internet': 'Internet',
+  // D67: el nombre del tipo y la palabra con la que nacen sus equipos no son la misma.
+  'name.repeater': 'Repetidor',
 
   // Canvas
   'canvas.zone': 'Lienzo',
@@ -107,6 +111,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // D59: la etiqueta flotante de un enchufe, libre u ocupado.
   'canvas.portFree': '{port} · libre',
   'canvas.portOccupied': 'Ocupado por {device}',
+
+  // Las dos bandas del WiFi (D69, D65): el rótulo del círculo y la fila del panel dicen lo mismo.
+  'band.24': '2,4 GHz',
+  'band.5': '5 GHz',
 
   // Shared state words
   'status.online': 'Con salida a Internet',
@@ -137,6 +145,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'panel.send': 'Enviar un paquete de prueba',
   'panel.noTargets': 'No hay ningún otro dispositivo al que enviar.',
   'panel.allConcepts': 'Todos los conceptos',
+  // D65 y D67: la banda y el emisor del enlace de un equipo, y el repetidor sin unir.
+  'panel.wifiBand': 'Conectado por {band} al {device}',
+  'panel.repeaterUplink': 'Unido al {device} por {band}',
+  'panel.repeaterOutside': 'Fuera de la cobertura del router',
 
   // The glossary of the panel (D46): the question of the «?» and the term it asks about.
   'glossary.question': '¿Qué es {term}?',
@@ -146,6 +158,9 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'glossary.gateway': 'la puerta de enlace',
   'glossary.wifi': 'la WiFi',
   'glossary.cable': 'el cable frente a la WiFi',
+  // D73: las dos bandas llevan su propia «?», con sus ventajas y sus desventajas.
+  'glossary.band24': 'la banda de 2,4 GHz',
+  'glossary.band5': 'la banda de 5 GHz',
 
   // Fields
   'field.name': 'Nombre',
@@ -209,6 +224,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.goalAddressIs': '{name} navega exactamente con la IP {ip} y puerta de enlace {gateway}',
   'levels.goalRouterNetwork': 'La red del router es {ip} y su rango DHCP va de {start} a {end}',
   'levels.goalDeviceNamed': '{name} pasa a llamarse {target}',
+  // D71: el objetivo que pide que los equipos no se muevan, con la lista de sus nombres, y la
+  // conjunción con la que el panel une esa lista («Router y Móvil-1»).
+  'levels.goalStaysPut': '{names} siguen en su sitio',
+  'levels.namesJoin': '{names} y {next}',
   // The state of a goal, said out loud: colour alone never reaches a screen reader (S69).
   'levels.goalMet': 'Conseguido',
   // D58: el primer objetivo pendiente es el sitio del alumnado, y se dice con palabras.
@@ -254,6 +273,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.el-aula-rotulada.brief':
     'Antes de compartir la red, pon nombres propios: el router debe llamarse Router-2B y el PC del docente, PC-Docente.',
 
+  'levels.el-movil-del-fondo.title': 'El móvil del fondo',
+  'levels.el-movil-del-fondo.brief':
+    'El móvil está al fondo del aula y la WiFi del router no llega hasta él. Sin mover el router ni el móvil, coloca un repetidor entre los dos y une el móvil a la WiFi.',
+
   // D58: qué se practica en cada nivel, redactado a partir de su consigna y sus objetivos.
   'levels.enchufa-portatil.learn':
     'A conectar un equipo con cable y quién da salida a Internet.',
@@ -275,9 +298,14 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
     'A cambiar la red del router y a repartir direcciones de esa red.',
   'levels.el-aula-rotulada.learn':
     'A poner nombres a los equipos para reconocerlos en la red.',
+  'levels.el-movil-del-fondo.learn':
+    'A ampliar la cobertura WiFi con un repetidor cuando el router no llega.',
 
   // D57: el diccionario del menú, con todas las analogías del panel.
   'dictionary.title': 'Diccionario de redes',
+  // D73: los dos rótulos de las listas de una analogía, en el diccionario y en la «?» del panel.
+  'analogy.pros': 'Ventajas',
+  'analogy.cons': 'Desventajas',
 
   // D55: la bienvenida de la primera visita, tal como la dibuja el artboard 04.
   'welcome.title': 'Te damos la bienvenida a Net-Lab',
@@ -296,11 +324,12 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'welcome.seeAllLevels': 'Ver todos los desafíos',
   'welcome.freeLab': 'Prefiero montar mi red libremente',
 
-  // Domain diagnostics (S22): the eleven rows of the diagnosis table.
+  // Domain diagnostics (S22): the twelve rows of the diagnosis table.
   'ethernet-disabled': 'La conexión Ethernet está desactivada en este dispositivo.',
   'wifi-disabled': 'La conexión WiFi está desactivada en este dispositivo.',
   'not-connected': 'Este dispositivo no está conectado a ninguna red.',
   'router-wifi-off': 'El WiFi del router está desactivado.',
+  'out-of-coverage': 'Este dispositivo está fuera de la cobertura WiFi.',
   'dead-end-cable': 'Este cable va a {device}, que no da salida a Internet.',
   'no-lease': 'El router no tiene direcciones libres en su rango DHCP.',
   'ip-outside-subnet': 'La IP {ip} no pertenece a la subred {network}.0.',
@@ -320,11 +349,12 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'quiz.blockedSend':
     'El paquete no salió: {name} no llega a internet. Arriesga su diagnóstico para ver por qué.',
 
-  // The eleven short labels of S77, one per code of the table above.
+  // The twelve short labels of S77, one per code of the table above.
   'quiz.option.ethernet-disabled': 'La conexión por cable está desactivada',
   'quiz.option.wifi-disabled': 'El WiFi está apagado',
   'quiz.option.not-connected': 'No está conectado a ninguna red',
   'quiz.option.router-wifi-off': 'El WiFi del router está apagado',
+  'quiz.option.out-of-coverage': 'Está demasiado lejos del router: fuera de la cobertura WiFi',
   'quiz.option.dead-end-cable': 'Su cable no llega al router',
   'quiz.option.no-lease': 'No recibe dirección del router',
   'quiz.option.ip-outside-subnet': 'Su IP es de otra red',
@@ -333,12 +363,13 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'quiz.option.router-no-wan': 'El router no tiene línea a Internet',
   'quiz.option.router-no-wan-address': 'El router no pidió su dirección pública',
 
-  // The eleven hints of S78: they point at where to look without naming the reason.
+  // The twelve hints of S78: they point at where to look without naming the reason.
   'quiz.hint.ethernet-disabled': 'Mira si este equipo tiene la conexión por cable activada.',
   'quiz.hint.wifi-disabled':
     'La radio también se puede apagar: mira qué conexiones tiene encendidas.',
   'quiz.hint.not-connected': 'Ningún camino llega al router: mira cables y WiFi.',
   'quiz.hint.router-wifi-off': 'El problema puede no estar en este equipo: mira el router.',
+  'quiz.hint.out-of-coverage': 'Mira los círculos alrededor del router: ¿está este equipo dentro de alguno?',
   'quiz.hint.dead-end-cable': 'Sigue el cable con el dedo: ¿a dónde termina?',
   'quiz.hint.no-lease': 'El router reparte direcciones: ¿le está tocando una a este equipo?',
   'quiz.hint.ip-outside-subnet': 'Compara los tres primeros números de la IP con los del router.',

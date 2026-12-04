@@ -7,25 +7,33 @@ import type { LevelProgress } from '../levelProgress';
 import { levelTextKey, difficultyBadgeClass, difficultyTextKey } from './LevelsDialog';
 
 /**
- * The catalogue sentence of one goal, with the name the device has right now (S69, S73).
+ * The catalogue sentence of one goal, with the name the device has right now (S69, S73, D71).
  *
  * Every kind resolves its own template: the two connectivity goals and the exact address
- * name a device, the router goal names a network and its range, and the naming goal says the
- * current name and the one the level asks for. A goal whose device is gone falls back to the
- * unknown-device word, so a broken level reads as a sentence and never as a crash.
+ * name a device, the router goal names a network and its range, the naming goal says the
+ * current name and the one the level asks for, and `stays-put` names every device it holds in
+ * place. A goal whose device is gone falls back to the unknown-device word, so a broken level
+ * reads as a sentence and never as a crash.
  */
 function goalSentence(
   t: (key: MessageKey, params?: MessageParams) => string,
   goal: Goal,
-  currentName: string,
+  lab: Lab,
 ): string {
+  const nameOf = (deviceId: string): string =>
+    lab.devices.find((candidate) => candidate.id === deviceId)?.name ?? t('canvas.unknownDevice');
+
   switch (goal.kind) {
     case 'online':
-      return t('levels.goalOnline', { name: currentName });
+      return t('levels.goalOnline', { name: nameOf(goal.deviceId) });
     case 'manual-online':
-      return t('levels.goalManualOnline', { name: currentName });
+      return t('levels.goalManualOnline', { name: nameOf(goal.deviceId) });
     case 'address-is':
-      return t('levels.goalAddressIs', { name: currentName, ip: goal.ip, gateway: goal.gateway });
+      return t('levels.goalAddressIs', {
+        name: nameOf(goal.deviceId),
+        ip: goal.ip,
+        gateway: goal.gateway,
+      });
     case 'router-network':
       return t('levels.goalRouterNetwork', {
         ip: goal.lanIp,
@@ -33,8 +41,24 @@ function goalSentence(
         end: goal.dhcpEnd,
       });
     case 'device-named':
-      return t('levels.goalDeviceNamed', { name: currentName, target: goal.name });
+      return t('levels.goalDeviceNamed', { name: nameOf(goal.deviceId), target: goal.name });
+    case 'stays-put':
+      return t('levels.goalStaysPut', { names: namesWithAnd(t, goal.devices.map((held) => nameOf(held.deviceId))) });
   }
+}
+
+/**
+ * The names of a `stays-put` goal, joined the way the language on screen writes a list (D22):
+ * the conjunction is a catalogue key, never a literal in the component, so Spanish reads «Router
+ * y Móvil-1» and English reads «Router and Smartphone-1».
+ */
+function namesWithAnd(
+  t: (key: MessageKey, params?: MessageParams) => string,
+  names: string[],
+): string {
+  return names.reduce((joined, name) =>
+    joined === '' ? name : t('levels.namesJoin', { names: joined, next: name }),
+  '');
 }
 
 export interface GoalsPanelProps {
@@ -42,7 +66,7 @@ export interface GoalsPanelProps {
   /** The lab on screen: every render answers the goals against it, never against a cache (S69). */
   lab: Lab;
   /**
-   * `superados` and `ultimo`: the walk is over only when every one of the ten levels is
+   * `superados` and `ultimo`: the walk is over only when every one of the eleven levels is
    * completed, and that is a question about the progress, not about standing on the last one
    * (R3-001).
    */
@@ -79,7 +103,7 @@ export function GoalsPanel({ level, lab, progress, onNext, onBackToLevels, onCom
   /** The level already reported as completed in this visit: a re-render does not report it twice. */
   const reported = useRef<string | null>(null);
   /**
-   * The sentence «lo has completado todo» is about the ten levels, never about being on the
+   * The sentence «lo has completado todo» is about the eleven levels, never about being on the
    * tenth: the free jump of S67 lets a student land on the last level with nine still pending,
    * and S69 marks each level on its own. So it needs every id of the walk in `superados`, and
    * those ids do not depend on the language the levels are built in (D44).
@@ -111,14 +135,9 @@ export function GoalsPanel({ level, lab, progress, onNext, onBackToLevels, onCom
       <h3 className="goals__subtitle">{t('levels.panelTitle')}</h3>
       <ol className="goals__list">
         {states.map((state, index) => {
-          // The name is the one the lab shows now: renaming a device renames the goal (S69).
-          // The router goal is about the lab, so it has no device and no name to resolve.
-          const deviceId = 'deviceId' in state.goal ? state.goal.deviceId : null;
-          const device =
-            deviceId === null ? undefined : lab.devices.find((candidate) => candidate.id === deviceId);
-          const name = device?.name ?? t('canvas.unknownDevice');
-          const sentence = goalSentence(t, state.goal, name);
-          // The word of the state is text on screen, and the same word is what the goal line
+          // The name is the one the lab shows now: renaming a device renames the goal (S69), and
+          // a goal that names several devices — `stays-put` — names each of them just as it is.
+          const sentence = goalSentence(t, state.goal, lab);          // The word of the state is text on screen, and the same word is what the goal line
           // announces: colour alone is not an answer for the eye or for a screen reader (D58).
           const stateWord = state.met
             ? t('levels.goalMet')

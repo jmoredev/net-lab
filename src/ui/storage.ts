@@ -1,5 +1,6 @@
 import type { Lab } from '../domain/lab';
 import { validateLab } from '../domain/labSchema';
+import { upgradeLegacyExample } from './labComparison';
 
 export const STORAGE_KEY = 'net-lab:lab:v1';
 
@@ -37,7 +38,9 @@ export function loadLab(storage?: Storage): Lab | null {
   const target = resolveStorage(storage);
   if (target === null) return null;
   try {
-    return parseLab(target.getItem(STORAGE_KEY));
+    const lab = parseLab(target.getItem(STORAGE_KEY));
+    // The example of an earlier version opens as the current one (S98, R3-001).
+    return lab === null ? null : upgradeLegacyExample(lab);
   } catch {
     return null;
   }

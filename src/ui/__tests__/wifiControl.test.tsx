@@ -17,6 +17,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
 import { startWithWelcomeSeen } from './storageSetup';
 import { ES } from '../../i18n/es';
+import { addDevice as addLabDevice, createLab, type Lab } from '../../domain/lab';
+import { STORAGE_KEY, serialize } from '../storage';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -71,6 +73,22 @@ function wifiMarkOf(name: string): string | null {
 /** Chooses one of the two media of «¿Cómo se conecta?» (D52). */
 async function chooseMedium(user: User, label: 'Con cable' | 'Por WiFi'): Promise<void> {
   await user.click(screen.getByRole('button', { name: label }));
+}
+
+/** A lab of the domain, ready to be opened by the app as its stored document (S31). */
+function unwrap(result: { ok: true; value: Lab } | { ok: false; error: string }): Lab {
+  if (!result.ok) throw new Error(`expected ok, got error: ${result.error}`);
+  return result.value;
+}
+
+/**
+ * Opens the app with a router and a laptop far apart: 1081 viewBox units, outside both circles
+ * of D63. The free lab can build that state by dragging, and the stored document the app reads
+ * on start is the shortest door to it.
+ */
+function startWithFarLaptop(): void {
+  const withRouter = unwrap(addLabDevice(createLab(), 'router', { x: 100, y: 100 }));
+  window.localStorage.setItem(STORAGE_KEY, serialize(unwrap(addLabDevice(withRouter, 'laptop', { x: 1000, y: 700 }))));
 }
 
 beforeEach(() => {
@@ -181,6 +199,24 @@ describe('the errors of the panel appear next to their button (D51)', () => {
 
     expect(within(block('connections')).getByRole('status').textContent).toBe(
       'El WiFi del router está desactivado.',
+    );
+    expect(container.querySelector('.banner')).toBeNull();
+  });
+
+  /**
+   * D64: the join is still an action, and a device that is outside both circles of D63 cannot
+   * join. The reason appears next to the button that failed (D51), not in the top banner.
+   */
+  it('explains that a device outside the coverage cannot join, next to its button', async () => {
+    startWithFarLaptop();
+    const { user, container } = renderApp();
+    selectDevice('Laptop-1');
+    await chooseMedium(user, 'Por WiFi');
+
+    await user.click(screen.getByRole('button', { name: 'Conectar por WiFi' }));
+
+    expect(within(block('connections')).getByRole('status').textContent).toBe(
+      'Este dispositivo está fuera de la cobertura WiFi.',
     );
     expect(container.querySelector('.banner')).toBeNull();
   });

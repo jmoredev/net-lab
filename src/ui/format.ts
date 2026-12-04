@@ -13,6 +13,7 @@ const KIND_KEY: Record<DeviceKind, UiKey> = {
   laptop: 'kind.laptop',
   desktop: 'kind.desktop',
   phone: 'kind.phone',
+  repeater: 'kind.repeater',
   internet: 'kind.internet',
 };
 

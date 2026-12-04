@@ -122,6 +122,7 @@ function optionLabels(): Record<DiagnosticMessageCode, string> {
     'wifi-disabled': ES['quiz.option.wifi-disabled'],
     'not-connected': ES['quiz.option.not-connected'],
     'router-wifi-off': ES['quiz.option.router-wifi-off'],
+    'out-of-coverage': ES['quiz.option.out-of-coverage'],
     'dead-end-cable': ES['quiz.option.dead-end-cable'],
     'no-lease': ES['quiz.option.no-lease'],
     'ip-outside-subnet': ES['quiz.option.ip-outside-subnet'],
@@ -355,6 +356,18 @@ function beforeLaptopWithoutRadio(): void {
   window.location.hash = `#c=${encoded.payload}`;
 }
 
+/**
+ * A laptop placed in the far corner, outside every circle of the router (D63). The free lab can
+ * build it by dragging, and `#c=` is the shortest door to the same state.
+ */
+function beforeFarLaptop(): void {
+  const withRouter = unwrap(addLabDevice(createLab(), 'router', { x: 100, y: 100 }));
+  const withLaptop = unwrap(addLabDevice(withRouter, 'laptop', { x: 1000, y: 700 }));
+  const encoded = encodeCase({ meta: null, lab: withLaptop });
+  if (!encoded.ok) throw new Error('expected the case to encode');
+  window.location.hash = `#c=${encoded.payload}`;
+}
+
 /** D41a: the student's own work in progress, shown directly in the free lab. */
 const EVIDENT_IN_FREE_LAB: FreeLabFailure[] = [
   {
@@ -400,6 +413,14 @@ const EVIDENT_IN_FREE_LAB: FreeLabFailure[] = [
       selectDevice('Router');
       await user.click(screen.getByLabelText(ES['field.wifi']));
       selectDevice('Portátil-1');
+    },
+  },
+  {
+    code: 'out-of-coverage',
+    sentence: 'Este dispositivo está fuera de la cobertura WiFi.',
+    before: beforeFarLaptop,
+    arrange: async () => {
+      selectDevice('Laptop-1');
     },
   },
 ];
@@ -651,5 +672,23 @@ describe('the socratic flow inside a level (D39, D41)', () => {
     expect(
       screen.getByText('La conexión WiFi está desactivada en este dispositivo.'),
     ).not.toBeNull();
+  });
+
+  /**
+   * D41 and D71: the fault the eleventh level plants is the distance. The circles of the canvas
+   * already show it (D66 lets the free lab say it directly), but inside a level the student still
+   * has to say why the phone of the back of the classroom has no WiFi, like in every other level.
+   */
+  it('asks why the phone at the back of the classroom has no WiFi (D71)', async () => {
+    const { user } = renderApp();
+    await enterLevel(user, ES['levels.el-movil-del-fondo.title']);
+
+    selectDevice('Móvil-1');
+    expectAsked('out-of-coverage', ES['out-of-coverage']);
+
+    await revealReason(user, ES['quiz.option.out-of-coverage']);
+
+    expect(screen.getByRole('status').textContent).toBe(ES['quiz.hit']);
+    expect(screen.getByText(ES['out-of-coverage'])).not.toBeNull();
   });
 });

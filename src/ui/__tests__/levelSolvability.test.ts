@@ -7,6 +7,7 @@
  * the same mutators, so this file is the guarantee that no level was left without a way out.
  */
 import { describe, expect, it } from 'vitest';
+import { computeStatus } from '../../domain/diagnostics';
 import { evaluateGoals, isLevelComplete, levelsIn, type Level } from '../../domain/levels';
 import type { Lab } from '../../domain/lab';
 import { labReducer, labStateWith, type LabAction, type LabState } from '../labReducer';
@@ -190,5 +191,44 @@ describe('every level is still solvable through the new controls (D50, D52)', ()
     expect(completed(state, 'el-aula-rotulada')).toBe(true);
     // Nothing was added or removed: the level only asks for two names.
     expect(lab(state).devices.filter((device) => device.kind !== 'internet')).toHaveLength(3);
+  });
+
+  it('11 — the phone at the back reaches the WiFi through a repeater, without moving anything', () => {
+    let state = start('el-movil-del-fondo');
+
+    // Joining is not an option from the back of the classroom: the phone is out of coverage, so
+    // «Conectar por WiFi» fails and the level stays exactly as it was (D64, D66).
+    const tooFar = join(state, 'Smartphone-1');
+    expect(completed(tooFar, 'el-movil-del-fondo')).toBe(false);
+    expect(tooFar.lab).toEqual(state.lab);
+
+    // The palette drops the repeater where the student pressed: halfway, with both circles in reach.
+    state = run(state, [{ type: 'add-device', kind: 'repeater', position: { x: 500, y: 380 } }]);
+    expect(lab(state).devices.filter((device) => device.kind === 'repeater')).toHaveLength(1);
+
+    state = join(state, 'Smartphone-1');
+    expect(completed(state, 'el-movil-del-fondo')).toBe(true);
+  });
+
+  it('11 — is not solved by dragging the phone or the router closer', () => {
+    const first = start('el-movil-del-fondo');
+    const phoneId = idOf(first, 'Smartphone-1');
+    const routerId = idOf(first, 'Router');
+
+    // The phone walks to the router and does navigate — and the level is still red, because the
+    // level asked the two of them to stay where it put them (D71).
+    const phoneNear = join(
+      run(first, [{ type: 'move-device', id: phoneId, position: { x: 220, y: 260 } }]),
+      'Smartphone-1',
+    );
+    expect(computeStatus(lab(phoneNear))[phoneId]?.hasInternet).toBe(true);
+    expect(completed(phoneNear, 'el-movil-del-fondo')).toBe(false);
+
+    const routerNear = join(
+      run(first, [{ type: 'move-device', id: routerId, position: { x: 1040, y: 480 } }]),
+      'Smartphone-1',
+    );
+    expect(computeStatus(lab(routerNear))[phoneId]?.hasInternet).toBe(true);
+    expect(completed(routerNear, 'el-movil-del-fondo')).toBe(false);
   });
 });

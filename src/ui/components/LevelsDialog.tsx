@@ -76,11 +76,16 @@ const LEVEL_TEXT_KEYS: Record<LevelId, { title: UiKey; brief: UiKey; learn: UiKe
     brief: 'levels.el-aula-rotulada.brief',
     learn: 'levels.el-aula-rotulada.learn',
   },
+  'el-movil-del-fondo': {
+    title: 'levels.el-movil-del-fondo.title',
+    brief: 'levels.el-movil-del-fondo.brief',
+    learn: 'levels.el-movil-del-fondo.learn',
+  },
 };
 
 /**
  * The catalogue key of a level's title or brief (S71), read from the typed table above. This is
- * the single seam between `LEVELS` and the dictionaries, and both catalogues carry all ten ids.
+ * the single seam between `LEVELS` and the dictionaries, and both catalogues carry all eleven ids.
  */
 export function levelTextKey(id: LevelId, part: 'title' | 'brief' | 'learn'): UiKey {
   return LEVEL_TEXT_KEYS[id][part];
@@ -111,7 +116,7 @@ export function difficultyBadgeClass(difficulty: LevelDifficulty): string {
 }
 
 /**
- * The level selector (S67, S68): the ten levels of S72 and S74 as a grid ordered by `order`,
+ * The level selector (S67, S68): the eleven levels of S72, S74 and D71 as a grid ordered by `order`,
  * with the difficulty each level declares (S75), the completed badge and the «seguir por aquí»
  * mark of the stored progress, and no lock of any kind — the order is a suggestion, never a
  * requirement.

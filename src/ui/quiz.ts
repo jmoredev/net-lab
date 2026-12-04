@@ -22,6 +22,9 @@ export const QUIZ_DISTRACTORS: Record<DiagnosticMessageCode, DiagnosticMessageCo
   'wifi-disabled': ['router-wifi-off', 'ethernet-disabled', 'not-connected'],
   'not-connected': ['dead-end-cable', 'no-lease', 'router-no-wan'],
   'router-wifi-off': ['wifi-disabled', 'no-lease', 'not-connected'],
+  // S77 allows two or three. The two confusions a student really has here are the router radio
+  // and the cable they think is missing, both plausible for a device that stops navigating.
+  'out-of-coverage': ['router-wifi-off', 'not-connected'],
   'dead-end-cable': ['not-connected', 'router-no-wan', 'no-lease'],
   'no-lease': ['ip-outside-subnet', 'not-connected', 'dead-end-cable'],
   'ip-outside-subnet': ['gateway-wrong', 'ip-duplicate', 'no-lease'],
@@ -47,6 +50,8 @@ export const FREE_LAB_VERDICT: Record<DiagnosticMessageCode, 'direct' | 'quiz'> 
   'ethernet-disabled': 'direct',
   'wifi-disabled': 'direct',
   'router-wifi-off': 'direct',
+  // D66: the circles around the router already show it, so the free lab says it directly.
+  'out-of-coverage': 'direct',
   'dead-end-cable': 'quiz',
   'no-lease': 'quiz',
   'ip-outside-subnet': 'quiz',

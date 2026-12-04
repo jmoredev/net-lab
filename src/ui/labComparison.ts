@@ -1,4 +1,4 @@
-import { createExampleLab } from '../domain/example';
+import { createExampleLab, legacyExampleLabs } from '../domain/example';
 import { deviceNames } from '../i18n';
 import type { Device, Lab, PortRef } from '../domain/types';
 
@@ -19,6 +19,25 @@ export function hasWork(lab: Lab): boolean {
 /** Whether this lab shows the same network `createExampleLab()` builds. */
 export function isExampleLab(lab: Lab): boolean {
   return canonicalExamples().has(canonical(lab));
+}
+
+/**
+ * The example of an earlier version, upgraded to the current one (S98, review R3-001). Lowering
+ * the WiFi radii of L9 moved three clients of the example, and a browser that stored the old one
+ * would open it with the wireless laptop and the phone outside the new circles: associated but
+ * without Internet, in a lab the student never touched. That stored lab is replaced by the current
+ * example in the same language; anything else, including a lab the student edited, is returned
+ * unchanged.
+ */
+export function upgradeLegacyExample(lab: Lab): Lab {
+  const key = canonical(lab);
+  for (const lang of ['es', 'en'] as const) {
+    const names = deviceNames(lang);
+    if (legacyExampleLabs(names).some((legacy) => canonical(legacy) === key)) {
+      return createExampleLab(names);
+    }
+  }
+  return lab;
 }
 
 /**
@@ -87,15 +106,19 @@ function sorted(value: unknown): unknown {
  * The example is deterministic, so its canonical forms are built once and reused: one per
  * language, because its devices are born with the names of the language on screen (D44) and
  * a Spanish example stays the example when the app is read in English, and the other way round.
+ *
+ * The examples of earlier versions are not here: `loadLab` upgrades a stored one to the current
+ * example (`upgradeLegacyExample`), so the old layout never reaches the screen as "the example".
  */
 let exampleKeys: ReadonlySet<string> | null = null;
 
 function canonicalExamples(): ReadonlySet<string> {
   if (exampleKeys === null) {
-    exampleKeys = new Set([
-      canonical(createExampleLab(deviceNames('es'))),
-      canonical(createExampleLab(deviceNames('en'))),
-    ]);
+    const keys = new Set<string>();
+    for (const names of [deviceNames('es'), deviceNames('en')]) {
+      keys.add(canonical(createExampleLab(names)));
+    }
+    exampleKeys = keys;
   }
   return exampleKeys;
 }

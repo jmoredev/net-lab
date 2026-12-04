@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '../../i18n/LanguageProvider';
-import { ANALOGIES, ANALOGY_KEYS, type AnalogyKey } from '../analogies';
+import { ANALOGIES, ANALOGY_KEYS, type Analogy, type AnalogyKey } from '../analogies';
 
 export interface DictionaryDialogProps {
   open: boolean;
@@ -74,6 +74,7 @@ export function DictionaryDialog({ open, onClose }: DictionaryDialogProps) {
                   <div className="dictionary__body">
                     <p className="dictionary__explanation">{entry.explanation}</p>
                     <p className="dictionary__analogy">{entry.analogy}</p>
+                    <AnalogyLists entry={entry} />
                   </div>
                 ) : null}
               </details>
@@ -88,5 +89,40 @@ export function DictionaryDialog({ open, onClose }: DictionaryDialogProps) {
         </button>
       </div>
     </dialog>
+  );
+}
+
+/**
+ * The advantages and the disadvantages an analogy may carry (D73), as two titled lists. An
+ * entry without `pros` and without `cons` renders nothing at all, so every analogy written
+ * before D73 reads exactly as it did. The «?» of the panel draws the same lists with the same
+ * titles (`DevicePanel.tsx`), one block of the catalogue serving both places.
+ */
+export function AnalogyLists({ entry }: { entry: Analogy }) {
+  const { t } = useI18n();
+  if (entry.pros === undefined && entry.cons === undefined) return null;
+  return (
+    <div className="analogy-lists">
+      {entry.pros === undefined ? null : (
+        <div className="analogy-list analogy-list--pros">
+          <p className="analogy-list__title">{t('analogy.pros')}</p>
+          <ul className="analogy-list__items">
+            {entry.pros.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {entry.cons === undefined ? null : (
+        <div className="analogy-list analogy-list--cons">
+          <p className="analogy-list__title">{t('analogy.cons')}</p>
+          <ul className="analogy-list__items">
+            {entry.cons.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   );
 }

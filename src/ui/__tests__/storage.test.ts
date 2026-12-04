@@ -82,6 +82,21 @@ describe('storage: round trip (S31)', () => {
     expect(storage.getItem(STORAGE_KEY)).toBe(serialize(lab));
     expect(loadLab(storage)).toEqual(lab);
   });
+
+  it('keeps a WiFi repeater, which has no port and no address of its own (S94, D70)', () => {
+    let lab = unwrap(addDevice(createLab(), 'router', { x: 120, y: 160 }));
+    lab = unwrap(addDevice(lab, 'repeater', { x: 420, y: 160 }));
+
+    const restored = parseLab(serialize(lab));
+
+    expect(restored).toEqual(lab);
+    expect(restored?.devices[2]).toMatchObject({
+      kind: 'repeater',
+      name: 'Repeater-1',
+      wifiEnabled: true,
+      addressing: 'manual',
+    });
+  });
 });
 
 describe('storage: discarded data (S31)', () => {

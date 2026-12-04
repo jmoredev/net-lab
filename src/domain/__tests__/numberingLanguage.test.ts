@@ -37,6 +37,13 @@ describe('D44: the numbering never repeats across languages', () => {
     expect(lastOf(spanish, 'phone')).toBe('Móvil-2');
   });
 
+  it('gives the next Spanish repeater the number after the English one', () => {
+    const lab = unwrap(addDevice(createLab(), 'repeater', { x: 0, y: 0 }, INGLES));
+    expect(lastOf(lab, 'repeater')).toBe('Repeater-1');
+    const spanish = unwrap(addDevice(lab, 'repeater', { x: 0, y: 0 }, ESPANOL));
+    expect(lastOf(spanish, 'repeater')).toBe('Repetidor-2');
+  });
+
   it('declares every default label the catalogue uses, for every kind and language', () => {
     for (const names of [ESPANOL, INGLES]) {
       for (const kind of Object.keys(names) as DeviceKind[]) {

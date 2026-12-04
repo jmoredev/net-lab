@@ -56,4 +56,25 @@ describe('path: packet route', () => {
     const laptop = s.add('laptop');
     expect(findHops(s.lab, laptop, laptop)).toEqual([]);
   });
+
+  /**
+   * D64: the WiFi edge is drawn only while the client is covered. A joined laptop dragged out
+   * of the circles has no way to the router until it comes back, with no action in between.
+   */
+  it('draws no WiFi edge for a client outside the coverage', () => {
+    const s = scene();
+    const router = s.router();
+    const laptop = s.add('laptop');
+    s.plugWan();
+    s.wifi(laptop);
+    expect(findHops(s.lab, laptop, INTERNET_ID)!.map((hop) => hop.to)).toEqual([router, INTERNET_ID]);
+
+    s.place(laptop, 900, 700);
+
+    expect(findHops(s.lab, laptop, INTERNET_ID)).toBeNull();
+
+    s.place(laptop, 100, 100);
+
+    expect(findHops(s.lab, laptop, INTERNET_ID)!.map((hop) => hop.to)).toEqual([router, INTERNET_ID]);
+  });
 });

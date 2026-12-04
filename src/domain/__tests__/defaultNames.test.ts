@@ -26,17 +26,17 @@ function unwrap<T>(result: Result<T>): T {
 const namesOf = (lab: Lab): string[] => lab.devices.map((device) => device.name);
 
 describe('D44: default names follow the language of creation', () => {
-  it('names a Spanish lab Router, Switch-N, Portátil-N, Ordenador-N and Móvil-N', () => {
+  it('names a Spanish lab Router, Switch-N, Portátil-N, Ordenador-N, Móvil-N and Repetidor-N', () => {
     let lab = createLab();
     const born: string[] = [];
 
-    for (const kind of ['router', 'switch', 'laptop', 'desktop', 'phone'] as const) {
+    for (const kind of ['router', 'switch', 'laptop', 'desktop', 'phone', 'repeater'] as const) {
       const next = unwrap(addDevice(lab, kind, { x: 0, y: 0 }, ESPANOL));
       born.push(next.devices[next.devices.length - 1].name);
       lab = next;
     }
 
-    expect(born).toEqual(['Router', 'Switch-1', 'Portátil-1', 'Ordenador-1', 'Móvil-1']);
+    expect(born).toEqual(['Router', 'Switch-1', 'Portátil-1', 'Ordenador-1', 'Móvil-1', 'Repetidor-1']);
   });
 
   it('keeps a Spanish name short enough for the name limit', () => {
@@ -56,6 +56,7 @@ describe('D44: default names follow the language of creation', () => {
     lab = unwrap(addDevice(lab, 'laptop', { x: 0, y: 0 }, INGLES));
     lab = unwrap(addDevice(lab, 'desktop', { x: 0, y: 0 }, INGLES));
     lab = unwrap(addDevice(lab, 'phone', { x: 0, y: 0 }, INGLES));
+    lab = unwrap(addDevice(lab, 'repeater', { x: 0, y: 0 }, INGLES));
 
     expect(namesOf(lab)).toEqual([
       'Internet',
@@ -64,6 +65,7 @@ describe('D44: default names follow the language of creation', () => {
       'Laptop-1',
       'PC-1',
       'Smartphone-1',
+      'Repeater-1',
     ]);
   });
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { computeStatus } from '../diagnostics';
+import { computeLeases, computeStatus } from '../diagnostics';
+import { getDevice } from '../lab';
+import { WIFI_RANGE } from '../coverage';
 import { scene } from './helpers';
 
 describe('diagnostics: reachable network', () => {
@@ -165,5 +167,117 @@ describe('diagnostics: reasons in priority order', () => {
     expect(s.status(router).hasInternet).toBe(false);
     s.plugWan();
     expect(s.status(router).hasInternet).toBe(true);
+  });
+});
+
+/**
+ * D64 and D66: coverage is derived from the positions, so a device that leaves the circles
+ * keeps its remembered network and loses its way out, and coming back needs no action.
+ */
+describe('diagnostics: the WiFi coverage (D64, D66)', () => {
+  const FAR = { x: 900, y: 700 };
+  const NEAR = { x: 100, y: 100 };
+
+  it('reports a joined laptop dragged out of coverage, keeping its remembered network', () => {
+    const s = scene();
+    s.router();
+    const laptop = s.add('laptop');
+    s.plugWan();
+    s.wifi(laptop);
+    expect(s.status(laptop).hasInternet).toBe(true);
+
+    s.place(laptop, FAR.x, FAR.y);
+
+    const status = s.status(laptop);
+    expect(getDevice(s.lab, laptop)?.wifiAssociated).toBe(true);
+    expect(status.hasInternet).toBe(false);
+    expect(status.inNetwork).toBe(false);
+    expect(status.reason).toMatchObject({
+      code: 'out-of-coverage',
+      text: 'Este dispositivo está fuera de la cobertura WiFi.',
+    });
+  });
+
+  it('restores access on its own when the device comes back inside', () => {
+    const s = scene();
+    s.router();
+    const laptop = s.add('laptop');
+    s.plugWan();
+    s.wifi(laptop);
+    s.place(laptop, FAR.x, FAR.y);
+    expect(s.status(laptop).reason?.code).toBe('out-of-coverage');
+
+    s.place(laptop, NEAR.x, NEAR.y);
+
+    const status = s.status(laptop);
+    expect(status.reason).toBeNull();
+    expect(status.hasInternet).toBe(true);
+    expect(status.ip).not.toBeNull();
+  });
+
+  it('says out of coverage, not not-connected, for a far device that never joined', () => {
+    const s = scene();
+    s.router();
+    const laptop = s.add('laptop');
+    s.place(laptop, FAR.x, FAR.y);
+
+    expect(s.status(laptop).reason).toMatchObject({
+      code: 'out-of-coverage',
+      text: 'Este dispositivo está fuera de la cobertura WiFi.',
+    });
+  });
+
+  it('keeps router-wifi-off ahead of out-of-coverage (D66)', () => {
+    const s = scene();
+    s.router();
+    const laptop = s.add('laptop');
+    s.place(laptop, FAR.x, FAR.y);
+    s.routerWifi(false);
+
+    expect(s.status(laptop).reason?.code).toBe('router-wifi-off');
+  });
+
+  it('counts the edge of the big circle as covered', () => {
+    const s = scene();
+    const router = s.router();
+    const laptop = s.add('laptop');
+    s.place(router, 0, 0);
+    s.place(laptop, WIFI_RANGE['2.4'], 0);
+    s.wifi(laptop);
+
+    expect(s.status(laptop).reason?.code).toBe('router-no-wan');
+    expect(s.status(laptop).inNetwork).toBe(true);
+  });
+
+  it('keeps the cable ahead of the coverage: a far laptop wired to the router navigates', () => {
+    const s = scene();
+    const router = s.router();
+    const laptop = s.add('laptop');
+    s.plugWan();
+    s.cable(laptop, 'eth', router, 'lan1');
+    s.place(laptop, FAR.x, FAR.y);
+
+    const status = s.status(laptop);
+    expect(status.reason).toBeNull();
+    expect(status.hasInternet).toBe(true);
+    expect(status.ip).toBe('192.168.1.2');
+  });
+
+  it('hands no DHCP lease to a client outside the coverage', () => {
+    const s = scene();
+    s.router();
+    s.plugWan();
+    const near = s.add('laptop');
+    s.wifi(near);
+    s.place(near, NEAR.x, NEAR.y);
+    const far = s.add('laptop');
+    s.wifi(far);
+    s.place(far, FAR.x, FAR.y);
+
+    const leases = computeLeases(s.lab);
+
+    expect(leases.has(near)).toBe(true);
+    expect(leases.has(far)).toBe(false);
+    expect(getDevice(s.lab, far)?.wifiAssociated).toBe(true);
   });
 });

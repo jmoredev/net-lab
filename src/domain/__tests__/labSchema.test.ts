@@ -49,6 +49,14 @@ describe('labSchema: accepts what the domain builds', () => {
   it('accepts the empty lab, which has no router yet', () => {
     expect(validateLab(createLab()).ok).toBe(true);
   });
+
+  it('accepts a WiFi repeater, which still matches the schema (S94, D70)', () => {
+    const lab = unwrap(addDevice(createLab(), 'repeater', { x: 120, y: 160 }));
+    const result = validateLab(lab);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.lab.devices[1].kind).toBe('repeater');
+  });
 });
 
 describe('labSchema: structure', () => {

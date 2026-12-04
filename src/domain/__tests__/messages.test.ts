@@ -4,10 +4,12 @@ import {
   INTERNET_ID,
   addDevice,
   connectCable,
+  connectWifi,
   deleteDevice,
   renameDevice,
   setDhcpRange,
   setRouterLanIp,
+  moveDevice,
   type Lab,
   type Result,
 } from '../lab';
@@ -176,6 +178,19 @@ const failures: FailureCase[] = [
     error: 'La dirección del router no puede terminar en .0 ni en .255.',
   },
   {
+    name: 'joining the WiFi from outside the coverage',
+    run: () => {
+      const s = scene();
+      s.router();
+      const laptop = s.add('laptop');
+      s.lab = moveDevice(s.lab, laptop, { x: 900, y: 700 });
+      return connectWifi(s.lab, laptop, true);
+    },
+    code: 'out-of-coverage',
+    params: undefined,
+    error: 'Este dispositivo está fuera de la cobertura WiFi.',
+  },
+  {
     name: 'deleting the Internet node',
     run: () => {
       const s = scene();
@@ -232,6 +247,7 @@ const codes: Record<DomainMessageCode, true> = {
   'no-wifi': true,
   'no-wifi-network': true,
   'not-connected': true,
+  'out-of-coverage': true,
   'phone-no-cable': true,
   'port-missing': true,
   'port-occupied': true,
@@ -252,7 +268,7 @@ describe('domain messages: the code catalogue', () => {
   it('lists every code once and keeps them kebab-case', () => {
     const listed = Object.keys(codes);
     // A key written twice in the literal collapses silently, so the count is explicit.
-    expect(listed).toHaveLength(40);
+    expect(listed).toHaveLength(41);
     expect(listed.every((code) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(code))).toBe(true);
   });
 });

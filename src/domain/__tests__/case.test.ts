@@ -8,12 +8,14 @@
  */
 import { describe, expect, it, vi } from 'vitest';
 import { translate } from '../../i18n';
+import { repeaterUplink } from '../coverage';
 import { computeStatus } from '../diagnostics';
 import { createExampleLab } from '../example';
 import {
   INTERNET_ID,
   addDevice,
   connectCable,
+  connectWifi,
   createLab,
   deleteDevice,
   macFor,
@@ -434,6 +436,44 @@ describe('case codec: the payload', () => {
 /* ------------------------------------------------------------------------------------
  * 4. One field, three shapes (S53)
  * ---------------------------------------------------------------------------------- */
+
+/* ------------------------------------------------------------------------------------
+ * The repeater travels as one more kind (S94, D70)
+ * ---------------------------------------------------------------------------------- */
+
+describe('case codec: a case with a WiFi repeater (S94, D70)', () => {
+  /** A router, one repeater joined to it and a phone served by the repeater. */
+  function labWithRepeater(): Lab {
+    let lab = unwrap(addDevice(createLab(), 'router', { x: 0, y: 0 }));
+    lab = unwrap(addDevice(lab, 'repeater', { x: 200, y: 0 }));
+    lab = unwrap(addDevice(lab, 'phone', { x: 400, y: 0 }));
+    return unwrap(connectWifi(lab, lab.devices[3].id, true));
+  }
+
+  it('writes the repeater as one more value of the device kind, with no new field', () => {
+    const payload = readPayload(encode({ meta: null, lab: labWithRepeater() }));
+
+    expect(payload.lab.dispositivos.map((device) => device.k)).toEqual([
+      'router',
+      'repeater',
+      'phone',
+    ]);
+    // D70: the payload of a repeater carries exactly the fields every device already had.
+    expect(Object.keys(payload.lab.dispositivos[1]).sort()).toEqual(
+      ['asoc', 'eth', 'k', 'n', 'wifi', 'x', 'y'],
+    );
+  });
+
+  it('round trips the lab, the join it derives and the diagnosis of its client', () => {
+    const lab = labWithRepeater();
+    const round = decode(encode({ meta: null, lab })).lab;
+
+    expect(round).toEqual(lab);
+    // `d2` is the deterministic id of the second payload device (S61).
+    expect(repeaterUplink(round, round.devices[2])).toEqual({ emitterId: 'd1', band: '5' });
+    expect(computeStatus(round).d2.reason).toBeNull();
+  });
+});
 
 describe('case codec: the three shapes of a link', () => {
   it('accepts a full URL, a bare fragment and a bare code as the same case', () => {

@@ -1,4 +1,5 @@
 import { useEffect, useState, type Dispatch, type ReactNode } from 'react';
+import { repeaterUplink, wifiLinkFor, type WifiBand, type WifiLink } from '../../domain/coverage';
 import type { DeviceStatus, Diagnosis } from '../../domain/diagnostics';
 import { availablePorts, getDevice, portsOf, type Lab, type Link } from '../../domain/lab';
 import {
@@ -15,6 +16,7 @@ import { deviceKindLabel, modeLabel, deviceLabel, portLabel } from '../format';
 import type { LabAction, LabState, PanelBlock, PanelFailure } from '../labReducer';
 import { hintKey, optionKey, quizAppliesTo, quizOptions, reasonHidden, type QuizGate } from '../quiz';
 import { DeviceGlyph } from './DeviceGlyph';
+import { AnalogyLists } from './DictionaryDialog';
 
 /**
  * Why a packet could not leave: the diagnosis of the device that blocks it, or the fact
@@ -88,6 +90,10 @@ export function DevicePanel({
   const status = statuses[device.id];
   const isInternet = device.kind === 'internet';
   const online = status?.hasInternet === true;
+  /** Whether the device has any way to connect: a socket to plug or an address to configure. */
+  const hasConnections = caps.addressable || caps.ports.length > 0;
+  /** D47.7: the send block needs an endpoint, and a device with no address cannot be one. */
+  const canSend = device.kind !== 'switch' && device.kind !== 'repeater';
 
   return (
     <aside className="panel" aria-label={t('panel.label')}>
@@ -120,6 +126,11 @@ export function DevicePanel({
         {t(online ? 'status.online' : 'status.offline')}
       </p>
 
+      {/* D65 and D67: the band and the emitter a client reaches the network with, or the join
+          of a repeater. A client out of coverage says nothing here: its diagnosis already does
+          (D66), and a repeater outside the router says exactly that. */}
+      <WifiLinkRow device={device} lab={lab} glossary={glossary} />
+
       {/* D47.3: the diagnosis of S22, or the question of S76, right under the state. */}
       {status?.reason ? (
         <section className="panel__section" data-block="diagnosis">
@@ -149,16 +160,20 @@ export function DevicePanel({
       ) : null}
 
       {/* D47.4 and D52: the connections. A client chooses the medium and then reads the
-          controls of that medium; a router, a switch or the Internet node only use a cable. */}
-      <section className="panel__section" data-block="connections">
-        <h3 className="panel__subtitle">{t('panel.connections')}</h3>
-        {caps.addressable ? (
-          <ClientConnections device={device} lab={lab} dispatch={dispatch} glossary={glossary} />
-        ) : (
-          <CableConnections lab={lab} device={device} dispatch={dispatch} glossary={glossary} />
-        )}
-        <PanelFailure failure={state.panelFailure} block="connections" />
-      </section>
+          controls of that medium; a router, a switch or the Internet node only use a cable.
+          A device with neither a socket nor an address — the repeater of D67 — connects to
+          nothing, so the block is not drawn for it. */}
+      {hasConnections ? (
+        <section className="panel__section" data-block="connections">
+          <h3 className="panel__subtitle">{t('panel.connections')}</h3>
+          {caps.addressable ? (
+            <ClientConnections device={device} lab={lab} dispatch={dispatch} glossary={glossary} />
+          ) : (
+            <CableConnections lab={lab} device={device} dispatch={dispatch} glossary={glossary} />
+          )}
+          <PanelFailure failure={state.panelFailure} block="connections" />
+        </section>
+      ) : null}
 
       {/* D47.5: its address on the network, always in sight, with the mode and the manual
           fields the levels ask the student to write. */}
@@ -188,8 +203,9 @@ export function DevicePanel({
         <CableList lab={lab} device={device} dispatch={dispatch} />
       </Disclosure>
 
-      {/* D47.7: sending a test packet, folded and closed. A switch cannot be an endpoint (D1). */}
-      {device.kind === 'switch' ? null : (
+      {/* D47.7: sending a test packet, folded and closed. A switch cannot be an endpoint (D1),
+          and neither can a repeater, which has no address to send from (D67). */}
+      {canSend ? (
         <Disclosure title={t('panel.send')} block="send" resetKey={device.id}>
           <SendSection
             device={device}
@@ -201,7 +217,7 @@ export function DevicePanel({
             inLevel={inLevel}
           />
         </Disclosure>
-      )}
+      ) : null}
 
       {/* D47.8: removing the device, after the disclosures and never inside one. */}
       {isInternet ? null : (
@@ -245,6 +261,8 @@ const GLOSSARY_TERM: Partial<Record<AnalogyKey, UiKey>> = {
   gateway: 'glossary.gateway',
   wifi: 'glossary.wifi',
   cable: 'glossary.cable',
+  band24: 'glossary.band24',
+  band5: 'glossary.band5',
 };
 
 /** The id the button points at with `aria-controls`, and the explanation carries. */
@@ -275,8 +293,9 @@ function GlossaryToggle({ term, glossary }: { term: AnalogyKey; glossary: Glossa
 }
 
 /**
- * The explanation and the analogy of a term, right below the row that carries the «?» (D46).
- * It renders nothing while it is closed, so a glossary nobody opened is not read either.
+ * The explanation and the analogy of a term, right below the row that carries the «?» (D46),
+ * with the advantages and the disadvantages the entry carries (D73). It renders nothing while
+ * it is closed, so a glossary nobody opened is not read either.
  */
 function GlossaryPanel({ term, glossary }: { term: AnalogyKey; glossary: Glossary }) {
   const { lang } = useI18n();
@@ -286,7 +305,98 @@ function GlossaryPanel({ term, glossary }: { term: AnalogyKey; glossary: Glossar
     <div className="glossary" id={glossaryId(term)}>
       <p className="glossary__explanation">{entry.explanation}</p>
       <p className="glossary__analogy">{entry.analogy}</p>
+      <AnalogyLists entry={entry} />
     </div>
+  );
+}
+
+/* ------------------------------------------------------------------------------------
+ * The band and the emitter of a link (D65, D67)
+ * ---------------------------------------------------------------------------------- */
+
+/** The term of the analogy that explains one band, which is also the label of its «?» (D73). */
+function bandTerm(band: WifiBand): AnalogyKey {
+  return band === '5' ? 'band5' : 'band24';
+}
+
+/** The name of the key that writes a band: the canvas and the panel say the same two words. */
+function bandKey(band: WifiBand): UiKey {
+  return band === '5' ? 'band.5' : 'band.24';
+}
+
+/**
+ * The link of a device, derived on every read (D64, D65, D67): a client shows the band and the
+ * emitter it is connected through while its association and the coverage both hold, and a
+ * repeater shows the band it joined the router on, or that the router does not reach it.
+ *
+ * Nothing is written on the device by this row: dragging it out of a circle takes the line away
+ * and brings the diagnosis back, and dragging it in restores the line, with no action between.
+ */
+function WifiLinkRow({
+  device,
+  lab,
+  glossary,
+}: {
+  device: Device;
+  lab: Lab;
+  glossary: Glossary;
+}) {
+  const { t } = useI18n();
+  if (device.kind === 'repeater') {
+    const uplink = repeaterUplink(lab, device);
+    if (uplink === null) {
+      return <p className="panel__row panel__band">{t('panel.repeaterOutside')}</p>;
+    }
+    const term = bandTerm(uplink.band);
+    return (
+      <BandRow
+        text={t('panel.repeaterUplink', { band: t(bandKey(uplink.band)), device: emitterName(t, lab, uplink) })}
+        term={term}
+        glossary={glossary}
+      />
+    );
+  }
+
+  // A client that is not associated has no band to show: its diagnosis says why (S95, D66).
+  const link = device.wifiAssociated ? wifiLinkFor(lab, device) : null;
+  if (link === null) return null;
+  return (
+    <BandRow
+      text={t('panel.wifiBand', { band: t(bandKey(link.band)), device: emitterName(t, lab, link) })}
+      term={bandTerm(link.band)}
+      glossary={glossary}
+    />
+  );
+}
+
+/** The name of the emitter of a link, as the student reads it on the canvas (D44). */
+function emitterName(t: (key: UiKey) => string, lab: Lab, link: WifiLink): string {
+  return getDevice(lab, link.emitterId)?.name ?? t('canvas.unknownDevice');
+}
+
+/**
+ * One row of the panel with the band and its «?» (D73): the explanation of the band opens right
+ * below the line it belongs to, like every other glossary of the panel (D46).
+ */
+function BandRow({
+  text,
+  term,
+  glossary,
+}: {
+  text: string;
+  term: AnalogyKey;
+  glossary: Glossary;
+}) {
+  return (
+    <>
+      <p className="panel__row panel__band">
+        <span className="panel__key">
+          {text}
+          <GlossaryToggle term={term} glossary={glossary} />
+        </span>
+      </p>
+      <GlossaryPanel term={term} glossary={glossary} />
+    </>
   );
 }
 
@@ -481,6 +591,8 @@ function conceptsFor(device: Device): AnalogyKey[] {
   if (device.kind === 'router') return ['router', 'gateway', 'wan', 'lan', 'dhcp', 'subnet', 'nat'];
   if (device.kind === 'switch') return ['switch', 'lan', 'cable'];
   if (device.kind === 'internet') return ['internet', 'wan'];
+  // D67: a repeater has no address of its own, so it teaches what it does and not the IP.
+  if (device.kind === 'repeater') return ['repeater', 'coverage', 'wifi', 'band24', 'band5'];
 
   const caps = CAPABILITIES[device.kind];
   const keys: AnalogyKey[] = ['ip', 'mac', device.addressing === 'manual' ? 'manualIp' : 'dhcp', 'gateway'];
@@ -1285,7 +1397,11 @@ function sendTargets(
   const targets = lab.devices
     .filter(
       (candidate) =>
-        candidate.id !== origin.id && candidate.kind !== 'internet' && candidate.kind !== 'switch',
+        candidate.id !== origin.id &&
+        candidate.kind !== 'internet' &&
+        candidate.kind !== 'switch' &&
+        // D67: a repeater has no address, so a packet cannot be sent to it nor from it.
+        candidate.kind !== 'repeater',
     )
     .map((candidate) => ({
       id: candidate.id,

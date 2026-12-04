@@ -7,6 +7,11 @@
   --accent: #1f6feb;
   --state-online: #1a7f37;
   --state-offline: #c62828;
+  /* The two bands of the WiFi (D69): two hues that are told apart at a glance. They only tint the
+     soft circles of the canvas and write the label of each one, so they never compete with the
+     states of the devices, which are green and red in words as well as in colour (D60). */
+  --band-24: #0f766e;
+  --band-5: #6d28d9;
   /* The three difficulties of a level (S75): green, orange and red. They colour the badge of a
      card, which always writes the word, so the colour is reinforcement and never the answer. */
   --level-easy: #1a7f37;
@@ -540,6 +545,41 @@ body {
   fill: var(--surface);
 }
 
+/* The two circles of an emitter (D69): a soft tint behind the devices, each band with its own
+   hue, a thin stroke and no fill that hides anything. 5 GHz is drawn inside 2,4 GHz because its
+   range is the smaller one (D63), and its dashed stroke tells the two apart without colour. */
+.wifi-coverage__circle {
+  fill-opacity: 0.06;
+  stroke-width: 2;
+  stroke-opacity: 0.45;
+}
+
+/* The hue of each band, shared by its circle and by its label. */
+.wifi-coverage__band--2-4 {
+  fill: var(--band-24);
+  stroke: var(--band-24);
+}
+
+.wifi-coverage__band--5 {
+  fill: var(--band-5);
+  stroke: var(--band-5);
+}
+
+/* The dashed stroke of 5 GHz tells the two circles apart even without seeing the colour. */
+.wifi-coverage__circle.wifi-coverage__band--5 {
+  stroke-dasharray: 10 8;
+}
+
+/* The label of a circle (D69): the hue of its band over a soft surface halo, so it reads on the
+   tint and over whatever stands behind it. Its size is a number of the SVG (D59). */
+.wifi-coverage__label {
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4;
+  stroke-opacity: 0.9;
+}
+
 /* Route of the packet (S23): one highlighted stroke, so the path is visible, not only the dot. */
 .route__stroke {
   fill: none;
@@ -825,6 +865,13 @@ body {
   align-items: center;
   gap: 6px;
   color: var(--text-muted);
+}
+
+/* D65 and D67: the line that says on which band and through whom a device reaches the network.
+   It is a sentence and not a key/value pair, so it reads as the answer it is, and its key keeps
+   the full width instead of leaving the value column empty. */
+.panel__band .panel__key {
+  color: var(--text);
 }
 
 .panel__value {
@@ -1239,6 +1286,39 @@ body {
 
 .glossary__analogy {
   margin: 0;
+  color: var(--text-muted);
+}
+
+/* The advantages and the disadvantages of an analogy (D73): the same two lists in the «?» of
+   the panel and in the dictionary, side by side while they fit and one under the other when
+   they do not. */
+.analogy-lists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding-top: 4px;
+}
+
+.analogy-list {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.analogy-list__title {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.analogy-list--cons .analogy-list__title {
+  color: var(--text-muted);
+}
+
+.analogy-list__items {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  font-size: 0.875rem;
   color: var(--text-muted);
 }
 

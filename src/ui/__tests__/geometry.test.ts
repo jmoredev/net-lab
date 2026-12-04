@@ -91,6 +91,7 @@ describe('geometry: port anchors (S32)', () => {
     { kind: 'desktop', sides: [['eth', 'left']] },
     { kind: 'internet', sides: [['wan', 'bottom']] },
     { kind: 'phone', sides: [] },
+    { kind: 'repeater', sides: [] },
   ];
 
   it('gives every kind its ports, each one on its documented side', () => {

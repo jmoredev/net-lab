@@ -74,6 +74,19 @@ function learnLine(language: typeof ES | typeof EN, id: LevelId): string {
   );
 }
 
+/**
+ * The sentence of the goal that holds devices in place (D71), with the names of the lab on screen
+ * and the conjunction of the language, exactly as the band writes it.
+ */
+function staysPut(language: typeof ES | typeof EN, ...names: string[]): string {
+  const joined = names.reduce((list, name) =>
+    list === ''
+      ? name
+      : language['levels.namesJoin'].replace('{names}', list).replace('{next}', name),
+  '');
+  return language['levels.goalStaysPut'].replace('{names}', joined);
+}
+
 /** The cards of the selector, in the order they are drawn, in the language on screen. */
 function cards(): HTMLElement[] {
   return within(screen.getByRole('dialog'))
@@ -184,5 +197,25 @@ describe('every level says what it is practised with (D58)', () => {
     const englishBand = screen.getByRole('region', { name: EN['levels.panelTitle'] });
     expect(within(englishBand).getByText(learnLine(EN, 'enchufa-portatil'))).not.toBeNull();
     expect(within(englishBand).queryByText(learnLine(ES, 'enchufa-portatil'))).toBeNull();
+  });
+
+  /**
+   * D71: the eleventh level carries a goal no other level has, and it has to read as a sentence
+   * in both languages, with the names of the lab on screen and the conjunction of each one.
+   */
+  it('writes the «stay where the level put them» goal in both languages (D71)', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await enterLevel(user, ES['levels.el-movil-del-fondo.title']);
+
+    // The lab is Spanish, so the two devices are the ones the level just built.
+    expect(within(band()).getByText(staysPut(ES, 'Router', 'Móvil-1'))).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'ENG' }));
+
+    const englishBand = screen.getByRole('region', { name: EN['levels.panelTitle'] });
+    expect(within(englishBand).getByText(staysPut(EN, 'Router', 'Móvil-1'))).not.toBeNull();
+    expect(within(englishBand).queryByText(staysPut(ES, 'Router', 'Móvil-1'))).toBeNull();
   });
 });

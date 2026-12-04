@@ -19,6 +19,7 @@ import {
   addDevice,
   connectWifi,
   createLab,
+  moveDevice,
   renameDevice,
   setAddressing,
   setDhcpRange,
@@ -27,7 +28,7 @@ import {
 } from '../../domain/lab';
 import { levelsIn, type Level } from '../../domain/levels';
 
-/** The ten levels as the domain builds them with no language at hand, which is English (D44). */
+/** The eleven levels as the domain builds them with no language at hand, which is English (D44). */
 const LEVELS = levelsIn();
 import type { Result } from '../../domain/types';
 import { ES } from '../../i18n/es';
@@ -79,6 +80,23 @@ function solvedLevel10(): Lab {
   const level = levelOf('el-aula-rotulada');
   const router = unwrap(renameDevice(level.startLab, idOf(level.startLab, 'Router'), 'Router-2B'));
   return unwrap(renameDevice(router, idOf(level.startLab, 'PC-1'), 'PC-Docente'));
+}
+
+/**
+ * Level 11 solved with the plain mutators (D71): a repeater halfway, where both circles reach, and
+ * the phone joined to the WiFi through it. Nothing was moved.
+ */
+function solvedLevel11(): Lab {
+  const level = levelOf('el-movil-del-fondo');
+  const withRepeater = unwrap(addDevice(level.startLab, 'repeater', { x: 500, y: 380 }));
+  return unwrap(connectWifi(withRepeater, idOf(withRepeater, 'Smartphone-1'), true));
+}
+
+/** Level 11 with the phone dragged next to the router: it navigates, and the level is not solved. */
+function draggedPhoneLevel11(): Lab {
+  const level = levelOf('el-movil-del-fondo');
+  const phoneId = idOf(level.startLab, 'Smartphone-1');
+  return unwrap(connectWifi(moveDevice(level.startLab, phoneId, { x: 220, y: 260 }), phoneId, true));
 }
 
 /** Work of the student's own: entering a level would replace it (S68, S55). */
@@ -166,6 +184,17 @@ function routerNetworkSentence(ip: string, start: number, end: number): string {
 /** The goal sentence of a renaming goal: the name now and the one the level asks for (S73). */
 function namedSentence(name: string, target: string): string {
   return ES['levels.goalDeviceNamed'].replace('{name}', name).replace('{target}', target);
+}
+
+/**
+ * The goal sentence of a «siguen en su sitio» goal (D71): the names of the devices it holds,
+ * joined with the conjunction the catalogue gives, exactly as the panel writes them.
+ */
+function staysPutSentence(...names: string[]): string {
+  const joined = names.reduce((list, name) =>
+    list === '' ? name : ES['levels.namesJoin'].replace('{names}', list).replace('{next}', name),
+  '');
+  return ES['levels.goalStaysPut'].replace('{names}', joined);
 }
 
 /** Opens the selector from the header and enters one level by its title (S67, S68). */
@@ -528,9 +557,9 @@ describe('GoalsPanel: the goals follow the lab (S69)', () => {
     expect(onCompleted).toHaveBeenCalledTimes(1);
   });
 
-  it('offers going back to the selector instead of a next level on the tenth (S69, S74)', () => {
-    const level = levelOf('el-aula-rotulada');
-    renderPanel(level, solvedLevel10(), null, vi.fn(), {
+  it('offers going back to the selector instead of a next level on the eleventh (S69, D71)', () => {
+    const level = levelOf('el-movil-del-fondo');
+    renderPanel(level, solvedLevel11(), null, vi.fn(), {
       superados: LEVELS.map((entry) => entry.id),
       ultimo: level.id,
     });
@@ -544,16 +573,52 @@ describe('GoalsPanel: the goals follow the lab (S69)', () => {
 
   it('says the walk is over only when every level of LEVELS is completed (S67, R3-001)', () => {
     const level = levelOf('el-aula-rotulada');
-    // The tenth level is the last of the order, so no next level is offered. The all-complete
-    // sentence, though, is about the ten levels and not about being on the tenth: the jump of
-    // S67 lets a student land here with nine levels still pending.
-    renderPanel(level, solvedLevel10(), null, vi.fn(), {
+    // The tenth level is no longer the last of the order — the eleventh of D71 comes after it —,
+    // so the harness plays it as a level with a next one. The all-complete sentence, though, is
+    // about the eleven levels and not about being on the tenth: the jump of S67 lets a student
+    // land here with ten levels still pending.
+    renderPanel(level, solvedLevel10(), vi.fn(), vi.fn(), {
       superados: ['el-aula-rotulada'],
       ultimo: level.id,
     });
 
     expect(within(goalsPanel()).getByRole('status').textContent).toBe(ES['levels.done']);
     expect(within(goalsPanel()).queryByText(ES['levels.finishedAll'])).toBeNull();
+    expect(
+      within(goalsPanel()).getByRole('button', { name: ES['levels.backToLevels'] }),
+    ).not.toBeNull();
+  });
+
+  it('holds the router and the phone where the level put them, in green from the start (D71)', () => {
+    const level = levelOf('el-movil-del-fondo');
+    const { rerender } = renderPanel(level, level.startLab, vi.fn());
+
+    // «Router y Smartphone-1 siguen en su sitio» is the frame of the level, not its answer: it is
+    // already green while the phone — the other goal — is out of coverage and red.
+    expect(metOf(staysPutSentence('Router', 'Smartphone-1'))).toBe('true');
+    expect(metOf(onlineSentence('Smartphone-1'))).toBe('false');
+    expect(statusBanner()).toBeNull();
+
+    // Dragging the phone next to the router does give it the Internet, and it turns the rule red:
+    // the level keeps asking for the repeater instead of the easy way round (D71).
+    rerender(draggedPhoneLevel11());
+    expect(metOf(onlineSentence('Smartphone-1'))).toBe('true');
+    expect(metOf(staysPutSentence('Router', 'Smartphone-1'))).toBe('false');
+    expect(statusBanner()).toBeNull();
+  });
+
+  it('ends the walk on the eleventh level, once the repeater is in place (D71)', () => {
+    const level = levelOf('el-movil-del-fondo');
+    renderPanel(level, solvedLevel11(), null, vi.fn(), {
+      superados: LEVELS.map((entry) => entry.id),
+      ultimo: level.id,
+    });
+
+    expect(metOf(onlineSentence('Smartphone-1'))).toBe('true');
+    expect(metOf(staysPutSentence('Router', 'Smartphone-1'))).toBe('true');
+    expect(within(goalsPanel()).getByText(ES['levels.finishedAll'])).not.toBeNull();
+    // The last level of the walk only offers going back (S69).
+    expect(within(goalsPanel()).queryByRole('button', { name: ES['levels.next'] })).toBeNull();
     expect(
       within(goalsPanel()).getByRole('button', { name: ES['levels.backToLevels'] }),
     ).not.toBeNull();
@@ -844,7 +909,7 @@ describe('the configuration levels of S74 in the app (S73, S74)', () => {
     expect(loadLevelProgress().ultimo).toBe('el-aula-rotulada');
   });
 
-  it('solves level 10 by renaming two devices, and ends the walk there', async () => {
+  it('solves level 10 by renaming two devices, and the walk goes on to level 11', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -860,21 +925,28 @@ describe('the configuration levels of S74 in the app (S73, S74)', () => {
     await fill(user, ES['field.name'], 'PC-Docente');
 
     expect(within(goalsPanel()).getByRole('status').textContent).toBe(ES['levels.done']);
-    // The last level of the walk is the one with the highest order: only going back is offered.
-    expect(within(goalsPanel()).queryByRole('button', { name: ES['levels.next'] })).toBeNull();
-    expect(
-      within(goalsPanel()).getByRole('button', { name: ES['levels.backToLevels'] }),
-    ).not.toBeNull();
-    // Nine levels are still pending, so the walk is not over and the panel does not say it is
-    // (S67, R3-001): the sentence is about the ten levels, not about standing on the tenth.
+    // Level 10 keeps its number and is no longer the end of the walk: the eleventh level of the
+    // repeater comes after it (D71), so going on is offered.
+    const next = within(goalsPanel()).getByRole('button', { name: ES['levels.next'] });
+    expect(next).not.toBeNull();
+    // Ten levels are still pending, so the walk is not over and the panel does not say it is
+    // (S67, R3-001).
     expect(within(goalsPanel()).queryByText(ES['levels.finishedAll'])).toBeNull();
+
+    // And the next level of the data is the new one, with its own lab on screen (S69, D71).
+    await user.click(next);
+    expect(
+      within(goalsPanel()).getByRole('heading', { name: ES['levels.el-movil-del-fondo.title'] }),
+    ).not.toBeNull();
+    expect(canvasCaption('Móvil-1')).not.toBeNull();
+    expect(loadLevelProgress().ultimo).toBe('el-movil-del-fondo');
   });
 
-  it('says the walk is over when the tenth level closes a complete progress (R3-001)', async () => {
+  it('does not call the walk over while the eleventh level is still pending (R3-001)', async () => {
     const user = userEvent.setup();
-    // The nine levels before it were completed in earlier classes (S66).
+    // The ten levels before the repeater challenge were completed in earlier classes (S66).
     saveLevelProgress({
-      superados: LEVELS.map((level) => level.id).filter((id) => id !== 'el-aula-rotulada'),
+      superados: LEVELS.map((level) => level.id).filter((id) => id !== 'el-movil-del-fondo'),
       ultimo: 'la-red-del-otro-aula',
     });
     render(<App />);
@@ -885,11 +957,12 @@ describe('the configuration levels of S74 in the app (S73, S74)', () => {
     selectDevice('Ordenador-1');
     await fill(user, ES['field.name'], 'PC-Docente');
 
-    expect(loadLevelProgress().superados).toHaveLength(LEVELS.length);
-    expect(within(goalsPanel()).getByText(ES['levels.finishedAll'])).not.toBeNull();
-    expect(
-      within(goalsPanel()).getByRole('button', { name: ES['levels.backToLevels'] }),
-    ).not.toBeNull();
+    expect(loadLevelProgress().superados).toHaveLength(LEVELS.length - 1);
+    expect(loadLevelProgress().superados).not.toContain('el-movil-del-fondo');
+    // One level of the walk is still pending, so the sentence about the whole walk stays away
+    // and going on to it is offered (D71).
+    expect(within(goalsPanel()).queryByText(ES['levels.finishedAll'])).toBeNull();
+    expect(within(goalsPanel()).getByRole('button', { name: ES['levels.next'] })).not.toBeNull();
   });
 
   it('jumps straight to the tenth level and does not claim the walk is over (S67, R3-001)', async () => {

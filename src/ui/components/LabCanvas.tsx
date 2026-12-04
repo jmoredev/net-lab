@@ -8,6 +8,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { DeviceStatus } from '../../domain/diagnostics';
+import { WIFI_RANGE, repeaterUplink, wifiEmitters, type WifiBand } from '../../domain/coverage';
 import { getDevice, portIsFree, type Lab, type Link } from '../../domain/lab';
 import { CAPABILITIES, type Device, type DeviceKind, type Point, type PortRef } from '../../domain/types';
 import { deviceNames } from '../../i18n';
@@ -23,12 +24,14 @@ import {
   PORT_LABEL_FONT,
   PORT_RADIUS,
   STATUS_TAG_FONT,
+  WIFI_LABEL_FONT,
   clampPosition,
   deviceCenter,
   findPortAt,
   portAnchorFor,
   portAnchors,
   renderPosition,
+  wifiLabel,
   type PortAnchor,
   type PortSide,
 } from '../geometry';
@@ -429,6 +432,19 @@ export function LabCanvas({
           </g>
         ) : null}
 
+        {/* D69: the two circles of every emitter, behind the devices and without taking the
+            pointer. The router draws nothing while its WiFi is off and an unjoined repeater
+            draws nothing, because both are absent from `wifiEmitters` (D67). */}
+        <g className="wifi-coverage" pointerEvents="none" aria-hidden="true">
+          {wifiEmitters(lab).map((emitter) => (
+            <WifiCoverage
+              key={emitter.deviceId}
+              emitterId={emitter.deviceId}
+              centre={{ x: emitter.position.x + DEVICE_SIZE / 2, y: emitter.position.y + DEVICE_SIZE / 2 }}
+            />
+          ))}
+        </g>
+
         {isEmpty ? (
           <g className="canvas__empty">
             <text x={CANVAS.width / 2} y={CANVAS.height / 2 - 8}>
@@ -446,7 +462,7 @@ export function LabCanvas({
           const selected = state.selectedId === device.id;
           const offline = Boolean(status?.reason);
           const online = status?.hasInternet === true;
-          const wifiState = wifiStateOf(device);
+          const wifiState = wifiStateOf(lab, device);
           const anchors = portAnchors(device);
           const local = anchors.map((anchor) => ({
             ...anchor,
@@ -650,6 +666,57 @@ export function LabCanvas({
   );
 }
 
+/** The two circles of D69, in the order they are drawn: the big 2,4 GHz one first. */
+const COVERAGE_CIRCLES: readonly { band: WifiBand; radius: number; label: UiKey; className: string }[] = [
+  { band: '2.4', radius: WIFI_RANGE['2.4'], label: 'band.24', className: 'wifi-coverage__band--2-4' },
+  { band: '5', radius: WIFI_RANGE['5'], label: 'band.5', className: 'wifi-coverage__band--5' },
+];
+
+/**
+ * The two circles of one emitter (S92, D69): 2,4 GHz first, because it is the big one, and
+ * 5 GHz inside it. Both are hidden from the reader and from the pointer: the same information
+ * is written in the panel, so nothing is lost and no press is stolen from the canvas.
+ */
+function WifiCoverage({ emitterId, centre }: { emitterId: string; centre: Point }) {
+  const { t } = useI18n();
+
+  return (
+    <g className="wifi-coverage__emitter" data-emitter-id={emitterId}>
+      {COVERAGE_CIRCLES.map(({ band, radius, label, className }) => {
+        // The label sits on the circle, at the highest point of it that holds the text (D69).
+        const placed = wifiLabel(centre, radius);
+        return (
+          <g key={band} className="wifi-coverage__band">
+            <circle
+              className={`wifi-coverage__circle ${className}`}
+              data-band={band}
+              cx={centre.x}
+              cy={centre.y}
+              r={radius}
+              pointerEvents="none"
+              aria-hidden="true"
+            />
+            {placed === null ? null : (
+              <text
+                className={`wifi-coverage__label ${className}`}
+                data-band={band}
+                x={placed.point.x}
+                y={placed.point.y}
+                textAnchor={placed.anchor}
+                fontSize={WIFI_LABEL_FONT}
+                pointerEvents="none"
+                aria-hidden="true"
+              >
+                {t(label)}
+              </text>
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
 /** The three WiFi states of the canvas mark (S34, D48). */
 type WifiState = 'online' | 'off' | 'idle';
 
@@ -672,13 +739,15 @@ const WIFI_STATE_TITLE: Record<WifiState, UiKey> = {
 /**
  * WiFi state of a device (S34, D48): the router is connected while it broadcasts, a client is
  * connected when it is associated, off while its interface is down — and then nothing is drawn —
- * and idle when the interface is up but it has not joined the network. `null` for the devices
- * without WiFi, which keep no mark at all.
+ * and idle when the interface is up but it has not joined the network. A repeater has no
+ * association to remember: it is connected while it is joined to the router (D67). `null` for
+ * the devices without WiFi, which keep no mark at all.
  */
-function wifiStateOf(device: Device): WifiState | null {
+function wifiStateOf(lab: Lab, device: Device): WifiState | null {
   if (!CAPABILITIES[device.kind].wifi) return null;
   if (!device.wifiEnabled) return 'off';
   if (device.kind === 'router') return 'online';
+  if (device.kind === 'repeater') return repeaterUplink(lab, device) === null ? 'idle' : 'online';
   return device.wifiAssociated ? 'online' : 'idle';
 }
 

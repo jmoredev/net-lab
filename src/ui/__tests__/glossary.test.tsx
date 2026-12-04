@@ -4,10 +4,11 @@
  * the explanation that already exists, only one at a time, and the concepts of the end of the
  * panel folded into a «Todos los conceptos» that starts closed.
  */
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
+import { ES } from '../../i18n/es';
 import { startWithWelcomeSeen } from './storageSetup';
 import { ANALOGIES } from '../analogies';
 
@@ -107,6 +108,22 @@ describe('the «?» of the panel (D46)', () => {
     const panel = document.getElementById(target!);
     expect(panel).not.toBeNull();
     expect(panel!.textContent).toContain(ANALOGIES.es.ip.explanation);
+  });
+
+  it('opens a term that carries no pros and cons exactly as it did, with no lists (D73)', async () => {
+    const { user } = renderApp();
+    await addDevice(user, 'Portátil');
+
+    const button = question('la IP');
+    await user.click(button);
+
+    const panel = document.getElementById(button.getAttribute('aria-controls')!);
+    expect(panel).not.toBeNull();
+    expect(within(panel!).getByText(ANALOGIES.es.ip.explanation)).toBeTruthy();
+    expect(within(panel!).getByText(ANALOGIES.es.ip.analogy)).toBeTruthy();
+    expect(within(panel!).queryByRole('list')).toBeNull();
+    expect(within(panel!).queryByText(ES['analogy.pros'])).toBeNull();
+    expect(within(panel!).queryByText(ES['analogy.cons'])).toBeNull();
   });
 });
 

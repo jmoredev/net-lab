@@ -72,13 +72,18 @@ export type UiKey =
   | 'palette.aboutLaptop'
   | 'palette.aboutDesktop'
   | 'palette.aboutPhone'
+  | 'palette.aboutRepeater'
   // Device names of the palette, resolved instead of `CAPABILITIES[kind].label` (S40).
   | 'kind.router'
   | 'kind.switch'
   | 'kind.laptop'
   | 'kind.desktop'
   | 'kind.phone'
+  | 'kind.repeater'
   | 'kind.internet'
+  // D67: the word a default name starts with, when it differs from the label of the kind. The
+  // repeater is called «Repetidor WiFi» and its devices are born «Repetidor-N».
+  | 'name.repeater'
   // Canvas.
   | 'canvas.zone'
   | 'canvas.description'
@@ -101,6 +106,10 @@ export type UiKey =
   | 'canvas.deviceStatus'
   | 'canvas.portFree'
   | 'canvas.portOccupied'
+  // The two bands of the WiFi, named once and read by the labels of the circles (D69) and by
+  // the rows that say on which band a client or a repeater reached the network (D65, D67).
+  | 'band.24'
+  | 'band.5'
   // Shared state words: the panel rows and the hover summary say the same thing (S22, S29).
   | 'status.online'
   | 'status.offline'
@@ -129,6 +138,11 @@ export type UiKey =
   | 'panel.send'
   | 'panel.noTargets'
   | 'panel.allConcepts'
+  // D65 and D67: the band and the emitter of a link, the join of a repeater and the repeater
+  // that stands outside the circles of the router.
+  | 'panel.wifiBand'
+  | 'panel.repeaterUplink'
+  | 'panel.repeaterOutside'
   // The «?» of the glossary (D46): the question it asks, and the short name of each term.
   | 'glossary.question'
   | 'glossary.ip'
@@ -137,6 +151,9 @@ export type UiKey =
   | 'glossary.gateway'
   | 'glossary.wifi'
   | 'glossary.cable'
+  // D73 and D69: the two bands carry their own «?», with their advantages and disadvantages.
+  | 'glossary.band24'
+  | 'glossary.band5'
   // Field labels.
   | 'field.name'
   | 'field.mac'
@@ -191,6 +208,10 @@ export type UiKey =
   | 'levels.goalAddressIs'
   | 'levels.goalRouterNetwork'
   | 'levels.goalDeviceNamed'
+  // D71: the goal that holds devices where the level put them, and the conjunction that joins
+  // their names in the language on screen.
+  | 'levels.goalStaysPut'
+  | 'levels.namesJoin'
   | 'levels.goalMet'
   // The first pending goal is where the student stands, and the band says so in words (D58).
   | 'levels.goalNow'
@@ -224,6 +245,9 @@ export type UiKey =
   | 'levels.la-red-del-otro-aula.brief'
   | 'levels.el-aula-rotulada.title'
   | 'levels.el-aula-rotulada.brief'
+  // The eleventh level of D71, the challenge of the repeater, added after the ten of S72/S74.
+  | 'levels.el-movil-del-fondo.title'
+  | 'levels.el-movil-del-fondo.brief'
   // One line of «what you will practise» per level, in both languages (D58).
   | 'levels.enchufa-portatil.learn'
   | 'levels.falta-cable-internet.learn'
@@ -235,8 +259,12 @@ export type UiKey =
   | 'levels.reparto-de-direcciones.learn'
   | 'levels.la-red-del-otro-aula.learn'
   | 'levels.el-aula-rotulada.learn'
+  | 'levels.el-movil-del-fondo.learn'
   // The dictionary of the menu (D57): the title of the dialog and of its option.
   | 'dictionary.title'
+  // The two lists an analogy may carry (D73), in the dictionary and in the «?» of the panel.
+  | 'analogy.pros'
+  | 'analogy.cons'
   // The welcome of the first visit (D55), its three steps, its strip and its three doors.
   | 'welcome.title'
   | 'welcome.lead'
