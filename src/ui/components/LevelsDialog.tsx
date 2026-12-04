@@ -81,11 +81,42 @@ const LEVEL_TEXT_KEYS: Record<LevelId, { title: UiKey; brief: UiKey; learn: UiKe
     brief: 'levels.el-movil-del-fondo.brief',
     learn: 'levels.el-movil-del-fondo.learn',
   },
+  'la-wifi-apagada': {
+    title: 'levels.la-wifi-apagada.title',
+    brief: 'levels.la-wifi-apagada.brief',
+    learn: 'levels.la-wifi-apagada.learn',
+  },
+  'mas-rapido-en-5ghz': {
+    title: 'levels.mas-rapido-en-5ghz.title',
+    brief: 'levels.mas-rapido-en-5ghz.brief',
+    learn: 'levels.mas-rapido-en-5ghz.learn',
+  },
+  'dos-con-la-misma-ip': {
+    title: 'levels.dos-con-la-misma-ip.title',
+    brief: 'levels.dos-con-la-misma-ip.brief',
+    learn: 'levels.dos-con-la-misma-ip.learn',
+  },
+  'el-repetidor-mal-puesto': {
+    title: 'levels.el-repetidor-mal-puesto.title',
+    brief: 'levels.el-repetidor-mal-puesto.brief',
+    learn: 'levels.el-repetidor-mal-puesto.learn',
+  },
+  'se-acabaron-las-direcciones': {
+    title: 'levels.se-acabaron-las-direcciones.title',
+    brief: 'levels.se-acabaron-las-direcciones.brief',
+    learn: 'levels.se-acabaron-las-direcciones.learn',
+  },
+  'la-casa-con-tres-averias': {
+    title: 'levels.la-casa-con-tres-averias.title',
+    brief: 'levels.la-casa-con-tres-averias.brief',
+    learn: 'levels.la-casa-con-tres-averias.learn',
+  },
 };
 
 /**
  * The catalogue key of a level's title or brief (S71), read from the typed table above. This is
- * the single seam between `LEVELS` and the dictionaries, and both catalogues carry all eleven ids.
+ * the single seam between `LEVELS` and the dictionaries, and both catalogues carry all seventeen
+ * ids.
  */
 export function levelTextKey(id: LevelId, part: 'title' | 'brief' | 'learn'): UiKey {
   return LEVEL_TEXT_KEYS[id][part];
@@ -116,10 +147,10 @@ export function difficultyBadgeClass(difficulty: LevelDifficulty): string {
 }
 
 /**
- * The level selector (S67, S68): the eleven levels of S72, S74 and D71 as a grid ordered by `order`,
- * with the difficulty each level declares (S75), the completed badge and the «seguir por aquí»
- * mark of the stored progress, and no lock of any kind — the order is a suggestion, never a
- * requirement.
+ * The level selector (S67, S68): the seventeen levels of S72, S74, D71 and D75 as a grid ordered
+ * by `order`, with the difficulty each level declares (S75), the completed badge and the «seguir
+ * por aquí» mark of the stored progress, and no lock of any kind — the order is a suggestion,
+ * never a requirement.
  *
  * Built on the native `<dialog>` exactly like `ImportDialog` and `ExportDialog`: `showModal()`
  * when the element has it and the `open` attribute as the fallback for a DOM that does not

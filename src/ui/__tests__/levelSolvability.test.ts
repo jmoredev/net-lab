@@ -231,4 +231,99 @@ describe('every level is still solvable through the new controls (D50, D52)', ()
     expect(computeStatus(lab(routerNear))[phoneId]?.hasInternet).toBe(true);
     expect(completed(routerNear, 'el-movil-del-fondo')).toBe(false);
   });
+
+  it('12 — the WiFi of the router comes back on and both devices join again (D76)', () => {
+    let state = start('la-wifi-apagada');
+
+    // A press of the WiFi switch of the router is not the answer on its own: the joins are gone.
+    state = run(state, [{ type: 'set-wifi', id: idOf(state, 'Router'), enabled: true }]);
+    expect(completed(state, 'la-wifi-apagada')).toBe(false);
+
+    state = join(state, 'Laptop-1');
+    state = join(state, 'Smartphone-1');
+    expect(completed(state, 'la-wifi-apagada')).toBe(true);
+  });
+
+  it('13 — the laptop walks in from 2,4 GHz to 5 GHz (D77)', () => {
+    let state = start('mas-rapido-en-5ghz');
+
+    // Nothing else is needed: the join is remembered and the band is read from the distance.
+    state = run(state, [
+      { type: 'move-device', id: idOf(state, 'Laptop-1'), position: { x: 700, y: 320 } },
+    ]);
+    expect(completed(state, 'mas-rapido-en-5ghz')).toBe(true);
+  });
+
+  it('14 — one of the two repeated addresses goes back to automatic', () => {
+    let state = start('dos-con-la-misma-ip');
+    state = run(state, [
+      { type: 'set-addressing', id: idOf(state, 'PC-2'), patch: { mode: 'dhcp' } },
+    ]);
+    expect(completed(state, 'dos-con-la-misma-ip')).toBe(true);
+  });
+
+  it('15 — the repeater is dragged into the coverage and the phone navigates (D78)', () => {
+    const first = start('el-repetidor-mal-puesto');
+    const repeaterId = first.lab.devices.find((device) => device.kind === 'repeater')?.id;
+    expect(repeaterId).toBeDefined();
+
+    const state = run(first, [
+      { type: 'move-device', id: repeaterId as string, position: { x: 610, y: 380 } },
+    ]);
+    expect(completed(state, 'el-repetidor-mal-puesto')).toBe(true);
+  });
+
+  it('15 — is not solved by dragging the phone or the router closer (D78)', () => {
+    const first = start('el-repetidor-mal-puesto');
+    const phoneId = idOf(first, 'Smartphone-1');
+    const routerId = idOf(first, 'Router');
+
+    const phoneNear = run(first, [{ type: 'move-device', id: phoneId, position: { x: 400, y: 300 } }]);
+    expect(computeStatus(lab(phoneNear))[phoneId]?.hasInternet).toBe(true);
+    expect(completed(phoneNear, 'el-repetidor-mal-puesto')).toBe(false);
+
+    const routerNear = run(first, [{ type: 'move-device', id: routerId, position: { x: 900, y: 560 } }]);
+    expect(computeStatus(lab(routerNear))[phoneId]?.hasInternet).toBe(true);
+    expect(completed(routerNear, 'el-repetidor-mal-puesto')).toBe(false);
+  });
+
+  it('16 — the range widens and the manual address moves into the network (D79)', () => {
+    let state = start('se-acabaron-las-direcciones');
+    state = run(state, [{ type: 'set-dhcp-range', start: 10, end: 30 }]);
+    // One fault down, one to go: the two repairs of the level are two separate steps.
+    expect(completed(state, 'se-acabaron-las-direcciones')).toBe(false);
+
+    state = manual(state, 'Laptop-1', '192.168.1.50', '192.168.1.1');
+    expect(completed(state, 'se-acabaron-las-direcciones')).toBe(true);
+  });
+
+  it('17 — the three faults of the house, one by one (D80)', () => {
+    let state = start('la-casa-con-tres-averias');
+    state = run(state, [{ type: 'set-wifi', id: idOf(state, 'Router'), enabled: true }]);
+    state = run(state, [{ type: 'add-device', kind: 'repeater', position: { x: 630, y: 380 } }]);
+    state = join(state, 'Smartphone-1');
+    // Two of the three are done and the PC still has the wrong gateway.
+    expect(completed(state, 'la-casa-con-tres-averias')).toBe(false);
+
+    state = manual(state, 'PC-1', '192.168.1.60', '192.168.1.1');
+    expect(completed(state, 'la-casa-con-tres-averias')).toBe(true);
+  });
+
+  it('17 — is not solved by dragging the phone or the router closer (D80)', () => {
+    const first = start('la-casa-con-tres-averias');
+    const phoneId = idOf(first, 'Smartphone-1');
+    const routerId = idOf(first, 'Router');
+
+    let phoneNear = run(first, [{ type: 'set-wifi', id: routerId, enabled: true }]);
+    phoneNear = run(phoneNear, [{ type: 'move-device', id: phoneId, position: { x: 400, y: 300 } }]);
+    phoneNear = join(phoneNear, 'Smartphone-1');
+    expect(computeStatus(lab(phoneNear))[phoneId]?.hasInternet).toBe(true);
+    expect(completed(phoneNear, 'la-casa-con-tres-averias')).toBe(false);
+
+    let routerNear = run(first, [{ type: 'set-wifi', id: routerId, enabled: true }]);
+    routerNear = run(routerNear, [{ type: 'move-device', id: routerId, position: { x: 980, y: 620 } }]);
+    routerNear = join(routerNear, 'Smartphone-1');
+    expect(computeStatus(lab(routerNear))[phoneId]?.hasInternet).toBe(true);
+    expect(completed(routerNear, 'la-casa-con-tres-averias')).toBe(false);
+  });
 });

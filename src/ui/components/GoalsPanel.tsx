@@ -9,11 +9,11 @@ import { levelTextKey, difficultyBadgeClass, difficultyTextKey } from './LevelsD
 /**
  * The catalogue sentence of one goal, with the name the device has right now (S69, S73, D71).
  *
- * Every kind resolves its own template: the two connectivity goals and the exact address
- * name a device, the router goal names a network and its range, the naming goal says the
- * current name and the one the level asks for, and `stays-put` names every device it holds in
- * place. A goal whose device is gone falls back to the unknown-device word, so a broken level
- * reads as a sentence and never as a crash.
+ * Every kind resolves its own template: the two connectivity goals and the exact address name a
+ * device, the router goal names a network and its range, the naming goal says the current name and
+ * the one the level asks for, `stays-put` names every device it holds in place and `band-is` names
+ * the device and the band. A goal whose device is gone falls back to the unknown-device word, so a
+ * broken level reads as a sentence and never as a crash.
  */
 function goalSentence(
   t: (key: MessageKey, params?: MessageParams) => string,
@@ -44,6 +44,13 @@ function goalSentence(
       return t('levels.goalDeviceNamed', { name: nameOf(goal.deviceId), target: goal.name });
     case 'stays-put':
       return t('levels.goalStaysPut', { names: namesWithAnd(t, goal.devices.map((held) => nameOf(held.deviceId))) });
+    case 'band-is':
+      // D77: the band is one of the two words the catalogue already has for the circles (D69), so
+      // Spanish reads «5 GHz» and «2,4 GHz» and English reads its own two.
+      return t('levels.goalBandIs', {
+        name: nameOf(goal.deviceId),
+        band: t(goal.band === '5' ? 'band.5' : 'band.24'),
+      });
   }
 }
 
@@ -66,7 +73,7 @@ export interface GoalsPanelProps {
   /** The lab on screen: every render answers the goals against it, never against a cache (S69). */
   lab: Lab;
   /**
-   * `superados` and `ultimo`: the walk is over only when every one of the eleven levels is
+   * `superados` and `ultimo`: the walk is over only when every one of the seventeen levels is
    * completed, and that is a question about the progress, not about standing on the last one
    * (R3-001).
    */
@@ -103,10 +110,10 @@ export function GoalsPanel({ level, lab, progress, onNext, onBackToLevels, onCom
   /** The level already reported as completed in this visit: a re-render does not report it twice. */
   const reported = useRef<string | null>(null);
   /**
-   * The sentence «lo has completado todo» is about the eleven levels, never about being on the
-   * tenth: the free jump of S67 lets a student land on the last level with nine still pending,
-   * and S69 marks each level on its own. So it needs every id of the walk in `superados`, and
-   * those ids do not depend on the language the levels are built in (D44).
+   * The sentence «lo has completado todo» is about the seventeen levels, never about being on the
+   * sixteenth: the free jump of S67 lets a student land on the last level with sixteen still
+   * pending, and S69 marks each level on its own. So it needs every id of the walk in `superados`,
+   * and those ids do not depend on the language the levels are built in (D44).
    */
   const allLevelsCompleted = LEVEL_IDS.every((id) => progress.superados.includes(id));
 

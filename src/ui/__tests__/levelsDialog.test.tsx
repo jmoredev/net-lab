@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The level selector (S67, S68): the ten levels as a grid with no locks, the marks of the
+ * The level selector (S67, S68): the seventeen levels as a grid with no locks, the marks of the
  * progress store, and the entry that asks before replacing work of the student's own.
  *
  * jsdom implements no `showModal`, so the component's fallback is what runs here — the same
@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createExampleLab } from '../../domain/example';
 import { levelsIn } from '../../domain/levels';
 
-/** The ten levels as the domain builds them with no language at hand, which is English (D44). */
+/** The seventeen levels as the domain builds them with no language at hand, which is English (D44). */
 const LEVELS = levelsIn();
 import { addDevice, createLab, type Lab } from '../../domain/lab';
 import type { Result } from '../../domain/types';
@@ -32,7 +32,7 @@ export function levelTextKeyIsTyped(): void {
   levelTextKey('no-such-level', 'title');
 }
 
-/** The eleven titles of S72, S74 and D71, in the order the selector has to show them. */
+/** The seventeen titles of S72, S74, D71 and D75, in the order the selector has to show them. */
 const TITLES = [
   ES['levels.enchufa-portatil.title'],
   ES['levels.falta-cable-internet.title'],
@@ -45,6 +45,12 @@ const TITLES = [
   ES['levels.la-red-del-otro-aula.title'],
   ES['levels.el-aula-rotulada.title'],
   ES['levels.el-movil-del-fondo.title'],
+  ES['levels.la-wifi-apagada.title'],
+  ES['levels.mas-rapido-en-5ghz.title'],
+  ES['levels.dos-con-la-misma-ip.title'],
+  ES['levels.el-repetidor-mal-puesto.title'],
+  ES['levels.se-acabaron-las-direcciones.title'],
+  ES['levels.la-casa-con-tres-averias.title'],
 ];
 
 function unwrap(result: Result<Lab>): Lab {
@@ -69,7 +75,7 @@ function renderDialog(lab: Lab = createLab(), progress: LevelProgress = emptyLev
   return { onEnter, onClose, setOpen: (open: boolean) => result.rerender(view(open)) };
 }
 
-/** The ten level cards, in the order the dialog rendered them. */
+/** The level cards, in the order the dialog rendered them. */
 function cards(): HTMLElement[] {
   return within(screen.getByRole('dialog'))
     .getAllByRole('button')
@@ -104,7 +110,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('LevelsDialog: the ten levels, never locked (S67, S74)', () => {
+describe('LevelsDialog: the seventeen levels, never locked (S67, S74)', () => {
   it('renders nothing while it is closed', () => {
     const { setOpen } = renderDialog();
     expect(screen.queryByRole('dialog')).not.toBeNull();
@@ -113,18 +119,20 @@ describe('LevelsDialog: the ten levels, never locked (S67, S74)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('lists the eleven levels in order, one card each, with the numbers of the data', () => {
+  it('lists the seventeen levels in order, one card each, with the numbers of the data', () => {
     renderDialog();
 
     expect(cards().map((button) => button.querySelector('.level-card__title')?.textContent)).toEqual(
       TITLES,
     );
     expect(cards().map((button) => button.querySelector('.level-card__order')?.textContent)).toEqual(
-      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11'],
+      [
+        '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17',
+      ],
     );
-    // Exactly the eleven levels of the domain, no more and no fewer.
+    // Exactly the seventeen levels of the domain, no more and no fewer.
     expect(cards()).toHaveLength(LEVELS.length);
-    expect(TITLES).toHaveLength(11);
+    expect(TITLES).toHaveLength(17);
   });
 
   it('keeps every card enabled, even with the whole progress completed', () => {
@@ -227,7 +235,7 @@ describe('LevelsDialog: the declared difficulty (S75)', () => {
     }
   });
 
-  it('gives all eleven cards the difficulty their data declares', () => {
+  it('gives all seventeen cards the difficulty their data declares', () => {
     renderDialog();
 
     expect(cards()).toHaveLength(LEVELS.length);

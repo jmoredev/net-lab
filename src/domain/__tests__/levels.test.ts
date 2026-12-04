@@ -6,18 +6,22 @@
 import { describe, expect, it } from 'vitest';
 import { createExampleLab } from '../example';
 import {
+  INTERNET_ID,
   addDevice,
   connectCable,
+  connectWifi,
   createLab,
   dhcpRangeIsValidFor,
   renameDevice,
   setAddressing,
   setDhcpRange,
   setRouterLanIp,
+  setWifiEnabled,
   type Lab,
   type Result,
 } from '../lab';
 import { evaluateGoals, isLevelComplete, type Goal } from '../levels';
+import type { Point } from '../types';
 
 function unwrap(result: Result<Lab>): Lab {
   if (!result.ok) throw new Error(result.error);
@@ -133,6 +137,58 @@ describe('evaluateGoals', () => {
     evaluateGoals(lab, [online(idOf(lab, 'Laptop-1'))]);
 
     expect(lab).toEqual(before);
+  });
+});
+
+describe('the band goal (D77)', () => {
+  /** A router on the Internet and one laptop joined to it, standing where the caller says. */
+  function wifiLab(position: Point): Lab {
+    const router = unwrap(addDevice(createLab(), 'router', { x: 560, y: 160 }));
+    const online = unwrap(
+      connectCable(
+        router,
+        { deviceId: idOf(router, 'Router'), portId: 'wan' },
+        { deviceId: INTERNET_ID, portId: 'wan' },
+      ),
+    );
+    const laptop = unwrap(addDevice(online, 'laptop', position));
+    return unwrap(connectWifi(laptop, idOf(laptop, 'Laptop-1'), true));
+  }
+
+  /** A lab whose laptop stands 190 units from the router, well inside the small circle. */
+  const near = () => wifiLab({ x: 620, y: 340 });
+  /** The same lab 349 units away: inside the big circle and outside the small one. */
+  const far = () => wifiLab({ x: 700, y: 480 });
+
+  it('is met on the band the link uses and not on the other one', () => {
+    const five = near();
+    const slow = far();
+    const fiveId = idOf(five, 'Laptop-1');
+    const slowId = idOf(slow, 'Laptop-1');
+
+    expect(evaluateGoals(five, [{ kind: 'band-is', deviceId: fiveId, band: '5' }])[0].met).toBe(true);
+    expect(evaluateGoals(five, [{ kind: 'band-is', deviceId: fiveId, band: '2.4' }])[0].met).toBe(false);
+    expect(evaluateGoals(slow, [{ kind: 'band-is', deviceId: slowId, band: '2.4' }])[0].met).toBe(true);
+    expect(evaluateGoals(slow, [{ kind: 'band-is', deviceId: slowId, band: '5' }])[0].met).toBe(false);
+  });
+
+  it('is not met while the device has no link at all', () => {
+    const lab = near();
+    const laptopId = idOf(lab, 'Laptop-1');
+    const radioOff = unwrap(setWifiEnabled(lab, laptopId, false));
+
+    for (const band of ['5', '2.4'] as const) {
+      const states = evaluateGoals(radioOff, [{ kind: 'band-is', deviceId: laptopId, band }]);
+      expect(states[0].met, band).toBe(false);
+    }
+    // The goal is red for the same reason the device is: it does not navigate.
+    expect(isLevelComplete(evaluateGoals(radioOff, [{ kind: 'band-is', deviceId: laptopId, band: '5' }]))).toBe(false);
+  });
+
+  it('fails a band goal whose device does not exist, instead of throwing', () => {
+    const lab = near();
+
+    expect(evaluateGoals(lab, [{ kind: 'band-is', deviceId: 'no-such-device', band: '5' }])[0].met).toBe(false);
   });
 });
 

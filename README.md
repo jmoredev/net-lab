@@ -23,7 +23,7 @@ La primera vez que se abre la aplicación aparece una bienvenida que explica qu�
 ```
 pnpm install
 pnpm dev        # laboratorio en http://localhost:5173
-pnpm test       # 804 tests: dominio, estado de UI, animación, casos y niveles
+pnpm test       # 840 tests: dominio, estado de UI, animación, casos y niveles
 pnpm build      # estático listo para publicar
 ```
 
@@ -35,9 +35,11 @@ El resto de acciones —`Cargar ejemplo`, `Vaciar laboratorio`, `Abrir caso` y `
 
 ## Desafíos
 
-El botón `Desafíos` de la barra superior abre once niveles de dificultad creciente, de la ESO a Bachillerato: desde enchufar el primer portátil hasta repartir a mano las direcciones de un aula entera, pasando por configurar la red del router, pedir una dirección exacta, poner nombre a los equipos y llevar la WiFi al fondo del aula con un repetidor. Cada nivel trae su laboratorio inicial y una lista de objetivos que se revisa sola: los objetivos se leen como pasos numerados con su estado en palabras, en cuanto un equipo llega a Internet su paso pasa a «Conseguido», y con todos conseguidos el nivel queda superado. Los objetivos no son solo de cable: también piden una IP manual concreta, una red y un rango DHCP determinados, que un equipo se llame de una manera, o que el router y el móvil sigan en el sitio donde el nivel los colocó.
+El botón `Desafíos` de la barra superior abre diecisiete niveles de dificultad creciente, de la ESO a Bachillerato: desde enchufar el primer portátil hasta encontrar tres averías mezcladas en la misma casa, pasando por configurar la red del router, pedir una dirección exacta, poner nombre a los equipos y llevar la WiFi al fondo del aula con un repetidor. Cada nivel trae su laboratorio inicial y una lista de objetivos que se revisa sola: los objetivos se leen como pasos numerados con su estado en palabras, en cuanto un equipo llega a Internet su paso pasa a «Conseguido», y con todos conseguidos el nivel queda superado. Los objetivos no son solo de cable: también piden una IP manual concreta, una red y un rango DHCP determinados, que un equipo se llame de una manera, que navegue por la banda de 5 GHz, o que el router y el móvil sigan en el sitio donde el nivel los colocó.
 
 El undécimo nivel, «El móvil del fondo», es el del repetidor: el router está en un extremo del aula y el móvil en el otro, fuera de los dos círculos, así que no hay forma de unirlo a la WiFi. Acercar el móvil —o el router— sí le daría Internet, pero el nivel pide que los dos sigan donde están, y ese paso se ve en la lista de objetivos desde el primer segundo: la única salida es colocar un repetidor entre los dos, en un punto que cubra a ambos, y unir el móvil a la WiFi.
+
+Los seis últimos, dos de cada dificultad, van de la WiFi a las direcciones. «La WiFi apagada» y «Más rápido en 5 GHz» son fáciles: en el primero hay que encender la WiFi del router **y** volver a conectar el portátil y el móvil, porque apagarla los desengancha a todos; en el segundo, acercar el portátil al router hasta que entre por la banda de 5 GHz, que es más rápida pero llega menos lejos, sin mover el router. «Dos con la misma IP» y «El repetidor mal puesto» son medios: dos ordenadores con la misma dirección puesta a mano, y un repetidor que está fuera de la cobertura del router, así que el móvil sigue sin red hasta que se mueve el repetidor —el router y el móvil se quedan donde están—. «Se acabaron las direcciones» y «La casa con tres averías» son difíciles: el primero junta un rango DHCP de dos direcciones con una IP manual de otra subred, y el segundo mezcla tres fallos, uno de cada tema: la WiFi del router apagada, el móvil fuera de su alcance y un ordenador con la puerta de enlace mal puesta.
 
 Se puede saltar al nivel que se quiera desde el primer día: la numeración es una sugerencia de recorrido, no un candado. El progreso (qué niveles están superados y por dónde ibas) se guarda en este navegador, sin cuentas ni registro, y sobrevive a una recarga.
 

@@ -212,6 +212,8 @@ export type UiKey =
   // their names in the language on screen.
   | 'levels.goalStaysPut'
   | 'levels.namesJoin'
+  // D77: the goal that asks for a WiFi band, with the band word the catalogue already has.
+  | 'levels.goalBandIs'
   | 'levels.goalMet'
   // The first pending goal is where the student stands, and the band says so in words (D58).
   | 'levels.goalNow'
@@ -248,6 +250,19 @@ export type UiKey =
   // The eleventh level of D71, the challenge of the repeater, added after the ten of S72/S74.
   | 'levels.el-movil-del-fondo.title'
   | 'levels.el-movil-del-fondo.brief'
+  // The six levels of D75, the ones of S103, added after the eleven without touching them.
+  | 'levels.la-wifi-apagada.title'
+  | 'levels.la-wifi-apagada.brief'
+  | 'levels.mas-rapido-en-5ghz.title'
+  | 'levels.mas-rapido-en-5ghz.brief'
+  | 'levels.dos-con-la-misma-ip.title'
+  | 'levels.dos-con-la-misma-ip.brief'
+  | 'levels.el-repetidor-mal-puesto.title'
+  | 'levels.el-repetidor-mal-puesto.brief'
+  | 'levels.se-acabaron-las-direcciones.title'
+  | 'levels.se-acabaron-las-direcciones.brief'
+  | 'levels.la-casa-con-tres-averias.title'
+  | 'levels.la-casa-con-tres-averias.brief'
   // One line of «what you will practise» per level, in both languages (D58).
   | 'levels.enchufa-portatil.learn'
   | 'levels.falta-cable-internet.learn'
@@ -260,6 +275,12 @@ export type UiKey =
   | 'levels.la-red-del-otro-aula.learn'
   | 'levels.el-aula-rotulada.learn'
   | 'levels.el-movil-del-fondo.learn'
+  | 'levels.la-wifi-apagada.learn'
+  | 'levels.mas-rapido-en-5ghz.learn'
+  | 'levels.dos-con-la-misma-ip.learn'
+  | 'levels.el-repetidor-mal-puesto.learn'
+  | 'levels.se-acabaron-las-direcciones.learn'
+  | 'levels.la-casa-con-tres-averias.learn'
   // The dictionary of the menu (D57): the title of the dialog and of its option.
   | 'dictionary.title'
   // The two lists an analogy may carry (D73), in the dictionary and in the «?» of the panel.

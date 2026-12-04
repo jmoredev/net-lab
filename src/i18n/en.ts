@@ -219,6 +219,8 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // conjunction the panel joins that list with («Router and Smartphone-1»).
   'levels.goalStaysPut': '{names} stay where the level put them',
   'levels.namesJoin': '{names} and {next}',
+  // D77: the goal that asks for a WiFi band, with the word the catalogue already has.
+  'levels.goalBandIs': '{name} browses on {band}',
   // The state of a goal, said out loud: colour alone never reaches a screen reader (S69).
   'levels.goalMet': 'Done',
   // D58: the first pending goal is where the student stands, and it says so in words.
@@ -268,6 +270,26 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.el-movil-del-fondo.brief':
     'The phone sits at the back of the classroom and the WiFi of the router does not reach it. Without moving the router or the phone, place a repeater between the two and join the phone to the WiFi.',
 
+  // D75: the six challenges of S103, in its order and without touching the eleven before them.
+  'levels.la-wifi-apagada.title': 'The WiFi is off',
+  'levels.la-wifi-apagada.brief':
+    'The laptop and the phone were joined to the WiFi, but the router has it switched off and neither can browse: switching it off unplugs every device. Switch it back on and reconnect the laptop and the phone.',
+  'levels.mas-rapido-en-5ghz.title': 'Faster on 5 GHz',
+  'levels.mas-rapido-en-5ghz.brief':
+    'The laptop can browse, but it does so on 2.4 GHz: that band reaches further and runs slower. Move it closer to the router until it joins on 5 GHz, without moving the router.',
+  'levels.dos-con-la-misma-ip.title': 'Two with the same IP',
+  'levels.dos-con-la-misma-ip.brief':
+    'Two desktop PCs carry the same hand-set IP, so neither of them can browse: two devices cannot wear the same address. Move one to automatic or give it a free IP.',
+  'levels.el-repetidor-mal-puesto.title': 'The misplaced repeater',
+  'levels.el-repetidor-mal-puesto.brief':
+    'The repeater stands outside the reach of the router, so it never joins its network and the phone still has no network. Move the repeater: the router and the phone stay where they are.',
+  'levels.se-acabaron-las-direcciones.title': 'Out of addresses',
+  'levels.se-acabaron-las-direcciones.brief':
+    'The DHCP range has only two addresses for the devices that ask for one, and the laptop carries a manual IP from another network: two faults at once. Widen the range and fix that IP.',
+  'levels.la-casa-con-tres-averias.title': 'The house with three faults',
+  'levels.la-casa-con-tres-averias.brief':
+    'Three faults, one from each theme: the router WiFi is off, the phone is out of its reach and one desktop PC has the wrong gateway. Fix all three; the router and the phone do not move.',
+
   // D58: what each level is practised with, drafted from its brief and its goals.
   'levels.enchufa-portatil.learn':
     'Wiring a device up, and which one opens the way to the Internet.',
@@ -290,6 +312,18 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
     'Naming the devices so you can recognise them on the network.',
   'levels.el-movil-del-fondo.learn':
     'Extending the WiFi coverage with a repeater when the router does not reach.',
+  'levels.la-wifi-apagada.learn':
+    'Switching the router WiFi on and reconnecting each device: turning it off unplugs them all.',
+  'levels.mas-rapido-en-5ghz.learn':
+    'The two WiFi bands: 5 GHz is faster, but it does not reach as far.',
+  'levels.dos-con-la-misma-ip.learn':
+    'Telling a manual IP from the one DHCP hands out, and fixing a repeated IP.',
+  'levels.el-repetidor-mal-puesto.learn':
+    'A repeater only repeats while it stands inside the router coverage.',
+  'levels.se-acabaron-las-direcciones.learn':
+    'The DHCP range, and the addresses that do not belong to the subnet.',
+  'levels.la-casa-con-tres-averias.learn':
+    'Diagnosing several mixed faults, one from each theme, step by step.',
 
   // D57: the dictionary of the menu, with every analogy of the panel.
   'dictionary.title': 'Network dictionary',
