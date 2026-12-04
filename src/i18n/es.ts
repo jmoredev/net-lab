@@ -218,6 +218,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.difficultyEasy': 'Fácil',
   'levels.difficultyMedium': 'Medio',
   'levels.difficultyHard': 'Difícil',
+  // S102, D81: el filtro por dificultad del selector. Las tres palabras son las de la insignia;
+  // «Todos» es el botón neutro, el que empieza pulsado al abrir el diálogo.
+  'levels.filterLabel': 'Filtrar por dificultad',
+  'levels.filterAll': 'Todos',
   'levels.goalOnline': '{name} llega a Internet',
   'levels.goalManualOnline': '{name} navega con su IP manual',
   // S73: los tres objetivos de configuración concreta, con los parámetros que el panel rellena.

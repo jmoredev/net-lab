@@ -199,10 +199,15 @@ export type UiKey =
   | 'levels.selectorHint'
   | 'levels.resume'
   | 'levels.completedBadge'
-  // The three difficulties a level can declare: the badge always writes the word (S75).
+  // The three difficulties a level can declare: the badge always writes the word (S75), and the
+  // filter of S102 reuses the same three words for three of its four buttons.
   | 'levels.difficultyEasy'
   | 'levels.difficultyMedium'
   | 'levels.difficultyHard'
+  // S102, D81: the name of the group that filters the grid by difficulty, and its fourth
+  // button, the neutral «Todos».
+  | 'levels.filterLabel'
+  | 'levels.filterAll'
   | 'levels.goalOnline'
   | 'levels.goalManualOnline'
   | 'levels.goalAddressIs'

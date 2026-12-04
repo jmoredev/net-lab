@@ -209,6 +209,10 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.difficultyEasy': 'Easy',
   'levels.difficultyMedium': 'Medium',
   'levels.difficultyHard': 'Hard',
+  // S102, D81: the difficulty filter of the selector. The three words are the ones of the
+  // badge; «All» is the neutral button, the one pressed when the dialog opens.
+  'levels.filterLabel': 'Filter by difficulty',
+  'levels.filterAll': 'All',
   'levels.goalOnline': '{name} reaches the Internet',
   'levels.goalManualOnline': '{name} browses with its manual IP',
   // S73: the three goals of concrete configuration, with the parameters the panel fills in.

@@ -45,6 +45,8 @@ Se puede saltar al nivel que se quiera desde el primer día: la numeración es u
 
 Cada nivel indica su dificultad con una insignia que lleva la palabra y el color: fácil en verde, medio en naranja y difícil en rojo, según lo que pide superarlo y no según su número. Y cada tarjeta, igual que la franja del nivel abierto, dice en una línea qué se va a practicar en ese nivel.
 
+Encima de la lista, un filtro por dificultad —«Todos», «Fácil», «Medio» y «Difícil», cada uno con su color y el número de niveles que tiene— deja a la vista solo los desafíos de un nivel; empieza en «Todos» cada vez que se abre el diálogo y no se guarda, y filtrar no cambia la numeración, ni las marcas de progreso, ni el nivel al que se entra.
+
 El modo libre sigue siendo la pantalla inicial y funciona exactamente igual: los desafíos son una capa que se abre cuando se quiere. El laboratorio de un nivel es un laboratorio normal, así que también se puede exportar como caso. Y si con un nivel abierto se carga el ejemplo, se abre un caso o se vacía el laboratorio, el nivel se cierra y el modo libre recupera la pantalla.
 
 ## Publicación
