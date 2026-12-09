@@ -128,10 +128,8 @@ describe('D44 when the device is dragged from the palette (review R3-001)', () =
   function dropOnCanvas(kind: string): void {
     const canvas = document.querySelector('svg.canvas');
     if (canvas === null) throw new Error('expected the canvas');
-    // jsdom has no SVG geometry: without a screen matrix the drop lands at the origin.
-    if (!('getScreenCTM' in canvas)) {
-      Object.defineProperty(canvas, 'getScreenCTM', { value: () => null });
-    }
+    // jsdom has no layout: without a box for the canvas the drop lands at the origin, which is
+    // all this test needs — it is about the names of the devices, not their place (D99).
     const data: Record<string, string> = { [PALETTE_MIME]: kind, 'text/plain': kind };
     fireEvent.drop(canvas, {
       clientX: 300,

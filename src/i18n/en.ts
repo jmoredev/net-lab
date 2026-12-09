@@ -116,6 +116,14 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.portOccupied': 'Occupied by {device}',
   // D84: the accessible name of the padlock of a device the level fixed.
   'canvas.fixed': 'Fixed',
+  // Zoom and panning of the canvas (D97, D96): the group in the corner, its three actions and
+  // the percentage it announces without interrupting.
+  'canvas.zoomGroup': 'Canvas zoom',
+  'canvas.zoomOut': 'Zoom out',
+  'canvas.zoomIn': 'Zoom in',
+  'canvas.zoomFit': 'Fit',
+  'canvas.zoomFitLabel': 'Fit to space',
+  'canvas.zoomPercent': '{percent}%',
 
   // The rooms of the floor plan of a project (D85): catalogue keys, never literals.
   'room.entrada': 'Hall',

@@ -118,6 +118,14 @@ export type UiKey =
   | 'canvas.portOccupied'
   // D84: the accessible name of the padlock of a fixed device («Fijo» / "Fixed").
   | 'canvas.fixed'
+  // Zoom and panning of the canvas (D96–D98): the group in the corner, its three actions and
+  // the percentage it announces.
+  | 'canvas.zoomGroup'
+  | 'canvas.zoomOut'
+  | 'canvas.zoomIn'
+  | 'canvas.zoomFit'
+  | 'canvas.zoomFitLabel'
+  | 'canvas.zoomPercent'
   // The rooms of the floor plan of a project level (D85): the plan carries the keys and the
   // catalogue writes the words, so no room name is a literal of `src/ui/floorPlans.ts`.
   | 'room.entrada'

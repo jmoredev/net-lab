@@ -124,6 +124,14 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.portOccupied': 'Ocupado por {device}',
   // D84: el nombre accesible del candado de un equipo fijo del plano.
   'canvas.fixed': 'Fijo',
+  // Zoom y desplazamiento del lienzo (D97, D96): el grupo de una esquina, sus tres acciones y
+  // el porcentaje que se anuncia sin interrumpir.
+  'canvas.zoomGroup': 'Zoom del lienzo',
+  'canvas.zoomOut': 'Alejar',
+  'canvas.zoomIn': 'Acercar',
+  'canvas.zoomFit': 'Ajustar',
+  'canvas.zoomFitLabel': 'Ajustar al espacio',
+  'canvas.zoomPercent': '{percent} %',
 
   // Las habitaciones del plano de un proyecto (D85): claves del catálogo, no literales.
   'room.entrada': 'Entrada',
