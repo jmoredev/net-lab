@@ -273,6 +273,13 @@ export type UiKey =
   | 'levels.goalNow'
   | 'levels.goalPending'
   | 'levels.panelTitle'
+  // D95: the one-row header of the panel — how many mandatory goals are done — and the two
+  // buttons that fold the brief and the whole panel to that row.
+  | 'levels.progress'
+  | 'levels.showBrief'
+  | 'levels.hideBrief'
+  | 'levels.collapse'
+  | 'levels.expand'
   // «Qué vas a practicar: …», the line of each level that the band and the card carry (D58).
   | 'levels.learnLine'
   | 'levels.done'

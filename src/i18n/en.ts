@@ -283,6 +283,13 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.goalNow': 'You are here',
   'levels.goalPending': 'Pending',
   'levels.panelTitle': 'Level goals',
+  // D95: the one-row header says how many mandatory goals are done, and the two buttons fold
+  // the brief and the whole panel down to that row.
+  'levels.progress': '{done}/{total} goals',
+  'levels.showBrief': 'Show brief',
+  'levels.hideBrief': 'Hide brief',
+  'levels.collapse': 'Collapse',
+  'levels.expand': 'Expand',
   // D58: the line of what each level is practised with, for the band and for the card.
   'levels.learnLine': 'What you will practise: {text}',
   'levels.done': 'Level complete!',

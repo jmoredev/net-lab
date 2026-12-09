@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { Lab } from '../../domain/lab';
 import {
   LEVEL_IDS,
@@ -132,10 +132,15 @@ function quantitySentence(
 }
 
 /**
- * One line of the band: a goal sentence and the word of its state, with the number of a step of
- * the walk or without it. The goals of «buen diseño» have no number — they are not a step the
- * student has to take to finish the level (S111) — but they answer with the same words the
- * mandatory ones do, and with the same `data-met` the stylesheet and the tests read (D58).
+ * One goal of the level: a chip of a single line, with the sentence and the word of its state,
+ * and the number of a step of the walk or without it. The goals of «buen diseño» have no number —
+ * they are not a step the student has to take to finish the level (S111) — but they answer with
+ * the same words the mandatory ones do, and with the same `data-met` the stylesheet and the tests
+ * read (D58).
+ *
+ * D95 keeps every piece of the line the student already had (the step, the sentence and the state
+ * word) and only changes where they sit: the chip is one row of the band, so four goals share a
+ * row across the whole width instead of stacking four rows on the left half.
  */
 function GoalLine({
   sentence,
@@ -246,6 +251,27 @@ export function GoalsPanel({
    */
   const allLevelsCompleted = LEVEL_IDS.every((id) => progress.superados.includes(id));
 
+  /**
+   * D95: the two folds of the panel. Both are the state of the visit and never of the progress
+   * (S66): the brief opens on entering a level and closes on request, and folding the panel is
+   * not remembered either. Entering another level opens the brief and unfolds the panel again,
+   * and that is done on the render that lands on the new level — the id of the level the state
+   * belongs to travels next to the state — so no frame shows a new level closed.
+   */
+  const [briefOpen, setBriefOpen] = useState(true);
+  const [folded, setFolded] = useState(false);
+  const [shownLevelId, setShownLevelId] = useState(level.id);
+  if (shownLevelId !== level.id) {
+    setShownLevelId(level.id);
+    setBriefOpen(true);
+    setFolded(false);
+  }
+  /** The two regions the buttons announce, each with an id of its own (D95). */
+  const briefId = useId();
+  const bodyId = useId();
+  /** How many mandatory goals are already done, which is the chip of the header (D95). */
+  const done = states.filter((state) => state.met).length;
+
   useEffect(() => {
     if (!complete || reported.current === level.id) return;
     reported.current = level.id;
@@ -266,121 +292,170 @@ export function GoalsPanel({
 
   return (
     <section className="goals" aria-label={t('levels.panelTitle')}>
-      <div className="goals__heading">
+      {/* D95: one row carries everything the student reads at a glance — the title, the tier,
+          the project tag, the progress of the mandatory goals, the stars and the two folds — so
+          the height it does not take is height the canvas gets. */}
+      <div className="goals__header">
         <h2 className="goals__title">{t(levelTextKey(level.id, 'title'))}</h2>
         {/* The same badge as the selector card, next to the title (S75). It is a sibling of
             the heading and not part of it, so the title reads as the title alone. */}
         <span className={difficultyBadgeClass(level.difficulty)}>
           {t(difficultyTextKey(level.difficulty))}
         </span>
+        {/* D88: a house says it is a project, next to the tier it declares. */}
+        {isProject ? <span className="goals__project">{t('levels.projectTag')}</span> : null}
+        {/* D95: how many of the mandatory goals are done: «2/4 objetivos» / "2/4 goals". */}
+        <p className="goals__progress">{t('levels.progress', { done, total: states.length })}</p>
+        {/* D94: the stars of the moment, symbol and text, never a symbol alone. D89: only the
+            projects have them, and they stay in the row when the panel folds. */}
+        {isProject ? <StarsMark stars={stars} /> : null}
+        <div className="goals__tools">
+          <button
+            type="button"
+            className="goals__toggle"
+            aria-expanded={briefOpen}
+            aria-controls={briefId}
+            onClick={() => setBriefOpen((open) => !open)}
+          >
+            {t(briefOpen ? 'levels.hideBrief' : 'levels.showBrief')}
+          </button>
+          <button
+            type="button"
+            className="goals__toggle"
+            aria-expanded={!folded}
+            aria-controls={bodyId}
+            onClick={() => setFolded((isFolded) => !isFolded)}
+          >
+            {t(folded ? 'levels.expand' : 'levels.collapse')}
+          </button>
+        </div>
       </div>
-      <p className="goals__brief">{t(levelTextKey(level.id, 'brief'))}</p>
-      {/* D58: what this level practises, in one line, in the band and in its card. */}
-      <p className="goals__learn">
-        {t('levels.learnLine', { text: t(levelTextKey(level.id, 'learn')) })}
-      </p>
 
-      <h3 className="goals__subtitle">{t('levels.panelTitle')}</h3>
-      <ol className="goals__list">
-        {states.map((state, index) => {
-          // The name is the one the lab shows now: renaming a device renames the goal (S69), and
-          // a goal that names several devices — `stays-put` — names each of them just as it is.
-          const sentence = goalSentence(t, state.goal, lab);
-          // The word of the state is text on screen, and the same word is what the goal line
-          // announces: colour alone is not an answer for the eye or for a screen reader (D58).
-          const stateWord = state.met
-            ? t('levels.goalMet')
-            : index === firstPending
-              ? t('levels.goalNow')
-              : t('levels.goalPending');
-          const tone = state.met ? 'met' : index === firstPending ? 'now' : 'pending';
-          return (
-            // The goals are data with a fixed order: the index is their identity in the list.
-            <GoalLine
-              key={index}
-              sentence={sentence}
-              stateWord={stateWord}
-              met={state.met}
-              tone={tone}
-              // The number is what makes the goals a walk; the word says where it starts.
-              step={index + 1}
-            />
-          );
-        })}
-      </ol>
+      {/* The body of the panel: everything under the header, which «Plegar» folds away. The
+          wrapper is always here, so the button that controls it always names a real element,
+          and its children are `:empty` while they hold nothing, so a folded panel has no line
+          left on screen. */}
+      <div className="goals__body" id={bodyId}>
+        {folded ? null : (
+          <>
+            {/* S71 and D58: the brief of the level and what it practises, behind «Ver
+                enunciado». It opens on entering a level and is never stored (D95). */}
+            <div className="goals__disclosure" id={briefId}>
+              {briefOpen ? (
+                <>
+                  <p className="goals__brief">{t(levelTextKey(level.id, 'brief'))}</p>
+                  <p className="goals__learn">
+                    {t('levels.learnLine', { text: t(levelTextKey(level.id, 'learn')) })}
+                  </p>
+                </>
+              ) : null}
+            </div>
 
-      {/* S111 and D94: the design goals, apart and marked optional. They never block the level;
-          they are the second star, and the material line of the third lives just below them. */}
-      {isProject ? (
-        <section className="goals__design" aria-label={t('levels.designTitle')}>
-          <div className="goals__design-heading">
-            <h3 className="goals__subtitle">{t('levels.designTitle')}</h3>
-            <span className="goals__optional">{t('levels.designOptional')}</span>
-          </div>
-          <ul className="goals__list goals__list--design">
-            {designStates.map((state, index) => {
-              // No «Estás aquí» here: the student is never stuck on an optional goal, so the two
-              // words are «Conseguido» and «Pendiente».
-              const stateWord = state.met ? t('levels.goalMet') : t('levels.goalPending');
-              return (
-                <GoalLine
-                  key={index}
-                  sentence={goalSentence(t, state.goal, lab)}
-                  stateWord={stateWord}
-                  met={state.met}
-                  tone={state.met ? 'met' : 'pending'}
-                />
-              );
-            })}
-          </ul>
-          {level.materialLimit === undefined ? null : (
-            <p className="goals__material">{materialSentence(t, level.materialLimit)}</p>
-          )}
-          {/* D94: the stars of the moment, symbol and text, never a symbol alone. */}
-          <p className="goals__stars">
-            <StarsMark stars={stars} />
-          </p>
-        </section>
-      ) : null}
+            {/* D95: the chips of the level and, in a project, the «Buen diseño» ones with the
+                material line, side by side on the whole width instead of stacked on the left
+                half. Each zone wraps on its own, so no row leaves the right half empty. */}
+            <div className="goals__area">
+              <ol className="goals__list">
+                {states.map((state, index) => {
+                  // The name is the one the lab shows now: renaming a device renames the goal (S69),
+                  // and a goal that names several devices — `stays-put` — names each of them as it is.
+                  const sentence = goalSentence(t, state.goal, lab);
+                  // The word of the state is text on screen, and the same word is what the goal
+                  // chip announces: colour alone is not an answer for the eye or for a reader (D58).
+                  const stateWord = state.met
+                    ? t('levels.goalMet')
+                    : index === firstPending
+                      ? t('levels.goalNow')
+                      : t('levels.goalPending');
+                  const tone = state.met ? 'met' : index === firstPending ? 'now' : 'pending';
+                  return (
+                    // The goals are data with a fixed order: the index is their identity in the list.
+                    <GoalLine
+                      key={index}
+                      sentence={sentence}
+                      stateWord={stateWord}
+                      met={state.met}
+                      tone={tone}
+                      // The number is what makes the goals a walk; the word says where it starts.
+                      step={index + 1}
+                    />
+                  );
+                })}
+              </ol>
 
-      {complete ? (
-        <>
-          <p className="goals__banner" role="status">
-            {/* D94: a project says the stars it earned; a classic level keeps its word. */}
-            {isProject
-              ? t('levels.doneStars', { stars: t('levels.starsLabel', { stars }) })
-              : t('levels.done')}
-          </p>
-          {/* Below three stars, what is missing for the next one: the design goals, or the
-              material the house does not allow (S112). With three there is nothing left. */}
-          {isProject && stars < 3 ? (
-            <p className="goals__next-star">
-              {designMet ? t('levels.nextStarMaterial') : t('levels.nextStarDesign')}
-            </p>
-          ) : null}
-          <div className="goals__actions">
-            {onNext === null ? (
+              {/* S111 and D94: the design goals, apart and marked optional. They never block the
+                  level; they are the second star, and the material line of the third lives in the
+                  same zone, under the same small title (D95). */}
+              {isProject ? (
+                <section className="goals__design" aria-label={t('levels.designTitle')}>
+                  <div className="goals__design-heading">
+                    <h3 className="goals__subtitle">{t('levels.designTitle')}</h3>
+                    <span className="goals__optional">{t('levels.designOptional')}</span>
+                  </div>
+                  <ul className="goals__list goals__list--design">
+                    {designStates.map((state, index) => {
+                      // No «Estás aquí» here: the student is never stuck on an optional goal, so
+                      // the two words are «Conseguido» and «Pendiente».
+                      const stateWord = state.met ? t('levels.goalMet') : t('levels.goalPending');
+                      return (
+                        <GoalLine
+                          key={index}
+                          sentence={goalSentence(t, state.goal, lab)}
+                          stateWord={stateWord}
+                          met={state.met}
+                          tone={state.met ? 'met' : 'pending'}
+                        />
+                      );
+                    })}
+                  </ul>
+                  {level.materialLimit === undefined ? null : (
+                    <p className="goals__material">{materialSentence(t, level.materialLimit)}</p>
+                  )}
+                </section>
+              ) : null}
+            </div>
+
+            {complete ? (
               <>
-                {allLevelsCompleted ? (
-                  <p className="goals__finished">{t('levels.finishedAll')}</p>
+                <p className="goals__banner" role="status">
+                  {/* D94: a project says the stars it earned; a classic level keeps its word. */}
+                  {isProject
+                    ? t('levels.doneStars', { stars: t('levels.starsLabel', { stars }) })
+                    : t('levels.done')}
+                </p>
+                {/* Below three stars, what is missing for the next one: the design goals, or the
+                    material the house does not allow (S112). With three there is nothing left. */}
+                {isProject && stars < 3 ? (
+                  <p className="goals__next-star">
+                    {designMet ? t('levels.nextStarMaterial') : t('levels.nextStarDesign')}
+                  </p>
                 ) : null}
-                <button type="button" className="button" onClick={onBackToLevels}>
-                  {t('levels.backToLevels')}
-                </button>
+                <div className="goals__actions">
+                  {onNext === null ? (
+                    <>
+                      {allLevelsCompleted ? (
+                        <p className="goals__finished">{t('levels.finishedAll')}</p>
+                      ) : null}
+                      <button type="button" className="button" onClick={onBackToLevels}>
+                        {t('levels.backToLevels')}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button type="button" className="button" onClick={onNext}>
+                        {t('levels.next')}
+                      </button>
+                      <button type="button" className="button" onClick={onBackToLevels}>
+                        {t('levels.backToLevels')}
+                      </button>
+                    </>
+                  )}
+                </div>
               </>
-            ) : (
-              <>
-                <button type="button" className="button" onClick={onNext}>
-                  {t('levels.next')}
-                </button>
-                <button type="button" className="button" onClick={onBackToLevels}>
-                  {t('levels.backToLevels')}
-                </button>
-              </>
-            )}
-          </div>
-        </>
-      ) : null}
+            ) : null}
+          </>
+        )}
+      </div>
     </section>
   );
 }

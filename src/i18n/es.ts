@@ -294,6 +294,13 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.goalNow': 'Estás aquí',
   'levels.goalPending': 'Pendiente',
   'levels.panelTitle': 'Objetivos del nivel',
+  // D95: la cabecera de una fila dice cuántos objetivos obligatorios hay hechos, y los dos
+  // botones pliegan el enunciado y el panel entero hasta esa fila.
+  'levels.progress': '{done}/{total} objetivos',
+  'levels.showBrief': 'Ver enunciado',
+  'levels.hideBrief': 'Ocultar enunciado',
+  'levels.collapse': 'Plegar',
+  'levels.expand': 'Desplegar',
   // D58: la línea de qué se practica en cada nivel, para la franja y para la tarjeta.
   'levels.learnLine': 'Qué vas a practicar: {text}',
   'levels.done': '¡Nivel superado!',
