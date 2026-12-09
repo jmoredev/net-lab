@@ -253,6 +253,8 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.goalBandIs': '{name} browses on {band}',
   // D82: the goal that asks which emitter gives a device its WiFi.
   'levels.goalWifiVia': '{name} browses on the WiFi of {emitter}',
+  // D90: the design goal that asks a device to browse over a cable and not over the WiFi.
+  'levels.goalWiredOnline': '{name} browses over a cable',
   // The state of a goal, said out loud: colour alone never reaches a screen reader (S69).
   'levels.goalMet': 'Done',
   // D58: the first pending goal is where the student stands, and it says so in words.

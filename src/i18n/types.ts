@@ -245,6 +245,8 @@ export type UiKey =
   | 'levels.goalBandIs'
   // D82: the goal that asks which emitter serves a device on the WiFi.
   | 'levels.goalWifiVia'
+  // D90: the design goal that asks a device to browse over a cable and not over the WiFi.
+  | 'levels.goalWiredOnline'
   | 'levels.goalMet'
   // The first pending goal is where the student stands, and the band says so in words (D58).
   | 'levels.goalNow'

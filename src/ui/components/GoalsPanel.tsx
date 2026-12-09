@@ -54,6 +54,9 @@ function goalSentence(
     case 'wifi-via':
       // D82: both ends are devices, so both read their name as it is right now.
       return t('levels.goalWifiVia', { name: nameOf(goal.deviceId), emitter: nameOf(goal.emitterId) });
+    case 'wired-online':
+      // D90: the design goal of «por cable», with the name the device has right now.
+      return t('levels.goalWiredOnline', { name: nameOf(goal.deviceId) });
   }
 }
 

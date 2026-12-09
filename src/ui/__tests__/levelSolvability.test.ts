@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { computeStatus } from '../../domain/diagnostics';
-import { evaluateGoals, isLevelComplete, levelsIn, type Level } from '../../domain/levels';
+import { evaluateGoals, isLevelComplete, levelsIn, starsOf, type Level } from '../../domain/levels';
 import type { Lab } from '../../domain/lab';
 import { labReducer, labStateWith, type LabAction, type LabState } from '../labReducer';
 
@@ -124,6 +124,11 @@ function completed(state: LabState, id: Level['id']): boolean {
 
 function lab(state: LabState): Lab {
   return state.lab;
+}
+
+/** How many of the three stars the project on screen has right now (S112, D92). */
+function stars(state: LabState, id: Level['id']): number {
+  return starsOf(level(id), lab(state));
 }
 
 describe('every level is still solvable through the new controls (D50, D52)', () => {
@@ -530,5 +535,117 @@ describe('every level is still solvable through the new controls (D50, D52)', ()
     ]);
     expect(refused.lab).toEqual(state.lab);
     expect(completed(refused, 'la-casa-con-oficina')).toBe(false);
+  });
+});
+
+describe('the design goals and the stars of the houses (S111–S113, D92, D93)', () => {
+  it('18 — reaches three stars with the TV by cable and the two clear names, adding nothing', () => {
+    let state = start('el-piso-de-estudiantes');
+    state = cablePorts(state, 'Router', 'wan', 'Internet', 'wan');
+    for (const name of ['Smart TV-1', 'Smartphone-1', 'Laptop-1']) state = join(state, name);
+    // The second laptop is not joined yet: no star without every mandatory goal.
+    expect(stars(state, 'el-piso-de-estudiantes')).toBe(0);
+
+    state = join(state, 'Laptop-2');
+    // Everything navigates and the design of the flat is still pending: the first star only.
+    expect(stars(state, 'el-piso-de-estudiantes')).toBe(1);
+
+    state = cablePorts(state, 'Smart TV-1', 'eth', 'Router', 'lan1');
+    state = run(state, [
+      { type: 'rename-device', id: idOf(state, 'Laptop-1'), name: 'Laptop-Ana' },
+    ]);
+    // One of the two names is still the one the laptop was born with.
+    expect(stars(state, 'el-piso-de-estudiantes')).toBe(1);
+
+    state = run(state, [
+      { type: 'rename-device', id: idOf(state, 'Laptop-2'), name: 'Laptop-Leo' },
+    ]);
+    expect(stars(state, 'el-piso-de-estudiantes')).toBe(3);
+
+    // The flat asks for no added switch and no added repeater: one repeater nobody needs takes
+    // the third star away (S112, D92).
+    const wasted = run(state, [
+      { type: 'add-device', kind: 'repeater', position: { x: 460, y: 440 } },
+    ]);
+    expect(stars(wasted, 'el-piso-de-estudiantes')).toBe(2);
+  });
+
+  it('19 — reaches three stars with the console by cable, the printer on a manual IP and the TV on 5 GHz', () => {
+    let state = start('la-casa-familiar');
+    state = cablePorts(state, 'Router', 'wan', 'Internet', 'wan');
+    state = cablePorts(state, 'PC-1', 'eth', 'Router', 'lan1');
+    state = cablePorts(state, 'PC-2', 'eth', 'Router', 'lan2');
+    for (const name of ['Smart TV-1', 'Console-1', 'Printer-1']) state = join(state, name);
+    // The back bedroom is out of reach: the mandatory goals are not met yet.
+    expect(stars(state, 'la-casa-familiar')).toBe(0);
+
+    state = run(state, [
+      { type: 'add-device', kind: 'repeater', position: { x: 460, y: 440 } },
+    ]);
+    state = join(state, 'Laptop-1');
+    state = join(state, 'Smartphone-1');
+    // Everything navigates; the console is on the WiFi and the printer on DHCP.
+    expect(stars(state, 'la-casa-familiar')).toBe(1);
+
+    state = manual(state, 'Printer-1', '192.168.1.50', '192.168.1.1');
+    expect(stars(state, 'la-casa-familiar')).toBe(1);
+
+    // Cabled and joined at once: the cable is the shorter way out, so it browses over a cable (D90).
+    state = cablePorts(state, 'Console-1', 'eth', 'Router', 'lan3');
+    expect(stars(state, 'la-casa-familiar')).toBe(3);
+
+    // The house allows one repeater and no switch: a switch nobody needs takes the third star.
+    const wasted = run(state, [
+      { type: 'add-device', kind: 'switch', position: { x: 160, y: 420 } },
+    ]);
+    expect(stars(wasted, 'la-casa-familiar')).toBe(2);
+  });
+
+  it('20 — reaches three stars with one switch, one repeater, the console by cable and the office printer', () => {
+    let state = start('la-casa-con-oficina');
+    state = cablePorts(state, 'Router', 'wan', 'Internet', 'wan');
+
+    state = run(state, [{ type: 'add-device', kind: 'switch', position: { x: 160, y: 420 } }]);
+    const switchId = idOfKind(state, 'switch');
+    state = run(state, [
+      {
+        type: 'connect-cable',
+        a: { deviceId: switchId, portId: 'p1' },
+        b: { deviceId: idOf(state, 'Router'), portId: 'lan1' },
+      },
+    ]);
+    for (const [index, pc] of ['PC-1', 'PC-2', 'PC-3', 'PC-4', 'PC-5'].entries()) {
+      state = run(state, [
+        {
+          type: 'connect-cable',
+          a: { deviceId: idOf(state, pc), portId: 'eth' },
+          b: { deviceId: switchId, portId: `p${index + 2}` },
+        },
+      ]);
+    }
+
+    state = cablePorts(state, 'Console-1', 'eth', 'Router', 'lan2');
+    for (const name of ['Smart TV-1', 'Printer-1', 'Laptop-1', 'Smartphone-1']) {
+      state = join(state, name);
+    }
+    state = manual(state, 'Printer-1', '192.168.1.50', '192.168.1.1');
+    state = run(state, [
+      { type: 'rename-device', id: idOf(state, 'Printer-1'), name: 'Printer-Oficina' },
+    ]);
+
+    // The garden phone is out of reach of the router: the house is still unsolved.
+    expect(stars(state, 'la-casa-con-oficina')).toBe(0);
+
+    state = run(state, [
+      { type: 'add-device', kind: 'repeater', position: { x: 670, y: 370 } },
+    ]);
+    state = join(state, 'Smartphone-2');
+    expect(stars(state, 'la-casa-con-oficina')).toBe(3);
+
+    // One switch and one repeater is what the house allows: a second switch takes the third star.
+    const extra = run(state, [
+      { type: 'add-device', kind: 'switch', position: { x: 1000, y: 700 } },
+    ]);
+    expect(stars(extra, 'la-casa-con-oficina')).toBe(2);
   });
 });

@@ -1,5 +1,6 @@
 import { computeStatus, effectiveMode } from './diagnostics';
 import { wifiLinkFor, type WifiBand } from './coverage';
+import { findHops } from './path';
 import {
   INTERNET_ID,
   addDevice,
@@ -44,6 +45,13 @@ import { DEFAULT_DEVICE_NAMES, type DeviceKind, type DeviceNames, type Point } f
  * `wifi-via` is the eighth, added by D82 after the native review of levels 12 and 15: it asks who
  * serves a device on the WiFi, again through `wifiLinkFor`. Level 12 names the router, so a cable
  * is not an answer, and level 15 names the repeater it already has, so a second one is not either.
+ *
+ * `wired-online` is the ninth, added by D90 for the design goals of «Proyectos» (S113): it asks
+ * that a device navigates **and** that its way out of the lab starts with a cable, because latency
+ * is what a cable is for. When the device is cabled and joined at once, the goal follows the path
+ * the domain really uses — `findHops` to the Internet node, with the cables and the joins of the
+ * same lab — so a device cabled straight to the router counts as wired even while joined, and one
+ * whose cable takes more hops than its radio counts as wireless.
  */
 export type Goal =
   | { kind: 'online'; deviceId: string }
@@ -53,7 +61,8 @@ export type Goal =
   | { kind: 'device-named'; deviceId: string; name: string }
   | { kind: 'stays-put'; devices: readonly StaysPutDevice[] }
   | { kind: 'band-is'; deviceId: string; band: WifiBand }
-  | { kind: 'wifi-via'; deviceId: string; emitterId: string };
+  | { kind: 'wifi-via'; deviceId: string; emitterId: string }
+  | { kind: 'wired-online'; deviceId: string };
 
 /**
  * One device a `stays-put` goal holds in place: which device, and the point the level wrote into
@@ -134,7 +143,31 @@ export interface Level {
   category?: 'project';
   /** A regular `Lab`, built with the same mutators as the example: no new schema (S70). */
   startLab: Lab;
+  /**
+   * What the student owes to solve the level (S69, S111).
+   */
   goals: Goal[];
+  /**
+   * D91: the goals of «buen diseño» of a project (S111, S113). They are optional and they are
+   * evaluated by `evaluateGoals` like every other goal, but completing the level does not need
+   * them: they are the second star (D92), never a wall. A classic challenge declares none (D89),
+   * so its panel, its card and its progress stay exactly as they were.
+   */
+  designGoals?: Goal[];
+  /**
+   * D91: how many switches and repeaters the student may add without going over (S112). Also
+   * optional and also a project's alone (D89): without it, there is no cap to exceed.
+   */
+  materialLimit?: MaterialLimit;
+}
+
+/**
+ * D91: the material a project allows on top of what it hands over. The cables are not material
+ * and are not counted anywhere (S112): only these two kinds of device are (D92).
+ */
+export interface MaterialLimit {
+  switch: number;
+  repeater: number;
 }
 
 /**
@@ -194,6 +227,9 @@ function isGoalMet(
       status.hasInternet && device.wifiAssociated && wifiLinkFor(lab, device)?.emitterId === goal.emitterId
     );
   }
+  // D90: the device navigates and its way out starts with a cable. When it is cabled and joined at
+  // once, the answer is the route the domain really uses, never the one the student may hope for.
+  if (goal.kind === 'wired-online') return status.hasInternet && wiredToInternet(lab, device.id);
   // The address has to be exactly the one asked for, put in by hand, and it has to work.
   return (
     status.hasInternet &&
@@ -234,9 +270,63 @@ function staysPutIsMet(lab: Lab, goal: { devices: readonly StaysPutDevice[] }): 
   });
 }
 
+/**
+ * Whether the first step of the way out of a device is a cable (D90). The route is the one
+ * `findHops` finds to the Internet node — cables and WiFi joins mixed, in the order the domain
+ * travels them — so a device cabled straight to the router counts as wired even when it is joined
+ * too, and one whose cable takes two hops while its radio takes one counts as wireless, because
+ * that is the path the lab really uses. A device with no route at all is not wired.
+ */
+function wiredToInternet(lab: Lab, deviceId: string): boolean {
+  const hops = findHops(lab, deviceId, INTERNET_ID);
+  return hops !== null && hops.length > 0 && hops[0].via === 'link';
+}
+
 /** A level is complete when it asked for something and all of it is met (S69). */
 export function isLevelComplete(states: GoalState[]): boolean {
   return states.length > 0 && states.every((state) => state.met);
+}
+
+/**
+ * How good a project is out of three (S112, D92): the same answer as ★, ★★ and ★★★, kept as the
+ * number so the panel, the banner and the stored progress all read the same thing.
+ */
+export type Stars = 0 | 1 | 2 | 3;
+
+/**
+ * The stars of one level against the lab on screen, read fresh on every call (S112, D92).
+ *
+ * The three steps accumulate: the first star is the level itself — every mandatory goal met, the
+ * same question `isLevelComplete` answers — the second adds the goals of «buen diseño» (S111), and
+ * the third adds that the student did not leave material over the cap of the house (S112). A
+ * level that declares no design goals has nothing to add to the second step, and one that declares
+ * no `materialLimit` declares no cap; D89 keeps the UI from asking a classic challenge for stars
+ * at all, so that totality never shows up on screen.
+ */
+export function starsOf(level: Level, lab: Lab): Stars {
+  if (!isLevelComplete(evaluateGoals(lab, level.goals))) return 0;
+  if (!evaluateGoals(lab, level.designGoals ?? []).every((state) => state.met)) return 1;
+  return materialFits(level, lab) ? 3 : 2;
+}
+
+/**
+ * Whether the switches and repeaters the student added stay within the cap (D92). Only what is
+ * not in the `startLab` is counted — a switch the level gave away is not material the student
+ * brought — and cables are not counted at all (S112).
+ */
+function materialFits(level: Level, lab: Lab): boolean {
+  const limit = level.materialLimit;
+  if (limit === undefined) return true;
+
+  const starting = new Set(level.startLab.devices.map((device) => device.id));
+  let switches = 0;
+  let repeaters = 0;
+  for (const device of lab.devices) {
+    if (starting.has(device.id)) continue;
+    if (device.kind === 'switch') switches += 1;
+    else if (device.kind === 'repeater') repeaters += 1;
+  }
+  return switches <= limit.switch && repeaters <= limit.repeater;
 }
 
 /**
@@ -923,6 +1013,10 @@ function buildLevels(names: DeviceNames): Level[] {
     // They start plugged into nothing — no WAN cable, the radio of the router on, every client on
     // its radio and joined to nothing — and the goal is always the same one: every connectable
     // device of the house navigates. What changes between them is the layout, which is the lesson.
+    //
+    // D93: each house also declares its goals of «buen diseño» (S113) and the material it allows.
+    // The three sets are proven together in `levelSolvability.test.ts`, with the devices where the
+    // level put them: every goal of a house is reachable at once within its cap.
     {
       id: 'el-piso-de-estudiantes',
       order: 18,
@@ -935,6 +1029,15 @@ function buildLevels(names: DeviceNames): Level[] {
         online(LAB_18, born('laptop', 1)),
         online(LAB_18, born('laptop', 2)),
       ],
+      // D93: the TV by cable, because the living room sits 304 units from the router — inside the
+      // 5 GHz circle, so a cable is a choice and not a trick — and the two laptops with names of
+      // their own, spelled with the word for a laptop in the language of this build (D44).
+      designGoals: [
+        { kind: 'wired-online', deviceId: idOf(LAB_18, born('tv', 1)) },
+        { kind: 'device-named', deviceId: idOf(LAB_18, born('laptop', 1)), name: `${names.laptop}-Ana` },
+        { kind: 'device-named', deviceId: idOf(LAB_18, born('laptop', 2)), name: `${names.laptop}-Leo` },
+      ],
+      materialLimit: { switch: 0, repeater: 0 },
     },
     {
       id: 'la-casa-familiar',
@@ -951,6 +1054,15 @@ function buildLevels(names: DeviceNames): Level[] {
         online(LAB_19, born('laptop', 1)),
         online(LAB_19, born('phone', 1)),
       ],
+      // D93: the console by cable, the shared printer with a manual address and the TV on 5 GHz —
+      // it stands 169 units from the router, so the fast band is the one `wifiLinkFor` gives it.
+      // The cap allows the one repeater the back bedroom needs and not a switch.
+      designGoals: [
+        { kind: 'wired-online', deviceId: idOf(LAB_19, born('console', 1)) },
+        { kind: 'manual-online', deviceId: idOf(LAB_19, born('printer', 1)) },
+        { kind: 'band-is', deviceId: idOf(LAB_19, born('tv', 1)), band: '5' },
+      ],
+      materialLimit: { switch: 0, repeater: 1 },
     },
     {
       id: 'la-casa-con-oficina',
@@ -971,6 +1083,14 @@ function buildLevels(names: DeviceNames): Level[] {
         online(LAB_20, born('phone', 1)),
         online(LAB_20, born('phone', 2)),
       ],
+      // D93: the console by cable, the printer of the office with a manual address and with a name
+      // of its own, and the one switch and one repeater the house needs as its cap.
+      designGoals: [
+        { kind: 'wired-online', deviceId: idOf(LAB_20, born('console', 1)) },
+        { kind: 'manual-online', deviceId: idOf(LAB_20, born('printer', 1)) },
+        { kind: 'device-named', deviceId: idOf(LAB_20, born('printer', 1)), name: `${names.printer}-Oficina` },
+      ],
+      materialLimit: { switch: 1, repeater: 1 },
     },
   ];
 }
