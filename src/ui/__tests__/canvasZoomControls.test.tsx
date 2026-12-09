@@ -432,6 +432,11 @@ describe('the frame of the plan in the stylesheet (D97, D98)', () => {
     expect(propertyOf('.canvas-zone__viewport--panning', 'cursor')).toBe('grabbing');
     // D96: the size of the drawing comes from the scale, never from the sheet.
     expect(propertyOf('.canvas', 'width')).toBeUndefined();
+    // A plan narrower or shorter than its frame sits in the middle, as before the zoom; auto
+    // margins in a flex frame collapse to zero once it overflows, so no part becomes unreachable.
+    expect(propertyOf('.canvas-zone__viewport', 'display')).toBe('flex');
+    expect(propertyOf('.canvas', 'margin')).toBe('auto');
+    expect(propertyOf('.canvas', 'flex')).toBe('none');
     expect(propertyOf('.canvas', 'height')).toBeUndefined();
     // S90: the buttons of the group keep the 40 px click target.
     expect(pxIn(propertyOf('.canvas-zoom__button', 'min-height') ?? '')).toEqual([40]);

@@ -474,6 +474,7 @@ body {
    here and not on the drawing, so the box the canvas reports is exactly its scaled size. */
 .canvas-zone__viewport {
   flex: 1 1 auto;
+  display: flex;
   min-width: 0;
   min-height: 0;
   overflow: auto;
@@ -495,8 +496,12 @@ body {
 /* D96: the size of the drawing is its scale, in CSS pixels, written inline; at 100 % one unit of
    the canvas is one pixel. touch-action stays off the browser's gestures so a device and the
    background are both dragged with the same pointer path. */
+/* A plan smaller than its frame sits in the middle; the auto margins collapse to zero once it
+   overflows, so scrolling still reaches every edge. */
 .canvas {
   display: block;
+  flex: none;
+  margin: auto;
   touch-action: none;
 }
 
