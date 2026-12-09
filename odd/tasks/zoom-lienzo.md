@@ -48,7 +48,7 @@ Zoom con la rueda o con pellizco. Guardar la escala. Minimapa. Paredes (es otro 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
 | T1 — Escala, controles de zoom, mínimo legible, scroll y arrastrar el fondo, con las coordenadas correctas | S115–S118, D96–D100 | worker | d322b5f, 71f1d04 |
-| T3 — Quitar el arrastre del fondo, botón «Mano», sin selección de texto y los avisos de L7 | S116, S118, D96, D98 | worker | — |
+| T3 — Quitar el arrastre del fondo, botón «Mano», sin selección de texto y los avisos de L7 | S116, S118, D96, D98 | worker | 37d1efc |
 | T2 — Comprobación en navegador (ego-browser, 1482×745) | S115–S118 | inline | 71f1d04 |
 
 ## Log
@@ -87,3 +87,12 @@ Zoom con la rueda o con pellizco. Guardar la escala. Minimapa. Paredes (es otro 
 **L8 — Fallo encontrado al probar (usuario, verbatim).** «Hay un fallo enorme, el clic y arrastre lo que hace es seleccionar el texto, no mover el canvas. Pero esque además el clic y arrastre valía para conectar cables ethernet (se me habñia olvidado) por lo que esa funcionalidad se pisa, hay que ver otra forma de movernos por en canvas con el ratón». Elección: «Botón «Mano» en los controles (Recomendado)».
 - Causa de la selección de texto: el lienzo no tenía `user-select: none`. En una ventana donde el plano casi cabe no hay nada que desplazar, así que solo quedaba la selección.
 - Se reescriben S116 y D98. T3 incluye además los avisos de L7: R3-001 («Ajustar» sin contar la barra de scroll), R3-002 (desaparece al quitar el arrastre del fondo) y R2-001 (`canvasFrame` acepta un origen y \`canvasPointerOffset\` lo reutiliza).
+
+**L9 — T3 hecha (37d1efc) y comprobada en navegador (ego-browser, 1482×745, casa 18).** 1014 tests, `tsc` limpio, build OK.
+- **Sin la mano, al 60 %:** arrastrar del WAN del router al WAN de Internet crea el cable. Arrastrar sobre el plano no selecciona texto (selección de 0 caracteres) ni desplaza nada.
+- **Con la mano, al 100 %:**
+  - Arrastrar el fondo desplaza el plano 90 px.
+  - Un arrastre que empieza sobre un puerto LAN del router lo desplaza 50 px más y no crea ningún cable.
+  - Escape apaga la mano, y «Ajustar» vuelve al 60 %.
+- La captura del botón falló dos veces (ego-browser); queda para que la vea el usuario.
+- Nota: ego-browser y `job_stop` no matan el proceso hijo de vite. Hay que cerrarlo por el PID del puerto.
