@@ -225,6 +225,32 @@ function attenuatedReach(distances: readonly number[], band: WifiBand): number {
 }
 
 /**
+ * The farthest distance along one direction that the point check still covers (D103, D104).
+ *
+ * It walks the same walls as `attenuatedReach`, but it answers with a distance instead of a
+ * radius, and the two are not the same number: the point check only counts the walls *before*
+ * the point, so the last point it accepts is where the reach runs out, which can be a wall
+ * itself. A wall at 400 on the 2,4 GHz ray leaves 360, and the point check still covers 400,
+ * because a point at 399 crosses that wall and lands inside the 360 it leaves. With `R` the
+ * last reach the walk kept:
+ *
+ * - a wall at `d ≥ R` is behind the coverage: the answer is `R`.
+ * - a wall at `d < R` that leaves `R × (1 − loss) ≤ d` is the last covered point: the answer
+ *   is that very `d`, because everything before it kept the previous `R`.
+ * - otherwise the wall costs and the walk goes on with the smaller reach.
+ */
+function exactReach(distances: readonly number[], band: WifiBand): number {
+  let reach = WIFI_RANGE[band];
+  for (const distance of distances) {
+    if (distance >= reach) break;
+    const attenuated = reach * (1 - WALL_LOSS[band]);
+    if (attenuated <= distance) return distance;
+    reach = attenuated;
+  }
+  return reach;
+}
+
+/**
  * How many walls the signal crosses between two points (D103). T2 writes the panel with it
  * («a través de 2 paredes» / "through 2 walls"), so the sentence and the reach are counted the
  * same way and can never contradict each other.
@@ -234,17 +260,15 @@ export function wallsBetween(from: Point, to: Point, walls: readonly Wall[]): nu
 }
 
 /**
- * The reach of one band along one direction (D103, D104): the same rule as the point check, read
- * as a radius. Without walls it is the radius of the band untouched, which is the circle D105
- * keeps drawing; with them it is the radius of the polygon it draws instead.
+ * The reach of one band along one direction (D103, D104): the farthest point of that ray the
+ * point check still covers, exactly — never less and never more, so the polygon of D105 and the
+ * diagnosis of the panel can never disagree about where the WiFi ends (L3).
+ *
+ * Without walls it is the radius of the band untouched, which is the circle D105 keeps drawing;
+ * with them it is the radius of the polygon it draws instead.
  *
  * It is pure and takes the walls by the hand, so the canvas can ask for the 180 rays of one
  * shape without rebuilding a lab per ray.
- *
- * The point check walks the walls the segment to the point crosses before it (D103); this walk
- * sees every wall of the direction within the reach, which is at least those. A radius can
- * therefore be shorter than the point check — a wall just past a point still shortens the wire it
- * reaches — but never longer, so the polygon of D105 never claims coverage the diagnosis refuses.
  */
 export function reachAlong(
   emitter: WifiEmitter,
@@ -252,7 +276,7 @@ export function reachAlong(
   band: WifiBand,
   walls: readonly Wall[] = [],
 ): number {
-  return attenuatedReach(crossingsAlong(emitter.position, angle, walls), band);
+  return exactReach(crossingsAlong(emitter.position, angle, walls), band);
 }
 
 /**

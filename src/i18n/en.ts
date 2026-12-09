@@ -174,6 +174,9 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'panel.wifiBand': 'Connected on {band} to {device}',
   'panel.repeaterUplink': 'Joined to {device} on {band}',
   'panel.repeaterOutside': 'Outside the router coverage',
+  // D106: la línea de la banda añade las paredes que atraviesa la señal.
+  'panel.wallsOne': ', through 1 wall',
+  'panel.wallsMany': ', through {count} walls',
 
   // The glossary of the panel (D46): the question of the «?» and the term it asks about.
   'glossary.question': 'What is {term}?',

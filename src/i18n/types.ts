@@ -176,6 +176,9 @@ export type UiKey =
   | 'panel.wifiBand'
   | 'panel.repeaterUplink'
   | 'panel.repeaterOutside'
+  // D106: las paredes que atraviesa la señal, en singular y en plural, tras una coma.
+  | 'panel.wallsOne'
+  | 'panel.wallsMany'
   // The «?» of the glossary (D46): the question it asks, and the short name of each term.
   | 'glossary.question'
   | 'glossary.ip'

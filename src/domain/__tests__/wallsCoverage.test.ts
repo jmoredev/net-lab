@@ -128,7 +128,7 @@ describe('walls: what each one costs (S120)', () => {
     const fiveWalls: Wall[] = [10, 20, 30, 40, 50].map((x) => wall(x, -50, x, 50));
 
     expect(reachAlong(emitter, 0, '2.4', fiveWalls)).toBeCloseTo(450 * 0.8 ** 5, 9);
-    // 270 × 0,65⁴ ≈ 48, and the wall at 180 is past it: the fifth wall costs nothing.
+    // 270 × 0,65⁴ ≈ 48, and the fifth wall stands at 50, past it: it costs nothing.
     expect(reachAlong(emitter, 0, '5', fiveWalls)).toBeCloseTo(270 * 0.65 ** 4, 9);
   });
 
@@ -167,7 +167,7 @@ describe('walls: the point check and the ray agree (D103, D104)', () => {
     const at = (distance: number): Point => ({ x: emitter.position.x + distance, y: emitter.position.y });
 
     // 5 GHz first, as D65 always said, but each band arrives only as far as its walls allow: the
-    // wall at 200 is past the 175,5 the first one leaves, so it costs nothing.
+    // second wall stands 200 units away, past the 175,5 the first one leaves, so it costs nothing.
     expect(reach5).toBeCloseTo(175.5, 9);
     expect(reach24).toBeCloseTo(288, 9);
     expect(bandOf(emitter, at(reach5), walls)).toBe('5');

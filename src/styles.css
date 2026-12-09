@@ -629,6 +629,16 @@ body {
   stroke-width: 1.5;
 }
 
+/* The walls of a lab (D101, D105): a solid line of the plan layer, above the decorative rooms
+   and below the cables. Every wall of the projects is written in the data of the level, so the
+   line is the same everywhere and the student never draws or moves one. */
+.wall {
+  stroke: var(--text-muted);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-opacity: 0.8;
+}
+
 .cable {
   stroke: var(--text-muted);
   stroke-width: 2.5;
@@ -693,7 +703,11 @@ body {
 /* The two circles of an emitter (D69): a soft tint behind the devices, each band with its own
    hue, a thin stroke and no fill that hides anything. 5 GHz is drawn inside 2,4 GHz because its
    range is the smaller one (D63), and its dashed stroke tells the two apart without colour. */
-.wifi-coverage__circle {
+/* The shape of a band (D69, D105): a soft tint behind the devices, a thin stroke that does not
+   hide anything, and the same two paints for the circle of a lab without walls and for the
+   polygon of a lab with them. */
+.wifi-coverage__circle,
+.wifi-coverage__area {
   fill-opacity: 0.06;
   stroke-width: 2;
   stroke-opacity: 0.45;
@@ -710,8 +724,9 @@ body {
   stroke: var(--band-5);
 }
 
-/* The dashed stroke of 5 GHz tells the two circles apart even without seeing the colour. */
-.wifi-coverage__circle.wifi-coverage__band--5 {
+/* The dashed stroke of 5 GHz tells the two shapes apart even without seeing the colour. */
+.wifi-coverage__circle.wifi-coverage__band--5,
+.wifi-coverage__area.wifi-coverage__band--5 {
   stroke-dasharray: 10 8;
 }
 

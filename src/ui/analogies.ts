@@ -12,7 +12,18 @@
  * The Spanish side is the text as it was written; the English side says the same thing with the
  * same didactic intent and does not copy the Spanish syntax (S42, T5).
  */
+import { WALL_LOSS } from '../domain/coverage';
 import type { Lang } from '../i18n/types';
+
+/**
+ * What one wall takes from a band, as the text reads it (D106): the number comes from
+ * `WALL_LOSS`, never from a literal of this file, so the sentence of the «?» and the reach of
+ * the polygon of D105 can never say different things.
+ */
+function lossPercent(band: '2.4' | '5', lang: Lang): string {
+  const percent = Math.round(WALL_LOSS[band] * 100);
+  return lang === 'es' ? `${percent} %` : `${percent}%`;
+}
 
 export type AnalogyKey =
   | 'router'
@@ -122,7 +133,10 @@ export const ANALOGIES: Record<Lang, Record<AnalogyKey, Analogy>> = {
         'Es una de las dos bandas del WiFi: llega más lejos y atraviesa mejor las paredes, pero es más lenta y está más saturada.',
       analogy:
         'Son los mensajeros en bicicleta: llegan más lejos y pasan mejor entre edificios, pero van más despacio y comparten calle con mucho tráfico.',
-      pros: ['Llega más lejos que la banda de 5 GHz.', 'Atraviesa mejor las paredes.'],
+      pros: [
+        'Llega más lejos que la banda de 5 GHz.',
+        `Atraviesa mejor las paredes: cada pared le resta un ${lossPercent('2.4', 'es')} del alcance.`,
+      ],
       cons: [
         'Es más lenta.',
         'Está más saturada: la comparten los vecinos, el microondas y el Bluetooth.',
@@ -135,7 +149,10 @@ export const ANALOGIES: Record<Lang, Record<AnalogyKey, Analogy>> = {
       analogy:
         'Son los mensajeros en moto: van más rápido y tienen la calle más libre, pero tienen menos autonomía y peor paso entre edificios.',
       pros: ['Es más rápida.', 'Está menos saturada: la usan menos vecinos y menos aparatos.'],
-      cons: ['Llega menos lejos que la banda de 2,4 GHz.', 'Atraviesa peor las paredes.'],
+      cons: [
+        'Llega menos lejos que la banda de 2,4 GHz.',
+        `Atraviesa peor las paredes: cada pared le resta un ${lossPercent('5', 'es')} del alcance, más que en 2,4 GHz.`,
+      ],
     },
     coverage: {
       term: 'Cobertura WiFi',
@@ -253,7 +270,10 @@ export const ANALOGIES: Record<Lang, Record<AnalogyKey, Analogy>> = {
         'It is one of the two WiFi bands: it reaches farther and gets through walls better, but it is slower and more crowded.',
       analogy:
         'They are the couriers on bicycles: they get farther and pass between buildings better, but they ride more slowly and share the street with a lot of traffic.',
-      pros: ['It reaches farther than the 5 GHz band.', 'It gets through walls better.'],
+      pros: [
+        'It reaches farther than the 5 GHz band.',
+        `It gets through walls better: every wall takes ${lossPercent('2.4', 'en')} of its reach away.`,
+      ],
       cons: ['It is slower.', 'It is more crowded: neighbours, microwaves and Bluetooth share it.'],
     },
     band5: {
@@ -263,7 +283,10 @@ export const ANALOGIES: Record<Lang, Record<AnalogyKey, Analogy>> = {
       analogy:
         'They are the couriers on motorbikes: they go faster and the street is freer, but they get less far and pass between buildings worse.',
       pros: ['It is faster.', 'It is less crowded: fewer neighbours and fewer devices use it.'],
-      cons: ['It reaches less far than the 2.4 GHz band.', 'It gets through walls worse.'],
+      cons: [
+        'It reaches less far than the 2.4 GHz band.',
+        `It gets through walls worse: every wall takes ${lossPercent('5', 'en')} of its reach away, more than on 2.4 GHz.`,
+      ],
     },
     coverage: {
       term: 'WiFi coverage',
