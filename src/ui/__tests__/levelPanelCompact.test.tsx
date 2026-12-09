@@ -13,7 +13,7 @@
  * panel are on screen, in which row they are, and what the two buttons announce with
  * `aria-expanded` and `aria-controls`.
  */
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
@@ -74,6 +74,25 @@ function foldToggle(): HTMLElement {
 async function enterLevel(user: User, title: string): Promise<void> {
   await user.click(screen.getByRole('button', { name: ES['levels.action'] }));
   await user.click(screen.getByRole('button', { name: new RegExp(title) }));
+}
+
+/** Selects a device on the canvas, which opens its panel without any drag (S29). */
+function selectDevice(name: string): void {
+  const caption = Array.from(document.querySelectorAll('svg text')).find(
+    (node) => node.textContent === name || node.textContent?.startsWith(`${name} · `) === true,
+  );
+  if (caption === undefined) throw new Error(`the canvas shows no caption ${name}`);
+  fireEvent.click(caption);
+}
+
+/**
+ * Level 3 asks for one laptop online: joining the WiFi of the router is the whole level, and it
+ * answers on its own while the panel is folded (S69, D50, D52).
+ */
+async function solveLevel3(user: User): Promise<void> {
+  selectDevice('Portátil-1');
+  await user.click(screen.getByRole('button', { name: ES['panel.byWifi'] }));
+  await user.click(screen.getByRole('button', { name: ES['action.connectWifi'] }));
 }
 
 beforeEach(() => {
@@ -213,6 +232,65 @@ describe('the panel folds to its header (S114, D95)', () => {
     // The brief was open before folding, so unfolding brings it back open (D95).
     expect(within(panel()).getByText(ES['levels.el-piso-de-estudiantes.brief'])).not.toBeNull();
     expect(goalSteps()).toHaveLength(7);
+  });
+
+  it('still announces the level well done, and its two ways out, while it is folded (R3-001)', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await enterLevel(user, ES['levels.wifi-sin-enganchar.title']);
+    await user.click(foldToggle());
+    expect(goalSteps()).toHaveLength(0);
+    // Nothing is done yet, so there is nothing to announce.
+    expect(within(panel()).queryByRole('status')).toBeNull();
+
+    // The student solves the level with the panel folded.
+    await solveLevel3(user);
+
+    // R3-001: folding takes the body away, never the news that the level is over, nor the two
+    // ways out the panel offers.
+    expect(within(panel()).getByRole('status').textContent).toBe(ES['levels.done']);
+    expect(within(panel()).getByRole('button', { name: ES['levels.next'] })).not.toBeNull();
+    expect(
+      within(panel()).getByRole('button', { name: ES['levels.backToLevels'] }),
+    ).not.toBeNull();
+    // It stays folded: the notice never reopens the brief nor unfolds the panel (D95).
+    expect(foldToggle().textContent).toBe(ES['levels.expand']);
+    expect(foldToggle().getAttribute('aria-expanded')).toBe('false');
+    expect(within(panel()).queryByText(ES['levels.wifi-sin-enganchar.brief'])).toBeNull();
+    expect(goalSteps()).toHaveLength(0);
+  });
+
+  it('offers no button of the brief while it is folded, and gives it back as it was (R2-001, R3-002)', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await enterLevel(user, ES['levels.lio-de-cables.title']);
+    // The brief is closed, so unfolding has a state to restore that is not the one it starts in.
+    await user.click(briefToggle());
+    expect(briefToggle().getAttribute('aria-expanded')).toBe('false');
+
+    await user.click(foldToggle());
+
+    // R2-001 and R3-002: folded, the row offers only «Desplegar», so no button of the panel
+    // announces a region that folding took off the screen.
+    const tools = within(header()).getAllByRole('button');
+    expect(tools.map((button) => button.textContent)).toEqual([ES['levels.expand']]);
+    for (const button of tools) {
+      const controls = button.getAttribute('aria-controls');
+      expect(controls, button.textContent ?? '').toBeTruthy();
+      expect(document.getElementById(controls ?? ''), button.textContent ?? '').not.toBeNull();
+    }
+
+    await user.click(foldToggle());
+
+    // Unfolding gives the button back with the brief state the student left it in (D95).
+    expect(briefToggle().textContent).toBe(ES['levels.showBrief']);
+    expect(briefToggle().getAttribute('aria-expanded')).toBe('false');
+    expect(
+      document.getElementById(briefToggle().getAttribute('aria-controls') ?? ''),
+    ).not.toBeNull();
+    expect(within(panel()).queryByText(ES['levels.lio-de-cables.brief'])).toBeNull();
   });
 
   it('opens the brief again when another level is entered (S114, D95)', async () => {

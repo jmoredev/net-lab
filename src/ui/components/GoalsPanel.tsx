@@ -310,15 +310,21 @@ export function GoalsPanel({
             projects have them, and they stay in the row when the panel folds. */}
         {isProject ? <StarsMark stars={stars} /> : null}
         <div className="goals__tools">
-          <button
-            type="button"
-            className="goals__toggle"
-            aria-expanded={briefOpen}
-            aria-controls={briefId}
-            onClick={() => setBriefOpen((open) => !open)}
-          >
-            {t(briefOpen ? 'levels.hideBrief' : 'levels.showBrief')}
-          </button>
+          {/* R2-001 and R3-002: folding unmounts the body, and with it the disclosure the brief
+              button names. The button goes away with it, so no control ever announces a region
+              that is not on screen; unfolding brings it back with the state the student left it
+              in, because `briefOpen` is not touched by the fold (D95). */}
+          {folded ? null : (
+            <button
+              type="button"
+              className="goals__toggle"
+              aria-expanded={briefOpen}
+              aria-controls={briefId}
+              onClick={() => setBriefOpen((open) => !open)}
+            >
+              {t(briefOpen ? 'levels.hideBrief' : 'levels.showBrief')}
+            </button>
+          )}
           <button
             type="button"
             className="goals__toggle"
@@ -414,48 +420,53 @@ export function GoalsPanel({
                 </section>
               ) : null}
             </div>
-
-            {complete ? (
-              <>
-                <p className="goals__banner" role="status">
-                  {/* D94: a project says the stars it earned; a classic level keeps its word. */}
-                  {isProject
-                    ? t('levels.doneStars', { stars: t('levels.starsLabel', { stars }) })
-                    : t('levels.done')}
-                </p>
-                {/* Below three stars, what is missing for the next one: the design goals, or the
-                    material the house does not allow (S112). With three there is nothing left. */}
-                {isProject && stars < 3 ? (
-                  <p className="goals__next-star">
-                    {designMet ? t('levels.nextStarMaterial') : t('levels.nextStarDesign')}
-                  </p>
-                ) : null}
-                <div className="goals__actions">
-                  {onNext === null ? (
-                    <>
-                      {allLevelsCompleted ? (
-                        <p className="goals__finished">{t('levels.finishedAll')}</p>
-                      ) : null}
-                      <button type="button" className="button" onClick={onBackToLevels}>
-                        {t('levels.backToLevels')}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button type="button" className="button" onClick={onNext}>
-                        {t('levels.next')}
-                      </button>
-                      <button type="button" className="button" onClick={onBackToLevels}>
-                        {t('levels.backToLevels')}
-                      </button>
-                    </>
-                  )}
-                </div>
-              </>
-            ) : null}
           </>
         )}
       </div>
+
+      {/* R3-001: the news that the level is over, and the two ways out of it, live outside the
+          foldable body. Folding hides the brief and the chips, never the answer to the level: a
+          student who solves the last goal with the panel folded reads the banner, hears it
+          announced by `role="status"` and can still go to the next level without unfolding
+          (S69, D95). The banner never unfolds the panel nor reopens the brief by itself. */}
+      {complete ? (
+        <>
+          <p className="goals__banner" role="status">
+            {/* D94: a project says the stars it earned; a classic level keeps its word. */}
+            {isProject
+              ? t('levels.doneStars', { stars: t('levels.starsLabel', { stars }) })
+              : t('levels.done')}
+          </p>
+          {/* Below three stars, what is missing for the next one: the design goals, or the
+              material the house does not allow (S112). With three there is nothing left. */}
+          {isProject && stars < 3 ? (
+            <p className="goals__next-star">
+              {designMet ? t('levels.nextStarMaterial') : t('levels.nextStarDesign')}
+            </p>
+          ) : null}
+          <div className="goals__actions">
+            {onNext === null ? (
+              <>
+                {allLevelsCompleted ? (
+                  <p className="goals__finished">{t('levels.finishedAll')}</p>
+                ) : null}
+                <button type="button" className="button" onClick={onBackToLevels}>
+                  {t('levels.backToLevels')}
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" className="button" onClick={onNext}>
+                  {t('levels.next')}
+                </button>
+                <button type="button" className="button" onClick={onBackToLevels}>
+                  {t('levels.backToLevels')}
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      ) : null}
     </section>
   );
 }

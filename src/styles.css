@@ -1778,7 +1778,9 @@ body {
 }
 
 /* D95: what «Plegar» folds away. The wrapper is always here — the button that controls it always
-   names it — and a child that holds nothing is hidden, so a folded panel leaves one row. */
+   names it — and a child that holds nothing is hidden, so a folded panel leaves one row. The
+   banner of a completed level and its two ways out are deliberately outside this wrapper: folding
+   the brief and the chips never hides the answer to the level (R3-001). */
 .goals__body {
   display: flex;
   flex-direction: column;
