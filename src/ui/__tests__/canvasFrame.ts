@@ -166,11 +166,6 @@ export function setCanvasZone(size: ScreenSize): void {
   zone = { ...size };
 }
 
-/** The room the zone had before, so a test can put the file back as it was. */
-export function canvasZone(): ScreenSize {
-  return { ...zone };
-}
-
 /**
  * Where the plan starts on screen (R2-001). «Ajustar» centres a plan smaller than its frame, so
  * the corner of the drawing is not always the corner of the screen; a test that drags a device
@@ -178,11 +173,6 @@ export function canvasZone(): ScreenSize {
  */
 export function setCanvasOrigin(next: { left: number; top: number }): void {
   origin = { ...next };
-}
-
-/** The origin the plan had before, so a test can put the file back as it was. */
-export function canvasOrigin(): { left: number; top: number } {
-  return { ...origin };
 }
 
 /** Puts the prototypes back, for the `afterAll` of a test file. */

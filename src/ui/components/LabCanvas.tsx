@@ -255,7 +255,12 @@ export function LabCanvas({
     const viewport = viewportRef.current;
     const room: ScreenSize =
       viewport === null ? { width: 0, height: 0 } : measureRoom(viewport);
-    setZoom({ percent: fitPercent(room), fit: true });
+    const percent = fitPercent(room);
+    // The same room answers the same scale: a zone that is being observed while it settles asks
+    // for no render of its own, and «Ajustar» still takes a chosen scale back to the fit.
+    setZoom((current) =>
+      current.fit && current.percent === percent ? current : { percent, fit: true },
+    );
   }, []);
 
   // D100: a new lab — a level, the example, an import, an emptied lab — starts at «Ajustar»,
@@ -265,17 +270,17 @@ export function LabCanvas({
     setHand(false);
   }, [fitToZone, resetZoomKey]);
 
-  // D100: while the scale follows the room, a window that changes size re-fits; a scale the
-  // student chose stays exactly where it is.
+  // D100: while the scale follows the room, any change of that room re-fits; a scale the student
+  // chose stays exactly where it is. R3-001: the room is the one of the zone itself, so it also
+  // follows the level strip folding above the body, which resizes nothing of the window.
   useLayoutEffect(() => {
     if (!zoom.fit) return;
-    const refit = () => fitToZone();
-    window.addEventListener('resize', refit);
-    return () => window.removeEventListener('resize', refit);
+    return observeRoom(viewportRef.current, fitToZone);
   }, [zoom.fit, fitToZone]);
 
   // D98: the hand only promises a drag when the scaled plan really does not fit, and it lets go
-  // as soon as the plan fits again — «Ajustar», a bigger window, a smaller scale.
+  // as soon as the plan fits again — «Ajustar», a smaller scale, and again the room of the zone
+  // changing on its own when a neighbour of the canvas folds away or opens (R3-001).
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
     if (viewport === null) return;
@@ -285,8 +290,7 @@ export function LabCanvas({
       );
     };
     update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
+    return observeRoom(viewport, update);
   }, [zoom.percent]);
 
   useEffect(() => {
@@ -1166,6 +1170,28 @@ function isOverTrash(clientX: number, clientY: number): boolean {
 
 function nameOf(t: Translate, lab: Lab, deviceId: string): string {
   return getDevice(lab, deviceId)?.name ?? t('canvas.unknownDevice');
+}
+
+/**
+ * Calls `onRoom` whenever the room of the canvas zone changes (R3-001).
+ *
+ * The zone is observed itself instead of the window, because the layout of the page changes the
+ * room without any window event: the level panel spans the whole width above the body, so folding
+ * it or opening its brief resizes the canvas with the window untouched. `ResizeObserver` is the
+ * browser's own answer to that; the `resize` of the window stays as the fallback of an
+ * environment that has none, such as jsdom. A zone that is not on screen yet is no exception:
+ * every other change of the room comes with a window that resized too.
+ */
+function observeRoom(viewport: HTMLElement | null, onRoom: () => void): () => void {
+  if (viewport !== null && typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(() => onRoom());
+    // The border box is the room «Ajustar» measures (R3-001): the bars of the scroll, which only
+    // shrink the content box, are no reason to re-fit and cannot make the observer loop.
+    observer.observe(viewport, { box: 'border-box' });
+    return () => observer.disconnect();
+  }
+  window.addEventListener('resize', onRoom);
+  return () => window.removeEventListener('resize', onRoom);
 }
 
 /**

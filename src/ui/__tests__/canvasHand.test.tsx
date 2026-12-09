@@ -428,9 +428,9 @@ describe('the canvas in the stylesheet (D98)', () => {
     // The open hand while the hand is on, the closed one while the plan follows the pointer.
     expect(propertyOf('.canvas-zone__viewport--hand', 'cursor')).toBe('grab');
     expect(propertyOf('.canvas-zone__viewport--panning', 'cursor')).toBe('grabbing');
-    // The plain viewport promises nothing: without the hand every gesture is the old one.
-    expect(propertyOf('.canvas-zone__viewport', 'cursor')).toBeUndefined();
-    expect(propertyOf('.canvas-zone__viewport--pannable', 'cursor')).toBeUndefined();
+    // The plain viewport promises nothing: without the hand every gesture is the old one. R2-002:
+    // the rule the sheet really has, instead of a class of `--pannable` that nothing writes.
+    expect(['grab', 'grabbing']).not.toContain(propertyOf('.canvas-zone__viewport', 'cursor'));
     // And with the hand on nothing inside the plan offers another cursor: a drag scrolls,
     // whatever it lands on — a device, a socket or a cable.
     expect(propertyOf('.canvas-zone__viewport--hand .canvas *', 'cursor')).toBe('inherit');
