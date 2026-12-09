@@ -13,6 +13,7 @@ import {
   type MessageParams,
   type PortRef,
   type RouterSettings,
+  type Wall,
 } from './types';
 
 /**
@@ -118,10 +119,19 @@ interface PayloadCable {
   b: PayloadEnd;
 }
 
+/**
+ * A wall of the plan (D102), as the four coordinates of its segment: `[x1, y1, x2, y2]`. Tuples
+ * keep the payload small — the case has a byte cap and a wall is four numbers, nothing more —
+ * and the letters of a plan read the same in either language, like `cables` and `dispositivos`.
+ */
+type PayloadWall = [number, number, number, number];
+
 interface PayloadLab {
   router?: PayloadRouter;
   dispositivos: PayloadDevice[];
   cables: PayloadCable[];
+  /** Absent while the lab has no plan, which is every lab a classic challenge starts (D101). */
+  paredes?: PayloadWall[];
 }
 
 interface Payload {
@@ -183,9 +193,18 @@ function toPayload(value: CaseData): { ok: true; value: Payload } | { ok: false;
     value: {
       v: CASE_VERSION,
       ...(value.meta === null ? {} : { caso: toCaseMeta(value.meta) }),
-      lab: { ...router, dispositivos: devices.map(toPayloadDevice), cables },
+      lab: {
+        ...router,
+        dispositivos: devices.map(toPayloadDevice),
+        cables,
+        ...(value.lab.walls === undefined ? {} : { paredes: toPayloadWalls(value.lab.walls) }),
+      },
     },
   };
+}
+
+function toPayloadWalls(walls: readonly Wall[]): PayloadWall[] {
+  return walls.map(({ x1, y1, x2, y2 }) => [x1, y1, x2, y2]);
 }
 
 function toCaseMeta(meta: CaseMeta): CaseMeta {
@@ -336,10 +355,21 @@ function readCase(value: unknown): Read<CaseData> {
   const router: RouterSettings | null =
     draft.value === null || routerDevice === undefined ? null : { deviceId: routerDevice.id, ...draft.value };
 
+  // The walls are rebuilt before the lab is judged, so a plan and a lab go through the same
+  // validator (D102).
+  const walls = readWalls(rawLab.paredes);
+  if (!walls.ok) return walls;
+
   // `devices` carries the Internet node, so the user count is one less; ids and MACs are
   // derived from the payload order and the counter ends after the last cable (S61).
   const count = devices.length - 1;
-  const candidate: Lab = { devices, links, router, seq: count + links.length + 1 };
+  const candidate: Lab = {
+    devices,
+    links,
+    router,
+    seq: count + links.length + 1,
+    ...(walls.value === undefined ? {} : { walls: walls.value }),
+  };
 
   // One validator for the whole lab (S60): its issues come back with the path of the field.
   const validated = validateLab(candidate);
@@ -459,6 +489,30 @@ function readRouter(value: unknown): Read<RouterDraft | null> {
   return { ok: true, value: { lanIp, wanIp: wanIp ?? null, ssid, dhcpStart: desde, dhcpEnd: hasta } };
 }
 
+/**
+ * The walls of a payload (D102), as the four coordinates of each segment. Only the shape is read
+ * here: how long a plan may be, and where its coordinates may stand, is the rule of the shared
+ * validator, which `readCase` runs on the rebuilt lab like on any other.
+ */
+function readWalls(value: unknown): Read<Wall[] | undefined> {
+  if (value === undefined) return { ok: true, value: undefined };
+  if (!Array.isArray(value)) return invalid('paredes');
+
+  const walls: Wall[] = [];
+  for (const [index, raw] of value.entries()) {
+    const path = `paredes[${index}]`;
+    if (!Array.isArray(raw) || raw.length !== 4) return invalid(path);
+
+    const [x1, y1, x2, y2] = raw as unknown[];
+    if (!isFiniteNumber(x1)) return invalid(`${path}.x1`);
+    if (!isFiniteNumber(y1)) return invalid(`${path}.y1`);
+    if (!isFiniteNumber(x2)) return invalid(`${path}.x2`);
+    if (!isFiniteNumber(y2)) return invalid(`${path}.y2`);
+    walls.push({ x1, y1, x2, y2 });
+  }
+  return { ok: true, value: walls };
+}
+
 function readCables(value: unknown, deviceCount: number): Read<Link[]> {
   if (!Array.isArray(value)) return invalid('cables');
 
@@ -506,6 +560,7 @@ function fromIssue(issue: LabIssue): { ok: false; failure: CaseFailure } {
  */
 function fieldPath(path: string): string {
   if (path === 'lab.devices') return 'dispositivos';
+  if (path === 'lab.walls') return 'paredes';
 
   const device = /^lab\.devices\[(\d+)\](?:\.(.+))?$/.exec(path);
   if (device) {
@@ -522,6 +577,9 @@ function fieldPath(path: string): string {
 
   const link = /^lab\.links\[(\d+)\]/.exec(path);
   if (link) return `cables[${link[1]}]`;
+
+  const wall = /^lab\.walls\[(\d+)\](?:\.(.+))?$/.exec(path);
+  if (wall) return wall[2] === undefined ? `paredes[${wall[1]}]` : `paredes[${wall[1]}].${wall[2]}`;
 
   return 'lab';
 }

@@ -53,6 +53,7 @@ export function needsReplaceConfirmation(lab: Lab): boolean {
  * Only what the student can see decides this comparison. `id`, `mac` and `seq` are bookkeeping —
  * an imported case rebuilds them deterministically, so a case made from the example's own export
  * would otherwise stop being "the example" and a second import would ask a pointless question.
+ * The walls are visible from D101 on, so they do count.
  *
  * Nothing here may depend on how the lab was assembled: `JSON.stringify` keeps the insertion
  * order of the keys, and the reducer, the storage and the codec do not agree on it, so every
@@ -79,6 +80,10 @@ function canonical(lab: Lab): string {
           ? null
           : { ...lab.router, deviceId: deviceOf(lab.router.deviceId) },
       links,
+      // The walls are part of what the student sees (D101): two labs that differ only in their
+      // plan are not the same lab, so this comparison tells them apart and an import of a lab
+      // with walls never silently counts as the example.
+      walls: lab.walls ?? [],
     }),
   );
 }

@@ -19,7 +19,7 @@ import {
   type Result,
 } from './types';
 
-export type { AddressingMode, Device, DeviceKind, DeviceNames, Lab, Link, Point, PortRef, Result } from './types';
+export type { AddressingMode, Device, DeviceKind, DeviceNames, Lab, Link, Point, PortRef, Result, Wall } from './types';
 
 export const INTERNET_ID = 'internet';
 export const PUBLIC_NETWORK = '203.0.113';

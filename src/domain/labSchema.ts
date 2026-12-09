@@ -2,6 +2,8 @@ import { INTERNET_ID, dhcpRangeProblemFor } from './lab';
 import { isHostIp, isIpv4, networkOf } from './subnet';
 import {
   CAPABILITIES,
+  MAX_WALLS,
+  WALL_BOUNDS,
   type Device,
   type DeviceKind,
   type Lab,
@@ -10,6 +12,7 @@ import {
   type PortRef,
   type RouterSettings,
   type ValidationMessageCode,
+  type Wall,
 } from './types';
 
 /**
@@ -36,9 +39,9 @@ export type LabValidation = { ok: true; lab: Lab } | LabProblem;
  *
  * It checks the structure, the cross references and the invariants of `lab.ts`: unique ids
  * and names, one Internet node under its fixed id, at most one router, cables to ports that
- * exist and are not already busy, the WAN pairing, and the addressing rules. It does not
- * apply the payload caps of S47 (device count, text lengths): those belong to the case
- * codec, and a stored lab that predates them must keep loading.
+ * exist and are not already busy, the WAN pairing, the addressing rules and, from D102 on, the
+ * walls of the plan. It does not apply the payload caps of S47 (device count, text lengths):
+ * those belong to the case codec, and a stored lab that predates them must keep loading.
  */
 export function validateLab(value: unknown): LabValidation {
   if (!isRecord(value)) return problem('lab');
@@ -60,7 +63,12 @@ export function validateLab(value: unknown): LabValidation {
   const router = readRouter(value.router, devices);
   if (isProblem(router)) return router;
 
-  return { ok: true, lab: { devices, links, router, seq } };
+  const walls = readWalls(value.walls);
+  if (isProblem(walls)) return walls;
+
+  // A lab without walls keeps having no field at all, so a lab that predates D101 reads back
+  // exactly as it was written.
+  return { ok: true, lab: { devices, links, router, seq, ...(walls === undefined ? {} : { walls }) } };
 }
 
 function readDevices(raw: unknown[]): Device[] | LabProblem {
@@ -290,6 +298,45 @@ function readRouter(value: unknown, devices: Device[]): RouterSettings | null | 
   if (typeof wanIp === 'string' && !isIpv4(wanIp)) return problem('lab.router.wanIp', 'invalid-ipv4', { ip: wanIp });
 
   return { deviceId: value.deviceId, lanIp, dhcpStart, dhcpEnd, ssid, wanIp };
+}
+
+/**
+ * The walls of a plan (D102): absent, which is every lab that has no plan, or a list of at most
+ * `MAX_WALLS` segments with finite coordinates inside the canvas and a length greater than 0.
+ * Anything else is not a lab, exactly like any other invalid field.
+ */
+function readWalls(value: unknown): Wall[] | undefined | LabProblem {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) return problem('lab.walls');
+  if (value.length > MAX_WALLS) return problem('lab.walls');
+
+  const walls: Wall[] = [];
+  for (const [index, candidate] of value.entries()) {
+    const wall = readWall(candidate, `lab.walls[${index}]`);
+    if (isProblem(wall)) return wall;
+    walls.push(wall);
+  }
+  return walls;
+}
+
+function readWall(value: unknown, path: string): Wall | LabProblem {
+  if (!isRecord(value)) return problem(path);
+
+  const { x1, y1, x2, y2 } = value;
+  if (!isWithin(x1, WALL_BOUNDS.width)) return problem(`${path}.x1`);
+  if (!isWithin(y1, WALL_BOUNDS.height)) return problem(`${path}.y1`);
+  if (!isWithin(x2, WALL_BOUNDS.width)) return problem(`${path}.x2`);
+  if (!isWithin(y2, WALL_BOUNDS.height)) return problem(`${path}.y2`);
+  // A wall with no length is not a wall: there is no segment to cross, so the plan that carries
+  // it is not a plan.
+  if (x1 === x2 && y1 === y2) return problem(path);
+
+  return { x1, y1, x2, y2 };
+}
+
+/** One coordinate of the plan: a finite number inside the canvas, both ends included (D102). */
+function isWithin(value: unknown, max: number): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= max;
 }
 
 function problem(path: string, code?: ValidationMessageCode, params?: MessageParams): LabProblem {
