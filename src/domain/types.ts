@@ -1,4 +1,16 @@
-export type DeviceKind = 'router' | 'switch' | 'laptop' | 'desktop' | 'phone' | 'repeater' | 'internet';
+export type DeviceKind =
+  | 'router'
+  | 'switch'
+  | 'laptop'
+  | 'desktop'
+  | 'phone'
+  | 'repeater'
+  // D86: the three devices of the house (S107). A smart TV, a console and a printer are
+  // clients like the laptop: one cable socket, a radio and an address of their own.
+  | 'tv'
+  | 'console'
+  | 'printer'
+  | 'internet';
 
 export type AddressingMode = 'dhcp' | 'manual';
 
@@ -149,6 +161,11 @@ export const CAPABILITIES: Record<DeviceKind, Capabilities> = {
   // D67: no sockets to plug and no address of its own — the leases stay the router's work — but
   // one radio, because repeating is what it does.
   repeater: { ports: [], wifi: true, addressable: false, label: 'WiFi repeater' },
+  // D86: one socket and a radio each, like the laptop, so the whole client path — DHCP, the
+  // WiFi join, the diagnosis, the case payload — already works for them.
+  tv: { ports: ['eth'], wifi: true, addressable: true, label: 'Smart TV' },
+  console: { ports: ['eth'], wifi: true, addressable: true, label: 'Console' },
+  printer: { ports: ['eth'], wifi: true, addressable: true, label: 'Printer' },
   internet: { ports: ['wan'], wifi: false, addressable: false, label: 'Internet' },
 };
 
@@ -173,6 +190,10 @@ export const DEFAULT_LABELS: Record<DeviceKind, readonly string[]> = {
   // D67: the label of the kind is «Repetidor WiFi» / «WiFi repeater», but its default names are
   // «Repetidor-N» / «Repeater-N», so the words a name starts with are these two.
   repeater: ['Repetidor', 'Repeater'],
+  // D86: the label of the kind is also the word its devices are born with, in both languages.
+  tv: ['Smart TV'],
+  console: ['Console', 'Consola'],
+  printer: ['Printer', 'Impresora'],
   internet: ['Internet'],
 };
 
@@ -188,6 +209,9 @@ export const DEFAULT_DEVICE_NAMES: DeviceNames = {
   desktop: CAPABILITIES.desktop.label,
   phone: CAPABILITIES.phone.label,
   repeater: 'Repeater',
+  tv: CAPABILITIES.tv.label,
+  console: CAPABILITIES.console.label,
+  printer: CAPABILITIES.printer.label,
   internet: CAPABILITIES.internet.label,
 };
 

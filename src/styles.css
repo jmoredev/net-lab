@@ -13,10 +13,12 @@
   --band-24: #0f766e;
   --band-5: #6d28d9;
   /* The three difficulties of a level (S75): green, orange and red. They colour the badge of a
-     card, which always writes the word, so the colour is reinforcement and never the answer. */
+     card, which always writes the word, so the colour is reinforcement and never the answer.
+     D88 adds a fifth colour for the projects of S109, deliberately none of the three tiers. */
   --level-easy: #1a7f37;
   --level-medium: #b45309;
   --level-hard: #c62828;
+  --level-project: #6b21a8;
   --radius: 10px;
   --space: 8px;
 
@@ -484,6 +486,41 @@ body {
   text-anchor: middle;
 }
 
+/* The decorative plan of a project level (D85): a soft tint for the floor of each room, a thin
+   dashed outline for its walls — no wall attenuates the WiFi yet, they are a later PR (S106) —
+   and muted, small names. Everything of the plan is painted under the cables, the circles and
+   the devices, and it is drawn muted on purpose: the plan is the backdrop of the exercise, not
+   its subject. */
+.floor-plan__room-area {
+  fill: var(--bg);
+  fill-opacity: 0.55;
+  stroke: var(--border);
+  stroke-width: 1.5;
+  stroke-dasharray: 8 6;
+}
+
+.floor-plan__room-name {
+  fill: var(--text-muted);
+  fill-opacity: 0.75;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* The furniture of the plan: shapes, never icons of the palette, in the muted colour of the
+   background so no piece competes with a device. */
+.floor-plan__furniture-body {
+  fill: var(--border);
+  fill-opacity: 0.22;
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
+.floor-plan__furniture-detail {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
 .cable {
   stroke: var(--text-muted);
   stroke-width: 2.5;
@@ -616,6 +653,22 @@ body {
 
 .device--dragging {
   cursor: grabbing;
+}
+
+/* D84: a device the level fixed does not start a drag, so its box does not offer one. It is
+   still selected and configured like every other device. */
+.device--fixed {
+  cursor: pointer;
+}
+
+/* The padlock of a fixed device: solid body, open shackle, in the muted colour of the canvas so
+   it never reads as a state (D60 keeps red and green for «navega» / «sin Internet»). */
+.device__fixed-body {
+  fill: var(--text-muted);
+}
+
+.device__fixed-shackle {
+  stroke: var(--text-muted);
 }
 
 .device__box {
@@ -1461,9 +1514,10 @@ body {
   width: min(760px, calc(100vw - 32px));
 }
 
-/* The filter of S102 and D81: four exclusive buttons above the grid, one row that wraps when the
-   window is narrow instead of pushing sideways. Each one carries the colour of its difficulty,
-   the same three variables the badge of a card uses (S75), and «Todos» stays neutral. */
+/* The filter of S102, D81 and D88: five exclusive buttons above the grid, one row that wraps
+   when the window is narrow instead of pushing sideways. Each one carries the colour of its
+   difficulty, the same three variables the badge of a card uses (S75), and «Todos» stays
+   neutral; «Proyectos» takes a colour of its own that is no tier's. */
 .filter {
   display: flex;
   flex-wrap: wrap;
@@ -1526,6 +1580,12 @@ body {
 
 .filter__button--hard {
   color: var(--level-hard);
+}
+
+/* D88: the fifth button, «Proyectos», with a colour of its own: it is not a difficulty, it is the
+   category of the three houses of S109, so it never borrows green, orange or red. */
+.filter__button--project {
+  color: var(--level-project);
 }
 
 .levels {
@@ -1597,6 +1657,17 @@ body {
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--accent);
+}
+
+/* D88: the tag of a project card, next to its difficulty badge and never instead of it: a house
+   is a project and it also declares a tier. Same shape as the badge, with its own colour. */
+.level-card__project {
+  padding: 1px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--level-project);
+  border: 1px solid currentColor;
+  border-radius: 999px;
 }
 
 /* The declared difficulty of a level (S75), the same badge on a selector card and next to the

@@ -42,6 +42,32 @@ const DRAWINGS: Record<DeviceKind, ReactNode> = {
       <path d="M11.2 18.6h1.6" />
     </>
   ),
+  // D86: a flat screen on its pedestal, told apart from the desktop by the foot instead of
+  // the thin stand, so the two read differently at 26 px.
+  tv: (
+    <>
+      <rect x="2.5" y="4" width="19" height="11.5" rx="1.5" />
+      <path d="M8 20.5h8l-1.3-3.5H9.3z" />
+    </>
+  ),
+  // D86: the gamepad of the console, with its cross and its two buttons.
+  console: (
+    <>
+      <rect x="2.5" y="7" width="19" height="10" rx="5" />
+      <path d="M8.4 10.2v3.6M6.6 12h3.6" />
+      <circle cx="16.4" cy="11.2" r="1" />
+      <circle cx="18.6" cy="13.4" r="1" />
+    </>
+  ),
+  // D86: a printer — the sheet going in, the body with its light and the sheet coming out.
+  printer: (
+    <>
+      <rect x="3.5" y="9" width="17" height="7.5" rx="1.5" />
+      <path d="M7 9V4.5h10V9" />
+      <rect x="7" y="13.5" width="10" height="6" rx="1" />
+      <path d="M16.9 11.6h.01" />
+    </>
+  ),
   internet: (
     <>
       <circle cx="12" cy="12" r="9" />

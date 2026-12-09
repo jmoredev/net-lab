@@ -73,6 +73,9 @@ export type UiKey =
   | 'palette.aboutDesktop'
   | 'palette.aboutPhone'
   | 'palette.aboutRepeater'
+  | 'palette.aboutTv'
+  | 'palette.aboutConsole'
+  | 'palette.aboutPrinter'
   // Device names of the palette, resolved instead of `CAPABILITIES[kind].label` (S40).
   | 'kind.router'
   | 'kind.switch'
@@ -80,6 +83,10 @@ export type UiKey =
   | 'kind.desktop'
   | 'kind.phone'
   | 'kind.repeater'
+  // D86: the three devices of the house, named as the specification fixes them (S107).
+  | 'kind.tv'
+  | 'kind.console'
+  | 'kind.printer'
   | 'kind.internet'
   // D67: the word a default name starts with, when it differs from the label of the kind. The
   // repeater is called «Repetidor WiFi» and its devices are born «Repetidor-N».
@@ -106,6 +113,18 @@ export type UiKey =
   | 'canvas.deviceStatus'
   | 'canvas.portFree'
   | 'canvas.portOccupied'
+  // D84: the accessible name of the padlock of a fixed device («Fijo» / "Fixed").
+  | 'canvas.fixed'
+  // The rooms of the floor plan of a project level (D85): the plan carries the keys and the
+  // catalogue writes the words, so no room name is a literal of `src/ui/floorPlans.ts`.
+  | 'room.entrada'
+  | 'room.salon'
+  | 'room.cocina'
+  | 'room.dormitorio'
+  | 'room.estudio'
+  | 'room.oficina'
+  | 'room.bano'
+  | 'room.jardin'
   // The two bands of the WiFi, named once and read by the labels of the circles (D69) and by
   // the rows that say on which band a client or a repeater reached the network (D65, D67).
   | 'band.24'
@@ -117,6 +136,8 @@ export type UiKey =
   // of the technical detail and the glossary that every term with an analogy carries (D46).
   | 'panel.label'
   | 'panel.internetFixed'
+  // D84: the line that explains why a device of a project level cannot move nor be removed.
+  | 'panel.fixedNote'
   | 'panel.connections'
   | 'panel.address'
   | 'panel.configuration'
@@ -204,10 +225,13 @@ export type UiKey =
   | 'levels.difficultyEasy'
   | 'levels.difficultyMedium'
   | 'levels.difficultyHard'
-  // S102, D81: the name of the group that filters the grid by difficulty, and its fourth
-  // button, the neutral «Todos».
+  // S102, D81 and D88: the name of the group that filters the grid, the neutral «Todos» and the
+  // fifth button of «Proyectos», which shows the three houses of S109.
   | 'levels.filterLabel'
   | 'levels.filterAll'
+  | 'levels.filterProjects'
+  // D88: the tag a project card wears next to the difficulty badge.
+  | 'levels.projectTag'
   | 'levels.goalOnline'
   | 'levels.goalManualOnline'
   | 'levels.goalAddressIs'
@@ -270,6 +294,13 @@ export type UiKey =
   | 'levels.se-acabaron-las-direcciones.brief'
   | 'levels.la-casa-con-tres-averias.title'
   | 'levels.la-casa-con-tres-averias.brief'
+  // D87 and S109: the three houses of «Proyectos», appended after the seventeen.
+  | 'levels.el-piso-de-estudiantes.title'
+  | 'levels.el-piso-de-estudiantes.brief'
+  | 'levels.la-casa-familiar.title'
+  | 'levels.la-casa-familiar.brief'
+  | 'levels.la-casa-con-oficina.title'
+  | 'levels.la-casa-con-oficina.brief'
   // One line of «what you will practise» per level, in both languages (D58).
   | 'levels.enchufa-portatil.learn'
   | 'levels.falta-cable-internet.learn'
@@ -288,6 +319,10 @@ export type UiKey =
   | 'levels.el-repetidor-mal-puesto.learn'
   | 'levels.se-acabaron-las-direcciones.learn'
   | 'levels.la-casa-con-tres-averias.learn'
+  // D87 and S109: what the three houses of «Proyectos» are practised with.
+  | 'levels.el-piso-de-estudiantes.learn'
+  | 'levels.la-casa-familiar.learn'
+  | 'levels.la-casa-con-oficina.learn'
   // The dictionary of the menu (D57): the title of the dialog and of its option.
   | 'dictionary.title'
   // The two lists an analogy may carry (D73), in the dictionary and in the «?» of the panel.

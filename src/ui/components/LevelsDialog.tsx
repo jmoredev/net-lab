@@ -111,6 +111,21 @@ const LEVEL_TEXT_KEYS: Record<LevelId, { title: UiKey; brief: UiKey; learn: UiKe
     brief: 'levels.la-casa-con-tres-averias.brief',
     learn: 'levels.la-casa-con-tres-averias.learn',
   },
+  'el-piso-de-estudiantes': {
+    title: 'levels.el-piso-de-estudiantes.title',
+    brief: 'levels.el-piso-de-estudiantes.brief',
+    learn: 'levels.el-piso-de-estudiantes.learn',
+  },
+  'la-casa-familiar': {
+    title: 'levels.la-casa-familiar.title',
+    brief: 'levels.la-casa-familiar.brief',
+    learn: 'levels.la-casa-familiar.learn',
+  },
+  'la-casa-con-oficina': {
+    title: 'levels.la-casa-con-oficina.title',
+    brief: 'levels.la-casa-con-oficina.brief',
+    learn: 'levels.la-casa-con-oficina.learn',
+  },
 };
 
 /**
@@ -146,35 +161,51 @@ export function difficultyBadgeClass(difficulty: LevelDifficulty): string {
   return `difficulty-badge difficulty-badge--${difficulty}`;
 }
 
-/** One choice of the filter of S102: the whole list, or one of the three tiers of S75. */
-type LevelFilter = 'all' | LevelDifficulty;
+/**
+ * One choice of the filter of S102 and D88: the whole list, one of the three tiers of S75, or the
+ * projects of S109. The tier is a difficulty because that is the field every level declares — the
+ * houses too — while «Proyectos» reads the `category` of D83.
+ */
+type LevelFilter = 'all' | LevelDifficulty | 'project';
 
 /**
- * The four buttons of D81, in the order it draws them: the neutral «Todos» first, then the three
- * tiers in the order of the difficulty data, which is also the order the badges use.
+ * The five buttons of D81 and D88, in the order they draw: the neutral «Todos» first, then the
+ * three tiers in the order of the difficulty data, and «Proyectos» last.
  */
-const FILTERS: LevelFilter[] = ['all', 'easy', 'medium', 'hard'];
+const FILTERS: LevelFilter[] = ['all', 'easy', 'medium', 'hard', 'project'];
 
-/** The accessible name of the filter group and the word of its four buttons (S102, D81). */
+/** The accessible name of the filter group and the word of its five buttons (S102, D81, D88). */
 function filterTextKey(filter: LevelFilter): UiKey {
-  // The three tiers read the same word as their badge, so only «Todos» needs its own key.
-  return filter === 'all' ? 'levels.filterAll' : difficultyTextKey(filter);
+  // The three tiers read the same word as their badge, so only «Todos» and «Proyectos» need a
+  // key of their own.
+  if (filter === 'all') return 'levels.filterAll';
+  if (filter === 'project') return 'levels.filterProjects';
+  return difficultyTextKey(filter);
+}
+
+/** Whether a level is shown by one button of the filter. Hiding cards is all a filter does. */
+function isShown(level: Level, filter: LevelFilter): boolean {
+  if (filter === 'all') return true;
+  // D88: the three difficulties keep filtering the whole catalogue, the projects included.
+  if (filter === 'project') return level.category === 'project';
+  return level.difficulty === filter;
 }
 
 /**
- * The classes of a button of the filter: the shared block of the four and the modifier that
- * carries the colour of its tier. «Todos» takes the neutral one, so the three colours of S75
- * mean the same thing on the cards and here, and are declared once in the stylesheet.
+ * The classes of a button of the filter: the shared block of the five and the modifier that
+ * carries the colour of its tier. «Todos» takes the neutral one and «Proyectos» its own, so the
+ * three colours of S75 mean the same thing on the cards and here — and the fifth is not a
+ * difficulty colour at all (D88) — all of them declared once in the stylesheet.
  */
 function filterButtonClass(filter: LevelFilter): string {
   return `filter__button filter__button--${filter}`;
 }
 
 /**
- * The level selector (S67, S68): the seventeen levels of S72, S74, D71 and D75 as a grid ordered
- * by `order`, with the difficulty each level declares (S75), the completed badge and the «seguir
- * por aquí» mark of the stored progress, and no lock of any kind — the order is a suggestion,
- * never a requirement.
+ * The level selector (S67, S68): the twenty levels of S72, S74, D71, D75 and D87 as a grid ordered
+ * by `order`, with the difficulty each level declares (S75), the «Proyecto» tag of the houses of
+ * S109 (D88), the completed badge and the «seguir por aquí» mark of the stored progress, and no
+ * lock of any kind — the order is a suggestion, never a requirement.
  *
  * Built on the native `<dialog>` exactly like `ImportDialog` and `ExportDialog`: `showModal()`
  * when the element has it and the `open` attribute as the fallback for a DOM that does not
@@ -185,10 +216,11 @@ function filterButtonClass(filter: LevelFilter): string {
  * work of the student's own to lose, the dialog asks first and a decline keeps the selector
  * open with nothing loaded (S68).
  *
- * Above the grid, the filter of S102 and D81: four exclusive buttons, each with the word of its
- * tier and the number of levels it shows, that only hide cards. The numbering, the marks of the
- * progress and entering a level are the ones of the data, so filtering changes nothing else. It
- * starts on «Todos» on every open and it is never stored (D81).
+ * Above the grid, the filter of S102, D81 and D88: five exclusive buttons, each with its word and
+ * the number of levels it shows, that only hide cards. The three tiers filter over the whole
+ * catalogue — the houses declare a tier too — and «Proyectos» shows the three houses of S109. The
+ * numbering, the marks of the progress and entering a level are the ones of the data, so
+ * filtering changes nothing else. It starts on «Todos» on every open and it is never stored (D81).
  */
 export function LevelsDialog({ open, lab, progress, onClose, onEnter }: LevelsDialogProps) {
   const { t, lang } = useI18n();
@@ -225,15 +257,13 @@ export function LevelsDialog({ open, lab, progress, onClose, onEnter }: LevelsDi
   const levels = [...levelsIn(deviceNames(lang))].sort((a, b) => a.order - b.order);
 
   // The counts come from the same set the grid shows, so a level added to the domain shows up
-  // in its button without anybody remembering to change a number here (D81).
+  // in its button without anybody remembering to change a number here (D81, D88).
   const countOf = (choice: LevelFilter): number =>
-    choice === 'all'
-      ? levels.length
-      : levels.filter((level) => level.difficulty === choice).length;
+    levels.filter((level) => isShown(level, choice)).length;
 
   // Hiding only: every field of a card — its number, its badges, the level it enters — is the
   // one of its data, so the filter can never renumber nor change what a card does.
-  const shown = filter === 'all' ? levels : levels.filter((level) => level.difficulty === filter);
+  const shown = levels.filter((level) => isShown(level, filter));
 
   /** Enters a level, asking first when that would throw away work of the student's own (S68). */
   function enter(level: Level): void {
@@ -295,6 +325,10 @@ export function LevelsDialog({ open, lab, progress, onClose, onEnter }: LevelsDi
                 <span className={difficultyBadgeClass(level.difficulty)}>
                   {t(difficultyTextKey(level.difficulty))}
                 </span>
+                {/* D88: a project says so as well, next to the tier it declares. */}
+                {level.category === 'project' ? (
+                  <span className="level-card__project">{t('levels.projectTag')}</span>
+                ) : null}
                 {completed ? (
                   <span className="level-card__badge">{t('levels.completedBadge')}</span>
                 ) : null}

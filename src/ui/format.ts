@@ -14,6 +14,9 @@ const KIND_KEY: Record<DeviceKind, UiKey> = {
   desktop: 'kind.desktop',
   phone: 'kind.phone',
   repeater: 'kind.repeater',
+  tv: 'kind.tv',
+  console: 'kind.console',
+  printer: 'kind.printer',
   internet: 'kind.internet',
 };
 

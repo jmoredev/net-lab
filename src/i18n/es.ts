@@ -74,6 +74,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'palette.aboutDesktop': 'Solo por cable',
   'palette.aboutPhone': 'Solo por WiFi',
   'palette.aboutRepeater': 'Amplía la WiFi del router hasta donde no llega.',
+  // D86: la ayuda de los tres equipos de la casa (S107).
+  'palette.aboutTv': 'Cable o WiFi.',
+  'palette.aboutConsole': 'Cable o WiFi; mejor por cable.',
+  'palette.aboutPrinter': 'WiFi o cable; la comparte toda la casa.',
 
   // Device kinds: the names of the palette and the names a device is born with (D44, D45).
   'kind.router': 'Router',
@@ -82,6 +86,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'kind.desktop': 'Ordenador',
   'kind.phone': 'Móvil',
   'kind.repeater': 'Repetidor WiFi',
+  // D86: los tres equipos de la casa; su nombre de tipo es también el de sus equipos.
+  'kind.tv': 'Smart TV',
+  'kind.console': 'Consola',
+  'kind.printer': 'Impresora',
   'kind.internet': 'Internet',
   // D67: el nombre del tipo y la palabra con la que nacen sus equipos no son la misma.
   'name.repeater': 'Repetidor',
@@ -111,6 +119,18 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // D59: la etiqueta flotante de un enchufe, libre u ocupado.
   'canvas.portFree': '{port} · libre',
   'canvas.portOccupied': 'Ocupado por {device}',
+  // D84: el nombre accesible del candado de un equipo fijo del plano.
+  'canvas.fixed': 'Fijo',
+
+  // Las habitaciones del plano de un proyecto (D85): claves del catálogo, no literales.
+  'room.entrada': 'Entrada',
+  'room.salon': 'Salón',
+  'room.cocina': 'Cocina',
+  'room.dormitorio': 'Dormitorio',
+  'room.estudio': 'Estudio',
+  'room.oficina': 'Oficina',
+  'room.bano': 'Baño',
+  'room.jardin': 'Jardín',
 
   // Las dos bandas del WiFi (D69, D65): el rótulo del círculo y la fila del panel dicen lo mismo.
   'band.24': '2,4 GHz',
@@ -123,6 +143,9 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // Device panel (D47)
   'panel.label': 'Panel del dispositivo seleccionado',
   'panel.internetFixed': 'El nodo Internet está fijo: no se puede mover ni eliminar.',
+  // D84: lo mismo para los equipos que fija un nivel de «Proyectos».
+  'panel.fixedNote':
+    'Este equipo está fijo en el plano: puedes configurarlo, pero no moverlo ni eliminarlo.',
   'panel.connections': '¿Cómo se conecta?',
   'panel.address': 'Su dirección en la red',
   'panel.configuration': 'Configuración',
@@ -218,10 +241,14 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.difficultyEasy': 'Fácil',
   'levels.difficultyMedium': 'Medio',
   'levels.difficultyHard': 'Difícil',
-  // S102, D81: el filtro por dificultad del selector. Las tres palabras son las de la insignia;
-  // «Todos» es el botón neutro, el que empieza pulsado al abrir el diálogo.
+  // S102, D81 y D88: el filtro del selector. Las tres palabras son las de la insignia; «Todos»
+  // es el botón neutro, el que empieza pulsado al abrir el diálogo, y «Proyectos» el que muestra
+  // las tres casas de S109.
   'levels.filterLabel': 'Filtrar por dificultad',
   'levels.filterAll': 'Todos',
+  'levels.filterProjects': 'Proyectos',
+  // D88: la etiqueta de una tarjeta de proyecto, al lado de su dificultad.
+  'levels.projectTag': 'Proyecto',
   'levels.goalOnline': '{name} llega a Internet',
   'levels.goalManualOnline': '{name} navega con su IP manual',
   // S73: los tres objetivos de configuración concreta, con los parámetros que el panel rellena.
@@ -305,6 +332,18 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.la-casa-con-tres-averias.brief':
     'Tres fallos, uno de cada tema: la WiFi del router está apagada, el móvil está fuera de su alcance y un ordenador tiene mal la puerta de enlace. Arréglalos todos; el router y el móvil no se mueven.',
 
+  // D87 y S109: las tres casas de «Proyectos». Los equipos del plano no se mueven: solo se
+  // configuran, y lo que añade el alumnado —el switch, el repetidor, los cables— sí se mueve.
+  'levels.el-piso-de-estudiantes.title': 'El piso de estudiantes',
+  'levels.el-piso-de-estudiantes.brief':
+    'La fibra llega a la entrada del piso y el router ya está allí, pero no hay nada enchufado. Los equipos del plano no se mueven: solo se configuran. Conecta el router a Internet y lleva a la red la Smart TV del salón, los dos portátiles de los dormitorios y el móvil de la cocina.',
+  'levels.la-casa-familiar.title': 'La casa familiar',
+  'levels.la-casa-familiar.brief':
+    'El router está en el salón, junto a la Smart TV y la consola, y en el estudio esperan dos PCs de sobremesa y la impresora. El dormitorio del fondo queda fuera del alcance de la WiFi. Los equipos del plano no se mueven: solo se configuran. Conecta el salón y el estudio y lleva la red al dormitorio.',
+  'levels.la-casa-con-oficina.title': 'La casa con oficina',
+  'levels.la-casa-con-oficina.brief':
+    'Cinco PCs de sobremesa —tres en la oficina y uno en cada dormitorio— para los cuatro puertos del router, y el móvil del jardín fuera del alcance de la WiFi. Los equipos del plano no se mueven: solo se configuran. Monta la red de toda la casa.',
+
   // D58: qué se practica en cada nivel, redactado a partir de su consigna y sus objetivos.
   'levels.enchufa-portatil.learn':
     'A conectar un equipo con cable y quién da salida a Internet.',
@@ -340,6 +379,14 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
     'El rango del DHCP y las direcciones que no pertenecen a la subred.',
   'levels.la-casa-con-tres-averias.learn':
     'A diagnosticar varios fallos mezclados, uno de cada tema, paso a paso.',
+
+  // D87: qué se practica en cada casa, en una línea.
+  'levels.el-piso-de-estudiantes.learn':
+    'El cable de la fibra al WAN y a elegir entre cable y WiFi en una casa entera.',
+  'levels.la-casa-familiar.learn':
+    'Qué va por cable y qué por WiFi, y a colocar un repetidor en un plano real.',
+  'levels.la-casa-con-oficina.learn':
+    'Que se acaban los puertos y un switch los multiplica, y a planificar toda la red de una casa.',
 
   // D57: el diccionario del menú, con todas las analogías del panel.
   'dictionary.title': 'Diccionario de redes',

@@ -12,6 +12,11 @@ export const PALETTE_KINDS: readonly DeviceKind[] = [
   'desktop',
   'phone',
   'repeater',
+  // D86: the three devices of the house join the palette for the free lab too, after the
+  // seven kinds that were already there, so the order a student already knows does not move.
+  'tv',
+  'console',
+  'printer',
 ];
 
 /** Drag payload used between the palette and the canvas. */
@@ -29,5 +34,8 @@ export const PALETTE_ABOUT: Record<DeviceKind, UiKey | null> = {
   desktop: 'palette.aboutDesktop',
   phone: 'palette.aboutPhone',
   repeater: 'palette.aboutRepeater',
+  tv: 'palette.aboutTv',
+  console: 'palette.aboutConsole',
+  printer: 'palette.aboutPrinter',
   internet: null,
 };

@@ -75,7 +75,9 @@ describe('labSchema: structure', () => {
 
   it('rejects an unknown kind', () => {
     const lab = clone(sampleLab());
-    (lab.devices[2] as unknown as Record<string, unknown>).kind = 'printer';
+    // D86: `printer` is a real kind now, so the word this test writes has to be one the app
+    // has never known: what it pins is the rejection, not a particular string.
+    (lab.devices[2] as unknown as Record<string, unknown>).kind = 'toaster';
     expect(issueOf(lab).path).toBe('lab.devices[2].kind');
   });
 });

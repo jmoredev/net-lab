@@ -290,6 +290,11 @@ function placementsOf(kind: DeviceKind): Placement[] {
       }));
     case 'laptop':
     case 'desktop':
+    // D86: the smart TV, the console and the printer carry the same single socket as the
+    // laptop, on the same side, so the place of their cable reads the same on screen.
+    case 'tv':
+    case 'console':
+    case 'printer':
       return [{ portId: 'eth', side: 'left', at: 0.5, label: 'ETH' }];
     case 'internet':
       return [{ portId: 'wan', side: 'bottom', at: 0.5, label: 'WAN' }];

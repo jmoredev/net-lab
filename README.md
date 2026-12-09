@@ -1,6 +1,6 @@
 # Net-Lab
 
-Simulador de red didáctico y liviano, al estilo Packet Tracer pero mucho más simple, para alumnado de 4.º de ESO y Bachillerato. Se monta un laboratorio en el navegador: router, switch, portátiles, sobremesas, móviles y repetidores WiFi conectados por cable o WiFi, con direcciones IP y MAC visibles, un diagnóstico que explica por qué un equipo no llega a Internet y una animación del recorrido de un paquete.
+Simulador de red didáctico y liviano, al estilo Packet Tracer pero mucho más simple, para alumnado de 4.º de ESO y Bachillerato. Se monta un laboratorio en el navegador: router, switch, portátiles, sobremesas, móviles, repetidores WiFi, Smart TV, consolas e impresoras conectados por cable o WiFi, con direcciones IP y MAC visibles, un diagnóstico que explica por qué un equipo no llega a Internet y una animación del recorrido de un paquete.
 
 Aplicación web estática (React + TypeScript + Vite), pensada para publicarse en GitHub Pages. Interfaz en español de España; código y tests en inglés.
 
@@ -16,14 +16,14 @@ La WiFi llega hasta donde llega: cada emisor dibuja en el lienzo dos círculos, 
 
 La primera vez que se abre la aplicación aparece una bienvenida que explica qué es Net-Lab en tres pasos y ofrece el primer desafío; se recuerda en el navegador, no vuelve a salir y nunca se abre encima de un enlace de caso. La barra superior deja una sola acción principal, `Desafíos`, con `Deshacer` y `Rehacer` al lado y el resto —`Diccionario de redes`, `Cómo funciona`, `Cargar ejemplo`, `Vaciar laboratorio`, `Abrir caso` y `Compartir caso`— dentro de `Más opciones`, un menú que se abre con Enter o Espacio, se recorre con las flechas y se cierra con Escape. El diccionario reúne en un solo diálogo todas las analogías del panel, con la temática de correos y las ventajas y desventajas de cada banda, cada concepto plegado y en el idioma en pantalla. Los objetivos de cada nivel se leen como pasos numerados, con su palabra visible («Conseguido», «Estás aquí» en el primero que queda, «Pendiente» en el resto) y una línea de qué se practica en ese nivel, tanto en la franja como en su tarjeta.
 
-**Estado:** en construcción sobre una especificación cerrada. Dominio y UI funcionando, con 804 tests en verde.
+**Estado:** en construcción sobre una especificación cerrada. Dominio y UI funcionando, con 917 tests en verde.
 
 ## Uso en el aula
 
 ```
 pnpm install
 pnpm dev        # laboratorio en http://localhost:5173
-pnpm test       # 857 tests: dominio, estado de UI, animación, casos y niveles
+pnpm test       # 917 tests: dominio, estado de UI, animación, casos y niveles
 pnpm build      # estático listo para publicar
 ```
 
@@ -35,19 +35,27 @@ El resto de acciones —`Cargar ejemplo`, `Vaciar laboratorio`, `Abrir caso` y `
 
 ## Desafíos
 
-El botón `Desafíos` de la barra superior abre diecisiete niveles de dificultad creciente, de la ESO a Bachillerato: desde enchufar el primer portátil hasta encontrar tres averías mezcladas en la misma casa, pasando por configurar la red del router, pedir una dirección exacta, poner nombre a los equipos y llevar la WiFi al fondo del aula con un repetidor. Cada nivel trae su laboratorio inicial y una lista de objetivos que se revisa sola: los objetivos se leen como pasos numerados con su estado en palabras, en cuanto un equipo llega a Internet su paso pasa a «Conseguido», y con todos conseguidos el nivel queda superado. Los objetivos no son solo de cable: también piden una IP manual concreta, una red y un rango DHCP determinados, que un equipo se llame de una manera, que navegue por la banda de 5 GHz, o que el router y el móvil sigan en el sitio donde el nivel los colocó.
+El botón `Desafíos` de la barra superior abre veinte niveles de dificultad creciente, de la ESO a Bachillerato: desde enchufar el primer portátil hasta encontrar tres averías mezcladas en la misma casa, pasando por configurar la red del router, pedir una dirección exacta, poner nombre a los equipos y llevar la WiFi al fondo del aula con un repetidor. Los tres últimos son las casas de «Proyectos». Cada nivel trae su laboratorio inicial y una lista de objetivos que se revisa sola: los objetivos se leen como pasos numerados con su estado en palabras, en cuanto un equipo llega a Internet su paso pasa a «Conseguido», y con todos conseguidos el nivel queda superado. Los objetivos no son solo de cable: también piden una IP manual concreta, una red y un rango DHCP determinados, que un equipo se llame de una manera, que navegue por la banda de 5 GHz, o que el router y el móvil sigan en el sitio donde el nivel los colocó.
 
 El undécimo nivel, «El móvil del fondo», es el del repetidor: el router está en un extremo del aula y el móvil en el otro, fuera de los dos círculos, así que no hay forma de unirlo a la WiFi. Acercar el móvil —o el router— sí le daría Internet, pero el nivel pide que los dos sigan donde están, y ese paso se ve en la lista de objetivos desde el primer segundo: la única salida es colocar un repetidor entre los dos, en un punto que cubra a ambos, y unir el móvil a la WiFi.
 
-Los seis últimos, dos de cada dificultad, van de la WiFi a las direcciones. «La WiFi apagada» y «Más rápido en 5 GHz» son fáciles: en el primero hay que encender la WiFi del router **y** volver a conectar el portátil y el móvil, porque apagarla los desengancha a todos; en el segundo, acercar el portátil al router hasta que entre por la banda de 5 GHz, que es más rápida pero llega menos lejos, sin mover el router. «Dos con la misma IP» y «El repetidor mal puesto» son medios: dos ordenadores con la misma dirección puesta a mano, y un repetidor que está fuera de la cobertura del router, así que el móvil sigue sin red hasta que se mueve el repetidor —el router y el móvil se quedan donde están—. «Se acabaron las direcciones» y «La casa con tres averías» son difíciles: el primero junta un rango DHCP de dos direcciones con una IP manual de otra subred, y el segundo mezcla tres fallos, uno de cada tema: la WiFi del router apagada, el móvil fuera de su alcance y un ordenador con la puerta de enlace mal puesta.
+Los seis siguientes, dos de cada dificultad, van de la WiFi a las direcciones. «La WiFi apagada» y «Más rápido en 5 GHz» son fáciles: en el primero hay que encender la WiFi del router **y** volver a conectar el portátil y el móvil, porque apagarla los desengancha a todos; en el segundo, acercar el portátil al router hasta que entre por la banda de 5 GHz, que es más rápida pero llega menos lejos, sin mover el router. «Dos con la misma IP» y «El repetidor mal puesto» son medios: dos ordenadores con la misma dirección puesta a mano, y un repetidor que está fuera de la cobertura del router, así que el móvil sigue sin red hasta que se mueve el repetidor —el router y el móvil se quedan donde están—. «Se acabaron las direcciones» y «La casa con tres averías» son difíciles: el primero junta un rango DHCP de dos direcciones con una IP manual de otra subred, y el segundo mezcla tres fallos, uno de cada tema: la WiFi del router apagada, el móvil fuera de su alcance y un ordenador con la puerta de enlace mal puesta.
 
 Se puede saltar al nivel que se quiera desde el primer día: la numeración es una sugerencia de recorrido, no un candado. El progreso (qué niveles están superados y por dónde ibas) se guarda en este navegador, sin cuentas ni registro, y sobrevive a una recarga.
 
 Cada nivel indica su dificultad con una insignia que lleva la palabra y el color: fácil en verde, medio en naranja y difícil en rojo, según lo que pide superarlo y no según su número. Y cada tarjeta, igual que la franja del nivel abierto, dice en una línea qué se va a practicar en ese nivel.
 
-Encima de la lista, un filtro por dificultad —«Todos», «Fácil», «Medio» y «Difícil», cada uno con su color y el número de niveles que tiene— deja a la vista solo los desafíos de un nivel; empieza en «Todos» cada vez que se abre el diálogo y no se guarda, y filtrar no cambia la numeración, ni las marcas de progreso, ni el nivel al que se entra.
+Encima de la lista, un filtro —«Todos», «Fácil», «Medio», «Difícil» y «Proyectos», cada uno con su color y el número de niveles que tiene— deja a la vista solo los desafíos de un nivel o solo las casas de «Proyectos»; empieza en «Todos» cada vez que se abre el diálogo y no se guarda, y filtrar no cambia la numeración, ni las marcas de progreso, ni el nivel al que se entra. «Fácil», «Medio» y «Difícil» filtran por dificultad sobre todo el catálogo, así que las casas de «Proyectos» aparecen también en su dificultad.
 
 El modo libre sigue siendo la pantalla inicial y funciona exactamente igual: los desafíos son una capa que se abre cuando se quiere. El laboratorio de un nivel es un laboratorio normal, así que también se puede exportar como caso. Y si con un nivel abierto se carga el ejemplo, se abre un caso o se vacía el laboratorio, el nivel se cierra y el modo libre recupera la pantalla.
+
+## Proyectos: la red de una casa
+
+La categoría «Proyectos» son tres desafíos más —«El piso de estudiantes» (fácil), «La casa familiar» (medio) y «La casa con oficina» (difícil)— en los que no se monta un aula desde cero, sino la red de una casa entera sobre un plano cenital con sus habitaciones y sus muebles: el sofá y la Smart TV del salón, las camas de los dormitorios, los escritorios del estudio y de la oficina, la encimera de la cocina, la bañera del baño y los árboles del jardín. El plano es decorativo: no atenúa la WiFi ni se guarda, y los círculos de cobertura y las distancias son los del resto de la aplicación.
+
+Lo que cambia en un proyecto es que **los equipos del plano no se mueven**: el nodo Internet, el router y todos los equipos que trae el nivel llevan un candado, no se pueden arrastrar ni borrar, y solo se configuran. Lo que añade el alumnado —el switch, el repetidor, los cables— sí se mueve. Por eso la única salida de cada casa es la que la casa pide: en el piso de estudiantes, el cable de la fibra al WAN y unirse a la WiFi; en la casa familiar, cablear el estudio y colocar un repetidor para el dormitorio del fondo, que queda fuera del alcance del router; y en la casa con oficina, un switch, porque los cinco PCs de sobremesa no caben en los cuatro puertos del router, y un repetidor, porque el móvil del jardín tampoco llega. El objetivo es siempre el mismo: que naveguen todos los equipos conectables de la casa.
+
+La paleta gana tres equipos para amueblar las casas, y también sirven en el modo libre: la **Smart TV** y la **consola** (cable o WiFi; la consola es un buen ejemplo de «mejor por cable») y la **impresora** (WiFi o cable, la comparte toda la casa). Los tres tienen un enchufe Ethernet, su radio y su dirección IP, así que se comportan como cualquier cliente: piden su dirección al router, se unen a la WiFi, se diagnostican y se exportan como un equipo más. En el filtro de «Desafíos» las casas llevan su etiqueta «Proyecto» junto a la insignia de dificultad, y el quinto botón, «Proyectos (3)», con un color propio que no es el de ninguna dificultad, deja a la vista solo las tres casas.
 
 ## Publicación
 

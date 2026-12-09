@@ -76,7 +76,7 @@ export interface GoalsPanelProps {
   /** The lab on screen: every render answers the goals against it, never against a cache (S69). */
   lab: Lab;
   /**
-   * `superados` and `ultimo`: the walk is over only when every one of the seventeen levels is
+   * `superados` and `ultimo`: the walk is over only when every one of the twenty levels is
    * completed, and that is a question about the progress, not about standing on the last one
    * (R3-001).
    */
