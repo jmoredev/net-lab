@@ -80,3 +80,12 @@ Paredes (segundo PR de S110). Casas nuevas (tercer PR). Estrellas en los desafí
 
 **L4 — T2 hecha (e6a7994).** Sección «Buen diseño» opcional, línea de material, estrellas accesibles, aviso con lo que falta, mejor marca guardada (`mejores`, opcional) y estrellas en la tarjeta. 958 tests.
 - Arreglo de D93: `DeviceNames` lleva una palabra que no es un tipo de equipo, `office`, para que el inglés diga "Printer-Office".
+
+**L5 — Revisión nativa (`review-c968214663b8506f`, riesgo, legibilidad y fiabilidad).** Quedó **aprobada y reconocida**, con 6 avisos que no bloquean. Se arreglaron en `71403db`:
+- R3-001: la línea de material dice también el tipo que no se permite («Sin switches y como mucho 1 repetidor»).
+- R2-002 y R3-002: `starsOf` devuelve 0 para lo que no es un proyecto.
+- R3-003: `withBestStars` devuelve el mismo objeto cuando no hay cambio, y `isProjectLevel` es una sola definición compartida.
+- R2-003: el test vuelve a renderizar con la marca ya guardada.
+Queda abierto, a propósito, R2-001: `DeviceNames` lleva \`office\`, una palabra que no es un tipo de equipo.
+
+962 tests, `tsc` limpio, build OK.
