@@ -256,6 +256,10 @@ export type UiKey =
   | 'levels.designOptional'
   | 'levels.materialLine'
   | 'levels.materialNone'
+  // D94 and R3-001: the sentence of a house that allows none of one kind but some of the other,
+  // «Sin switches y como mucho 1 repetidor» / "No switches and at most 1 repeater".
+  | 'levels.materialWithoutSwitches'
+  | 'levels.materialWithoutRepeaters'
   | 'levels.materialSwitchOne'
   | 'levels.materialSwitches'
   | 'levels.materialRepeaterOne'

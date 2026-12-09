@@ -21,7 +21,7 @@ import {
   type Lab,
   type Result,
 } from '../lab';
-import { evaluateGoals, levelsIn, starsOf, type Level } from '../levels';
+import { evaluateGoals, isLevelComplete, levelsIn, starsOf, type Level } from '../levels';
 import type { DeviceKind, Point } from '../types';
 
 /** The levels as the domain builds them with no language at hand, which is English (D44). */
@@ -267,6 +267,20 @@ describe('starsOf (D92, S112)', () => {
     expect(starsOf(flat, unjoined)).toBe(0);
   });
 
+  it('gives no star at all to a level that is not a project, however solved it is (D89)', () => {
+    // Level 3 has its line to the Internet already: joining the laptop solves it. A solved classic
+    // challenge is still not a project, and D89 gives stars to the projects alone.
+    const classic = level('wifi-sin-enganchar');
+    const solved = join(classic.startLab, idOf(classic.startLab, 'Laptop-1'));
+    expect(isLevelComplete(evaluateGoals(solved, classic.goals))).toBe(true);
+    expect(starsOf(classic, solved)).toBe(0);
+
+    // The seventeen challenges of the walk answer zero, from their start lab and once solved.
+    for (const each of LEVELS.filter((candidate) => candidate.category !== 'project')) {
+      expect(starsOf(each, each.startLab), each.id).toBe(0);
+    }
+  });
+
   it('does not count the switches and repeaters the level itself placed', () => {
     const misplaced = level('el-repetidor-mal-puesto');
     const repeaterId =
@@ -275,7 +289,12 @@ describe('starsOf (D92, S112)', () => {
 
     // The synthetic level asks for no material at all, and the repeater the level placed is not
     // the student's: only what is not in the start lab is counted (D92).
-    const rated: Level = { ...misplaced, designGoals: [], materialLimit: { switch: 0, repeater: 0 } };
+    const rated: Level = {
+      ...misplaced,
+      category: 'project',
+      designGoals: [],
+      materialLimit: { switch: 0, repeater: 0 },
+    };
     expect(evaluateGoals(moved, rated.goals).every((state) => state.met)).toBe(true);
     expect(starsOf(rated, moved)).toBe(3);
   });

@@ -104,12 +104,16 @@ export function withLastLevel(progress: LevelProgress, levelId: string): LevelPr
  * zero says nothing — the project has not been solved yet — and a mark worse than the stored one
  * is not a record. Only the projects carry stars (D89), so an id of the walk returns the progress
  * untouched.
+ *
+ * A call that changes nothing answers with the very same progress it was given (R3-003): the panel
+ * reports only when the lab on screen beats the stored mark, and the parent must not receive a
+ * fresh object for a no-op, or the panel and the stored progress would disagree on every render.
  */
 export function withBestStars(progress: LevelProgress, levelId: string, stars: Stars): LevelProgress {
-  const next = copyOf(progress);
-  if (stars === 0 || !isProjectLevelId(levelId)) return next;
-  if (stars <= (next.mejores?.[levelId] ?? 0)) return next;
+  if (stars === 0 || !isProjectLevelId(levelId)) return progress;
+  if (stars <= (progress.mejores?.[levelId] ?? 0)) return progress;
 
+  const next = copyOf(progress);
   next.mejores = { ...(next.mejores ?? {}), [levelId]: stars };
   return next;
 }

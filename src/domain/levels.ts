@@ -300,10 +300,14 @@ export type Stars = 0 | 1 | 2 | 3;
  * same question `isLevelComplete` answers — the second adds the goals of «buen diseño» (S111), and
  * the third adds that the student did not leave material over the cap of the house (S112). A
  * level that declares no design goals has nothing to add to the second step, and one that declares
- * no `materialLimit` declares no cap; D89 keeps the UI from asking a classic challenge for stars
- * at all, so that totality never shows up on screen.
+ * no `materialLimit` declares no cap.
+ *
+ * D89 lives here and not only in the panel (R2-002): a level that is not one of the projects has no
+ * stars at all, however solved it is, so a classic challenge never rates three from the domain just
+ * because it declares no design goals and no material limit. Zero is the domain's answer for it.
  */
 export function starsOf(level: Level, lab: Lab): Stars {
+  if (!isProjectLevel(level)) return 0;
   if (!isLevelComplete(evaluateGoals(lab, level.goals))) return 0;
   if (!evaluateGoals(lab, level.designGoals ?? []).every((state) => state.met)) return 1;
   return materialFits(level, lab) ? 3 : 2;
@@ -330,13 +334,24 @@ function materialFits(level: Level, lab: Lab): boolean {
 }
 
 /**
+ * Whether that level is one of the projects of «Proyectos» (D89, D94): the only ones that carry
+ * design goals, stars and a material limit. It is the one definition of what a project is — the
+ * panel asks it about the level on screen and `isProjectLevelId` asks it about a stored id — so
+ * the band and the saved progress can never disagree about it (R3-003).
+ */
+export function isProjectLevel(level: Level): boolean {
+  return level.category === 'project';
+}
+
+/**
  * Whether that string is the id of one of the projects (D89, D94): the only levels that carry
  * design goals and stars, and therefore the only ones whose best mark means anything. The saved
  * progress uses it to drop a mark that belongs to a classic challenge, so a level of the walk can
- * never wear a rating it does not have.
+ * never wear a rating it does not have. It answers through `isProjectLevel`, never by its own
+ * reading of `category`.
  */
 export function isProjectLevelId(value: string): value is LevelId {
-  return levelsIn().some((level) => level.id === value && level.category === 'project');
+  return levelsIn().some((level) => level.id === value && isProjectLevel(level));
 }
 
 /**

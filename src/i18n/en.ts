@@ -261,9 +261,12 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.designTitle': 'Good design',
   'levels.designOptional': 'Optional',
   // D94: the material a house allows on top of what it hands over, with both plurals and the
-  // case of allowing none of a kind spelled out instead of a bare zero.
+  // case of allowing none of a kind spelled out instead of a bare zero. A house that allows none
+  // of one kind says so instead of leaving it out (R3-001): house 19 allows no switch.
   'levels.materialLine': 'At most {material}',
   'levels.materialNone': 'No switches or repeaters',
+  'levels.materialWithoutSwitches': 'No switches and at most {material}',
+  'levels.materialWithoutRepeaters': 'At most {material} and no repeaters',
   'levels.materialSwitchOne': '1 switch',
   'levels.materialSwitches': '{count} switches',
   'levels.materialRepeaterOne': '1 repeater',

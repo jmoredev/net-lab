@@ -24,6 +24,7 @@ import {
 import { levelsIn, type Level, type LevelId } from '../../domain/levels';
 import type { Result } from '../../domain/types';
 import { deviceNames } from '../../i18n';
+import type { MessageKey } from '../../i18n/types';
 import { EN } from '../../i18n/en';
 import { ES } from '../../i18n/es';
 import { LanguageProvider } from '../../i18n/LanguageProvider';
@@ -97,27 +98,29 @@ function flatWithWastedRepeater(): Lab {
   return unwrap(addDevice(flatDesigned(), 'repeater', { x: 460, y: 440 }));
 }
 
-/** The material line of a house, written the way the catalogue writes it. */
+/**
+ * The material line of a house, written the way the catalogue writes it (D94): the kind a house
+ * allows none of is stated as such — «Sin switches y como mucho 1 repetidor» — instead of being
+ * dropped from the sentence, and a house that allows none of either says «Sin switches ni
+ * repetidores».
+ */
 function materialLine(switches: number, repeaters: number): string {
+  /** One kind with a cap of one or more, as the phrase the catalogue has for it. */
+  const some = (count: number, one: MessageKey, many: MessageKey): string =>
+    count === 1 ? ES[one] : ES[many].replace('{count}', String(count));
+
   if (switches === 0 && repeaters === 0) return ES['levels.materialNone'];
-  const parts: string[] = [];
-  if (switches > 0) {
-    parts.push(
-      switches === 1
-        ? ES['levels.materialSwitchOne']
-        : ES['levels.materialSwitches'].replace('{count}', String(switches)),
-    );
+  const repeatersPart = some(repeaters, 'levels.materialRepeaterOne', 'levels.materialRepeaters');
+  if (switches === 0) {
+    return ES['levels.materialWithoutSwitches'].replace('{material}', repeatersPart);
   }
-  if (repeaters > 0) {
-    parts.push(
-      repeaters === 1
-        ? ES['levels.materialRepeaterOne']
-        : ES['levels.materialRepeaters'].replace('{count}', String(repeaters)),
-    );
+  const switchesPart = some(switches, 'levels.materialSwitchOne', 'levels.materialSwitches');
+  if (repeaters === 0) {
+    return ES['levels.materialWithoutRepeaters'].replace('{material}', switchesPart);
   }
-  const joined = parts.reduce((list, part) =>
-    list === '' ? part : ES['levels.namesJoin'].replace('{names}', list).replace('{next}', part),
-  '');
+  const joined = ES['levels.namesJoin']
+    .replace('{names}', switchesPart)
+    .replace('{next}', repeatersPart);
   return ES['levels.materialLine'].replace('{material}', joined);
 }
 
@@ -260,7 +263,46 @@ describe('the «Buen diseño» section of a project (S111, D94)', () => {
     // 1 repetidor».
     expect(ES['levels.materialNone']).toBe('Sin switches ni repetidores');
     expect(materialLine(1, 1)).toBe('Como mucho 1 switch y 1 repetidor');
-    expect(materialLine(0, 1)).toBe('Como mucho 1 repetidor');
+    // R3-001: the zero of a kind is stated, never dropped (house 19 allows no switch at all).
+    expect(materialLine(0, 1)).toBe('Sin switches y como mucho 1 repetidor');
+    expect(materialLine(1, 0)).toBe('Como mucho 1 switch y sin repetidores');
+  });
+
+  it('states the kind a house allows none of, both ways round (D94, R3-001)', () => {
+    // House 19: no switch and one repeater. The line says both, in Spanish.
+    const family = level('la-casa-familiar');
+    renderPanel(family, family.startLab);
+    expect(
+      within(band()).getByText(ES['levels.materialWithoutSwitches'].replace('{material}', '1 repetidor')),
+    ).not.toBeNull();
+    expect(within(band()).queryByText('Como mucho 1 repetidor')).toBeNull();
+
+    // The symmetric house — one switch and no repeater — and a plural cap as well.
+    cleanup();
+    renderPanel({ ...family, materialLimit: { switch: 1, repeater: 0 } }, family.startLab);
+    expect(
+      within(band()).getByText(
+        ES['levels.materialWithoutRepeaters'].replace('{material}', '1 switch'),
+      ),
+    ).not.toBeNull();
+
+    cleanup();
+    renderPanel({ ...family, materialLimit: { switch: 0, repeater: 2 } }, family.startLab);
+    expect(
+      within(band()).getByText(ES['levels.materialWithoutSwitches'].replace('{material}', '2 repetidores')),
+    ).not.toBeNull();
+
+    // And the same sentence in English: "No switches and at most 1 repeater".
+    cleanup();
+    const english = levelsIn(deviceNames('en')).find((candidate) => candidate.id === 'la-casa-familiar');
+    if (english === undefined) throw new Error('there is no English house 19');
+    renderPanel(english, english.startLab, { lang: 'en' });
+    const panel = screen.getByRole('region', { name: EN['levels.panelTitle'] });
+    expect(
+      within(panel).getByText(
+        EN['levels.materialWithoutSwitches'].replace('{material}', '1 repeater'),
+      ),
+    ).not.toBeNull();
   });
 
   it('raises the stars as the lab changes, always with their text (S112)', () => {
@@ -371,6 +413,25 @@ describe('the best stars of a project are stored and never lowered (S112, D94)',
     rerender(flatDesigned());
     expect(onStars).toHaveBeenCalledTimes(1);
     expect(onStars).toHaveBeenCalledWith('el-piso-de-estudiantes', 3);
+
+    // The parent stores what it was told and hands the panel the updated progress (R2-003): the
+    // same lab is not reported again, so the panel and the stored mark agree instead of looping.
+    const saved: LevelProgress = {
+      superados: [],
+      ultimo: null,
+      mejores: { 'el-piso-de-estudiantes': 3 },
+    };
+    rerender(flatDesigned(), saved);
+    expect(onStars).toHaveBeenCalledTimes(1);
+    rerender(flatDesigned(), saved);
+    expect(onStars).toHaveBeenCalledTimes(1);
+
+    // A panel that starts from the stored mark says nothing at all, rerender after rerender.
+    cleanup();
+    const fresh = renderPanel(flat, flatDesigned(), { progress: saved });
+    fresh.rerender(flatDesigned(), saved);
+    fresh.rerender(flatDesigned(), saved);
+    expect(fresh.onStars).not.toHaveBeenCalled();
   });
 
   it('never reports stars for a classic challenge (D89)', () => {

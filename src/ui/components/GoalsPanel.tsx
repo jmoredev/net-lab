@@ -4,6 +4,7 @@ import {
   LEVEL_IDS,
   evaluateGoals,
   isLevelComplete,
+  isProjectLevel,
   starsOf,
   type Goal,
   type Level,
@@ -88,22 +89,46 @@ function namesWithAnd(
  * The material a house allows on top of what it hands over, as the sentence the student reads
  * (S112, D94): «Como mucho 1 switch y 1 repetidor» / "At most 1 switch and 1 repeater".
  *
- * Each kind is written with its own plural and a kind that allows none is left out instead of
- * being written as a zero; a house that allows none of either says «Sin switches ni repetidores» /
- * "No switches or repeaters". The conjunction is the one the catalogue already has for lists (D22).
+ * Every case is stated, the zero of a kind included (R3-001): house 19 allows no switch and one
+ * repeater, and its line reads «Sin switches y como mucho 1 repetidor» / "No switches and at most
+ * 1 repeater" instead of dropping the zero, because D94 asks the line for how much material each
+ * house admits. A house that allows none of either keeps its «Sin switches ni repetidores». The
+ * conjunction is the one the catalogue already has for lists (D22).
  */
 function materialSentence(
   t: (key: MessageKey, params?: MessageParams) => string,
   limit: MaterialLimit,
 ): string {
-  const parts: string[] = [];
-  if (limit.switch === 1) parts.push(t('levels.materialSwitchOne'));
-  else if (limit.switch > 1) parts.push(t('levels.materialSwitches', { count: limit.switch }));
-  if (limit.repeater === 1) parts.push(t('levels.materialRepeaterOne'));
-  else if (limit.repeater > 1) parts.push(t('levels.materialRepeaters', { count: limit.repeater }));
+  const switches = quantitySentence(t, limit.switch, 'levels.materialSwitchOne', 'levels.materialSwitches');
+  const repeaters = quantitySentence(
+    t,
+    limit.repeater,
+    'levels.materialRepeaterOne',
+    'levels.materialRepeaters',
+  );
 
-  if (parts.length === 0) return t('levels.materialNone');
-  return t('levels.materialLine', { material: namesWithAnd(t, parts) });
+  if (switches === null) {
+    return repeaters === null
+      ? t('levels.materialNone')
+      : t('levels.materialWithoutSwitches', { material: repeaters });
+  }
+  if (repeaters === null) return t('levels.materialWithoutRepeaters', { material: switches });
+  return t('levels.materialLine', { material: namesWithAnd(t, [switches, repeaters]) });
+}
+
+/**
+ * The cap of one kind as its own phrase — «1 switch», «2 repetidores» — with its singular and its
+ * plural, or `null` when the house allows none of that kind: the caller states that zero with the
+ * words the catalogue has for it, so it is never silently left out of the sentence (R3-001).
+ */
+function quantitySentence(
+  t: (key: MessageKey, params?: MessageParams) => string,
+  count: number,
+  one: MessageKey,
+  many: MessageKey,
+): string | null {
+  if (count <= 0) return null;
+  return count === 1 ? t(one) : t(many, { count });
 }
 
 /**
@@ -194,11 +219,12 @@ export function GoalsPanel({
   const states = evaluateGoals(lab, level.goals);
   const complete = isLevelComplete(states);
   /**
-   * D89: only the projects of «Proyectos» carry design goals and stars. A classic challenge
-   * declares neither `designGoals` nor `materialLimit`, and this flag is what keeps its band
-   * exactly as it was: no section, no material line, no stars.
+   * D89: only the projects of «Proyectos» carry design goals and stars. The question is asked
+   * through the domain's `isProjectLevel`, the same definition the saved progress uses to accept
+   * a mark, so the band and the record cannot disagree about what a project is (R3-003). It is
+   * what keeps a classic challenge's band exactly as it was: no section, no material line, no stars.
    */
-  const isProject = level.category === 'project';
+  const isProject = isProjectLevel(level);
   /** The design goals answered fresh on every render, like the mandatory ones (S69, S111). */
   const designStates = isProject ? evaluateGoals(lab, level.designGoals ?? []) : [];
   /** How good the project is right now out of three (S112, D92). */

@@ -272,9 +272,12 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.designTitle': 'Buen diseño',
   'levels.designOptional': 'Opcional',
   // D94: el material que una casa permite añadir. Los dos plurales y el caso de no permitir
-  // ninguno se escriben enteros, sin un cero delante de un sustantivo.
+  // ninguno se escriben enteros, sin un cero delante de un sustantivo. Una casa que no permite
+  // ninguno de una clase lo dice en vez de callarlo (R3-001): la 19 no admite switches.
   'levels.materialLine': 'Como mucho {material}',
   'levels.materialNone': 'Sin switches ni repetidores',
+  'levels.materialWithoutSwitches': 'Sin switches y como mucho {material}',
+  'levels.materialWithoutRepeaters': 'Como mucho {material} y sin repetidores',
   'levels.materialSwitchOne': '1 switch',
   'levels.materialSwitches': '{count} switches',
   'levels.materialRepeaterOne': '1 repetidor',

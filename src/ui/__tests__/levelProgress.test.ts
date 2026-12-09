@@ -290,6 +290,19 @@ describe('levelProgress: the best stars of a project (S112, D94)', () => {
     expect(withBestStars(start, 'nivel-inventado', 3).mejores).toBeUndefined();
   });
 
+  it('answers with the very same progress when there is nothing to raise (D94, R3-003)', () => {
+    // A mark that changes nothing must not hand the parent a fresh object: the panel and the
+    // stored progress would then disagree on every render of a solved project (R3-003).
+    const start: LevelProgress = { superados: [], ultimo: null };
+    expect(withBestStars(start, 'el-piso-de-estudiantes', 0)).toBe(start);
+    expect(withBestStars(start, 'enchufa-portatil', 3)).toBe(start);
+    expect(withBestStars(start, 'nivel-inventado', 3)).toBe(start);
+
+    const saved = withBestStars(start, 'la-casa-familiar', 2);
+    expect(withBestStars(saved, 'la-casa-familiar', 2)).toBe(saved);
+    expect(withBestStars(saved, 'la-casa-familiar', 1)).toBe(saved);
+  });
+
   it('keeps the valid marks and drops the invalid ones, entry by entry', () => {
     const parsed = parseJson({
       version: 1,
