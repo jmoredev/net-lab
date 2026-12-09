@@ -120,7 +120,8 @@ describe('storage: discarded data (S31)', () => {
 
   it('discards a device with an unknown kind', () => {
     const lab = sampleLab();
-    const devices = [{ ...lab.devices[0], kind: 'printer' }, ...lab.devices.slice(1)];
+    // D86: `printer` is a real kind now, so this test names one the app has never known.
+    const devices = [{ ...lab.devices[0], kind: 'toaster' }, ...lab.devices.slice(1)];
     expect(parseJson({ version: 1, lab: { ...lab, devices } })).toBeNull();
   });
 

@@ -69,6 +69,10 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'palette.aboutDesktop': 'Cable only',
   'palette.aboutPhone': 'WiFi only',
   'palette.aboutRepeater': 'Extends the router WiFi where it does not reach.',
+  // D86: the help line of the three devices of the house (S107).
+  'palette.aboutTv': 'Cable or WiFi.',
+  'palette.aboutConsole': 'Cable or WiFi; better by cable.',
+  'palette.aboutPrinter': 'WiFi or cable; the whole house shares it.',
 
   // Device kinds: the names of the palette and the names a device is born with (D44, D45).
   'kind.router': 'Router',
@@ -77,6 +81,10 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'kind.desktop': 'PC',
   'kind.phone': 'Smartphone',
   'kind.repeater': 'WiFi repeater',
+  // D86: the three devices of the house; the label of the kind names its devices too.
+  'kind.tv': 'Smart TV',
+  'kind.console': 'Console',
+  'kind.printer': 'Printer',
   'kind.internet': 'Internet',
   // D67: the label of the kind and the word its devices are born with are not the same.
   'name.repeater': 'Repeater',
