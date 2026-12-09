@@ -1,0 +1,85 @@
+# Net-Lab — Paredes que restan alcance a la WiFi
+
+Especificación v1.0, alineada con `main` en `f85b5d2` (#24, #25 y #26 mergeados vía #27). Rama `feat/paredes`.
+Alcance: las paredes de los planos de los proyectos restan alcance a la WiFi, con una pérdida distinta por banda, y la cobertura se dibuja como la zona real, recortada por las paredes. Es el segundo de los tres PR de S110 (`odd/tasks/proyectos-estrellas.md`).
+Estado: el usuario aprobó S119–S122 (L1–L2). D101–D108 son decisiones del orquestador.
+
+## Specs
+
+**S119 — La mejora.** Una de las mejoras elegidas en S110: «Paredes que restan alcance». Descripción aceptada entonces: «Lo que dejamos para más adelante (S106): colocar el repetidor se vuelve un problema real. Es el cambio más grande.»
+
+**S120 — Cuánto restan.** «Distinto por banda (Recomendado)». Descripción aceptada: «Cada pared resta poco al 2,4 GHz y mucho al 5 GHz. Es lo real y enseña por qué el 2,4 llega más lejos dentro de casa.» Vista previa aceptada:
+
+```
+Sin paredes:   2,4 GHz 450 · 5 GHz 270
+Cada pared:    2,4 GHz −20 % · 5 GHz −35 %
+Dos paredes:   2,4 GHz ~290 · 5 GHz ~110
+```
+
+**S121 — Cómo se dibuja.** «La zona real, recortada por las paredes (Recomendado)». Descripción aceptada: «El círculo se deforma: llega menos detrás de cada pared. Se ve de un vistazo dónde hay WiFi; es la parte más trabajosa.»
+
+**S122 — Dónde cuentan.** «Solo en los proyectos (Recomendado)». Descripción aceptada: «Los planos de las casas ya tienen paredes; los desafíos clásicos y el modo libre no cambian. Las casas 18–20 se recolocan para que sigan teniendo solución.»
+
+## Decisiones
+
+**D101 — Las paredes viajan con el laboratorio.** `Lab` gana un campo **opcional** `walls?: Wall[]`, con `Wall = { x1, y1, x2, y2 }`: un segmento en unidades del lienzo (1240×800).
+- Así la cobertura, el diagnóstico, los objetivos, el panel y el lienzo las ven sin pasarlas a mano.
+- Solo los `startLab` de los proyectos las traen (S122). Un laboratorio sin `walls` se comporta exactamente como hoy.
+- El alumnado no puede crear, mover ni borrar paredes: no hay ninguna acción del reducer que las toque.
+- Mover equipos, deshacer y rehacer las conservan tal cual.
+
+**D102 — Formato guardado, compatible.**
+- `labSchema` acepta `walls` ausente, o una lista (como mucho 64) de segmentos con coordenadas finitas dentro del lienzo y de longitud mayor que 0. Cualquier otra cosa se rechaza como hoy se rechaza un laboratorio inválido.
+- El guardado local, la exportación y la importación de casos (`case.ts`) incluyen las paredes y respetan los límites de tamaño.
+- Un laboratorio o un caso guardados antes de este cambio se siguen leyendo igual.
+
+**D103 — El modelo (S120).** Para cada emisor (router o repetidor unido) y cada banda, el alcance en una dirección se calcula recorriendo las paredes que cruza el rayo desde el emisor, de la más cercana a la más lejana:
+- Se empieza con `R = WIFI_RANGE[banda]`.
+- Por cada pared a distancia `d < R`, `R = R × (1 − pérdida[banda])`.
+- La pérdida es del **20 %** en 2,4 GHz y del **35 %** en 5 GHz.
+- Un punto a distancia `D` está cubierto si `D ≤ R`, contando solo las paredes que el segmento emisor–punto cruza antes de `D`.
+- Así, dos paredes dejan 450 × 0,8² ≈ 288 en 2,4 GHz y 270 × 0,65² ≈ 114 en 5 GHz (la vista previa de S120).
+- Cruzar una pared es cortar el segmento en su interior; tocar solo un extremo no cuenta, para que una puerta (un hueco entre dos segmentos) deje pasar la señal.
+- Todo esto vale igual para el enlace del repetidor con el router.
+
+**D104 — Una sola fuente de verdad.** Todas las funciones de `src/domain/coverage.ts` (`bandOf`, `isCovered`, `bestWifiLink`, `wifiLinkFor`, `repeaterUplink`, `joinedRepeaters`, `wifiEmitters`) aplican D103 con las paredes del laboratorio. Una función pura nueva, `reachAlong(emitter, angle, band, walls)`, da el alcance en una dirección para dibujar la zona, con la misma regla. Sin paredes, cada función da exactamente lo mismo que hoy.
+
+**D105 — El dibujo (S121).**
+- Con paredes, cada emisor dibuja por banda un **polígono** de unos 180 rayos (`reachAlong`) en lugar del círculo, con los mismos colores, rótulos y orden de capas.
+- Sin paredes se dibuja el círculo de siempre.
+- Las paredes del laboratorio se dibujan como líneas sólidas en la capa del plano, por encima de las habitaciones decorativas y por debajo de los cables.
+- Las habitaciones y los muebles de `floorPlans.ts` siguen siendo decoración.
+
+**D106 — Lo que ve el alumnado.**
+- En el panel del equipo, la línea de la banda añade cuántas paredes atraviesa la señal: «Conectado por 2,4 GHz al Router, a través de 2 paredes» / "… through 2 walls". Con 1 pared, en singular; con 0, sin añadido.
+- La «?» de cada banda menciona en sus ventajas y desventajas que el 2,4 GHz atraviesa mejor las paredes y que el 5 GHz pierde más.
+- Fuera de cobertura sigue el diagnóstico `out-of-coverage`.
+
+**D107 — Las casas 18–20 con paredes (S122).**
+- Cada casa gana sus paredes: exteriores e interiores, con huecos de puerta, que coinciden con el plano dibujado.
+- Equipos, routers y huecos se recolocan para que se cumplan otra vez las lecciones de S109, los objetivos de buen diseño de D93 y los límites de material, ahora con las paredes:
+  - 18 se resuelve sin material, todos los clientes dentro de cobertura.
+  - 19 necesita exactamente un repetidor para el dormitorio del fondo.
+  - 20 necesita un switch y un repetidor.
+- Cada casa tiene sus tests de resolubilidad y de 3 estrellas, y uno que demuestra que las paredes importan (por ejemplo, sin paredes un equipo estaría cubierto y con ellas no).
+
+**D108 — README y ayuda.** El README explica las paredes y la regla por banda. El enunciado de las casas lo menciona cuando haga falta.
+
+## No objetivos
+
+Paredes en el modo libre o en los desafíos clásicos. Dibujar o editar paredes. Tipos de pared distintos. Intensidad de señal graduada (la cobertura sigue siendo sí o no). Plantas.
+
+## Tasks
+
+| ID | Specs | Ruta | Commit |
+| --- | --- | --- | --- |
+| T1 — Dominio: `walls` en el laboratorio, validación, guardado y casos, el modelo de D103 en toda la cobertura y `reachAlong` | S120, S122, D101–D104 | worker | — |
+| T2 — Interfaz: paredes y zona recortada en el lienzo, «a través de N paredes» en el panel, la «?» de las bandas | S120, S121, D105, D106 | worker | — |
+| T3 — Las casas 18–20 con paredes, recolocadas y resolubles, README | S119, S122, D107, D108 | worker | — |
+| T4 — Comprobación en navegador (ego-browser) | S119–S122 | inline | — |
+
+## Log
+
+**L1 — Arranque (usuario).** Tras mergear #24–#27: «Merge hecho». Antes había elegido el orden «Mergeas #24→#25→#26 y luego las paredes (Recomendado)».
+
+**L2 — Cuestionario (usuario).** Paredes: «Distinto por banda (Recomendado)». Cobertura: «La zona real, recortada por las paredes (Recomendado)». Dónde: «Solo en los proyectos (Recomendado)». Ramas viejas: «Sí, locales y remotas (Recomendado)» (borradas, comprobando antes que todo estaba en `main`).
