@@ -100,3 +100,13 @@ Zoom con la rueda o con pellizco. Guardar la escala. Minimapa. Paredes (es otro 
 **L10 — Verificador y revisión nativa de T3.** El verificador dio **pass con notas**: sin la mano, todos los gestos son idénticos a los de `0232262`, con las mismas aserciones en la base y en HEAD. La revisión nativa escalada (`review-cc69f0c307601539`) quedó **aprobada y reconocida**; el primer intento se cortó porque el revisor de riesgo devolvió un JSON incompleto, y la segunda captura pasó.
 - Arreglado en `96b400e`: A1 / R3-001, Escape **en medio** de un arrastre con la mano seguía desplazando el plano y el clic al soltar deseleccionaba. Ahora, apagar la mano por cualquier vía termina el arrastre, y ese clic se descarta una vez. Hay un test que primero falló (RED, 100 en lugar de 20). 1015 tests, `tsc` y build OK.
 - Decisiones del orquestador sobre las otras notas: soltar un equipo desde la paleta con la mano activa (A2) y borrar el cable seleccionado con Supr (A3) **siguen funcionando**. Son acciones explícitas que no son un arrastre sobre el plano, y D98 solo habla de arrastres. Que el resaltado de los puertos aparezca al pasar por encima (A4) es solo visual y se queda.
+
+**L11 — Revisión nativa de toda la rama (`review-8716191287317385`, legibilidad y fiabilidad).** Quedó **aprobada y reconocida**, con 5 avisos que no bloquean. Se arreglaron en `35ee794`:
+- R3-001: el lienzo observa su propia zona con `ResizeObserver`, así que plegar el panel del nivel o abrir y cerrar su enunciado vuelve a ajustar el zoom (solo en «Ajustar») y actualiza la mano.
+- R2-002: se quitó una aserción que no comprobaba nada.
+- R2-004: se quitaron dos funciones exportadas sin uso.
+- 1020 tests.
+
+Quedan como refactor pendiente:
+- R2-001: la regla «con la mano no reacciona nada» está repetida en cada manejador.
+- R2-003: el fake de jsdom está duplicado en varios archivos de test.
