@@ -408,8 +408,9 @@ describe('every level is still solvable through the new controls (D50, D52)', ()
       .filter((device) => device.name === 'Laptop-1' || device.name === 'Smartphone-1')
       .forEach((device) => expect(device.wifiAssociated).toBe(false));
 
-    // The palette drops one repeater halfway, where it joins the router and covers the bedroom.
-    state = run(state, [{ type: 'add-device', kind: 'repeater', position: { x: 460, y: 440 } }]);
+    // The palette drops one repeater in the hall, where it joins the router through one wall and
+    // covers the whole back bedroom (D103, D107).
+    state = run(state, [{ type: 'add-device', kind: 'repeater', position: { x: 500, y: 410 } }]);
     expect(idsOfKind(state, 'repeater')).toHaveLength(1);
     state = join(state, 'Laptop-1');
     state = join(state, 'Smartphone-1');
@@ -441,7 +442,7 @@ describe('every level is still solvable through the new controls (D50, D52)', ()
     let wired = cable(state, 'Laptop-1', 'Router');
     expect(computeStatus(lab(wired))[laptopId]?.hasInternet).toBe(true);
     expect(completed(wired, 'la-casa-familiar')).toBe(false);
-    wired = run(wired, [{ type: 'add-device', kind: 'repeater', position: { x: 460, y: 440 } }]);
+    wired = run(wired, [{ type: 'add-device', kind: 'repeater', position: { x: 500, y: 410 } }]);
     wired = join(wired, 'Smartphone-1');
     expect(completed(wired, 'la-casa-familiar')).toBe(true);
   });
@@ -477,10 +478,10 @@ describe('every level is still solvable through the new controls (D50, D52)', ()
     state = join(state, 'Smartphone-1');
     expect(completed(state, 'la-casa-con-oficina')).toBe(false);
 
-    // One repeater in the middle of the house reaches the garden; without it, nothing does.
+    // One repeater in the hall reaches the garden; without it, nothing does (D103, D107).
     const tooFar = join(state, 'Smartphone-2');
     expect(tooFar.lab).toEqual(state.lab);
-    state = run(state, [{ type: 'add-device', kind: 'repeater', position: { x: 670, y: 370 } }]);
+    state = run(state, [{ type: 'add-device', kind: 'repeater', position: { x: 700, y: 430 } }]);
     state = join(state, 'Smartphone-2');
 
     expect(completed(state, 'la-casa-con-oficina')).toBe(true);
@@ -501,7 +502,7 @@ describe('every level is still solvable through the new controls (D50, D52)', ()
         },
       ]);
     }
-    state = run(state, [{ type: 'add-device', kind: 'repeater', position: { x: 670, y: 370 } }]);
+    state = run(state, [{ type: 'add-device', kind: 'repeater', position: { x: 700, y: 430 } }]);
     state = join(state, 'Smart TV-1');
     state = join(state, 'Console-1');
     state = join(state, 'Printer-1');
@@ -580,7 +581,7 @@ describe('the design goals and the stars of the houses (S111–S113, D92, D93)',
     expect(stars(state, 'la-casa-familiar')).toBe(0);
 
     state = run(state, [
-      { type: 'add-device', kind: 'repeater', position: { x: 460, y: 440 } },
+      { type: 'add-device', kind: 'repeater', position: { x: 500, y: 410 } },
     ]);
     state = join(state, 'Laptop-1');
     state = join(state, 'Smartphone-1');

@@ -43,7 +43,9 @@ const NEW_LEVELS = [
  * level gave them: the repeater challenge of D71, the two of D78 and D80, whose whole point is
  * that the router does not reach that far, the back bedroom of the family house and the garden of
  * the house with an office (S109). Naming the device and not the level keeps the rest of every
- * house under the rule, and the test below proves each of them really is out of reach.
+ * house under the rule, and the test below proves each of them really is out of reach — by its
+ * distance, in the classic challenges, or by its distance or its walls in the houses (D103,
+ * D107): the phone of the family bedroom is inside the 2,4 GHz radius and behind a wall.
  */
 const OUT_OF_COVERAGE_DEVICES: Readonly<Record<string, readonly string[]>> = {
   'el-movil-del-fondo': ['Smartphone-1'],
@@ -454,9 +456,12 @@ describe('the levels (S72, S74, D71)', () => {
     }
   });
 
-  it('puts every device of the out-of-coverage list beyond the big circle (D71, D78, D80, S109)', () => {
+  it('puts every device of the out-of-coverage list out of the reach of the router (D71, D78, D80, S109)', () => {
     // The exception list is honest: a device is only on it while the router really does not reach
-    // it, so a house cannot hide a client that the layout leaves without WiFi by accident.
+    // it, so a house cannot hide a client that the layout leaves without WiFi by accident. The
+    // question is the one the diagnosis asks — the reach of the router after the walls of the lab
+    // (D103, D107) — which for the classic challenges, with no walls, is the bare distance: the
+    // walls of the houses leave a client out of reach without it being far away.
     for (const [id, names] of Object.entries(OUT_OF_COVERAGE_DEVICES)) {
       const entry = level(id);
       const router = entry.startLab.devices.find((device) => device.kind === 'router');
@@ -464,8 +469,7 @@ describe('the levels (S72, S74, D71)', () => {
       for (const name of names) {
         const device = entry.startLab.devices.find((candidate) => candidate.name === name);
         if (device === undefined) throw new Error(`${id} has no device named ${name}`);
-        const distance = away(device.position, router.position);
-        expect(distance, `${id}: ${name}`).toBeGreaterThan(WIFI_RANGE['2.4']);
+        expect(isCovered(entry.startLab, device.position), `${id}: ${name}`).toBe(false);
       }
     }
   });

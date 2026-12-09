@@ -18,7 +18,7 @@ import { LEVEL_IDS, levelsIn } from '../../domain/levels';
 import { LanguageProvider } from '../../i18n/LanguageProvider';
 import { ES } from '../../i18n/es';
 import { LabCanvas } from '../components/LabCanvas';
-import { floorPlanOf, type FloorPlan } from '../floorPlans';
+import { floorPlanOf, type FloorPlan, type FloorPlanRect } from '../floorPlans';
 import { labReducer, labStateWith } from '../labReducer';
 import { startWithWelcomeSeen } from './storageSetup';
 
@@ -186,6 +186,35 @@ describe('the plans of this delivery (D85)', () => {
     }
   });
 
+  it('draws the rooms between the walls of the lab, with no wall crossing a room (D107)', () => {
+    // The rooms of D85 are the spaces the walls of D101 leave: a room rectangle may share its
+    // edges with the segments of the lab — a door is a gap in a wall — but no wall may run across
+    // the inside of a room, or the plan would draw one room over another.
+    const levels = levelsIn();
+
+    // The check itself, before trusting it on the data: a wall across the inside counts, and a
+    // wall lying on an edge of the rectangle does not.
+    const room: FloorPlanRect = { x: 24, y: 104, width: 446, height: 276 };
+    expect(crossesInterior({ x1: 100, y1: 150, x2: 300, y2: 150 }, room)).toBe(true);
+    expect(crossesInterior({ x1: 24, y1: 104, x2: 470, y2: 104 }, room)).toBe(false);
+    expect(crossesInterior({ x1: 470, y1: 104, x2: 470, y2: 380 }, room)).toBe(false);
+
+    for (const id of HOUSES) {
+      const plan = floorPlanOf(id);
+      if (plan === undefined) throw new Error(`${id} has no plan`);
+      const level = levels.find((candidate) => candidate.id === id);
+      if (level === undefined) throw new Error(`${id} is not a level`);
+      const walls = level.startLab.walls ?? [];
+      expect(walls.length, id).toBeGreaterThan(0);
+
+      for (const each of plan.rooms) {
+        for (const wall of walls) {
+          expect(crossesInterior(wall, each.rect), `${id}: ${each.id}`).toBe(false);
+        }
+      }
+    }
+  });
+
   it('draws no plan outside a project level', async () => {
     const container = render(<App />).container;
     const user = userEvent.setup();
@@ -198,6 +227,30 @@ describe('the plans of this delivery (D85)', () => {
     expect(layer(container)).toBeNull();
   });
 });
+
+/**
+ * Whether a wall runs across the open interior of a rectangle (D107): the slab test of the segment
+ * against the box, so a segment that only touches an edge of the rectangle does not count.
+ */
+function crossesInterior(wall: { x1: number; y1: number; x2: number; y2: number }, rect: FloorPlanRect): boolean {
+  const dx = wall.x2 - wall.x1;
+  const dy = wall.y2 - wall.y1;
+  let enter = 0;
+  let leave = 1;
+  const clip = (origin: number, delta: number, min: number, max: number): boolean => {
+    // A segment parallel to the axis is inside the slab only while its coordinate is.
+    if (delta === 0) return origin > min && origin < max;
+    const first = (min - origin) / delta;
+    const second = (max - origin) / delta;
+    enter = Math.max(enter, Math.min(first, second));
+    leave = Math.min(leave, Math.max(first, second));
+    return enter < leave;
+  };
+
+  const withinX = clip(wall.x1, dx, rect.x, rect.x + rect.width);
+  const withinY = clip(wall.y1, dy, rect.y, rect.y + rect.height);
+  return withinX && withinY && enter < leave;
+}
 
 /**
  * D84, D85 y D87: the house on the screen. Entering one of the levels of S109 draws its plan and
