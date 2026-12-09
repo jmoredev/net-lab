@@ -321,6 +321,31 @@ describe('with the hand on, a drag only scrolls the plan (D98)', () => {
     expect(internet.querySelector('.device__selection')).not.toBeNull();
   });
 
+  it('stops following the pointer when Escape turns the hand off in the middle of a drag', async () => {
+    const { user, container } = renderApp();
+    await user.click(screen.getByRole('button', { name: ES['kind.router'] }));
+    await user.click(zoomButton(ES['canvas.zoomIn']));
+    const internet = selectInternet(container);
+    const viewport = viewportOf(container);
+    await user.click(handButton());
+
+    pointer('pointerDown', background(container), { x: 400, y: 320 });
+    pointer('pointerMove', background(container), { x: 380, y: 310 });
+    expect(viewport.scrollLeft).toBe(20);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(handButton().getAttribute('aria-pressed')).toBe('false');
+
+    // Without the hand, the rest of that press is no longer a pan…
+    pointer('pointerMove', background(container), { x: 300, y: 260 });
+    expect(viewport.scrollLeft).toBe(20);
+    expect(viewport.scrollTop).toBe(10);
+    expect(viewport.className).not.toContain('canvas-zone__viewport--panning');
+    pointer('pointerUp', background(container), { x: 300, y: 260 });
+    // …and the click its release sends still belongs to the drag: it deselects nothing.
+    fireEvent.click(background(container));
+    expect(internet.querySelector('.device__selection')).not.toBeNull();
+  });
+
   it('scrolls instead of moving a device, and the device keeps its place', async () => {
     const { user, container } = renderApp();
     await user.click(screen.getByRole('button', { name: ES['kind.router'] }));

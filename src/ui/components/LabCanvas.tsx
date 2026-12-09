@@ -148,6 +148,9 @@ export function LabCanvas({
   const dragRef = useRef<{ id: string; offset: Point } | null>(null);
   const cableDragRef = useRef<{ from: PortRef; anchor: Point } | null>(null);
   const panRef = useRef<PanStart | null>(null);
+  // The click a browser sends after a pan cut short by the hand going off still belongs to that
+  // drag (D98): it is swallowed once, and any new press clears the debt.
+  const swallowClickRef = useRef(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [cableDrag, setCableDrag] = useState<{ from: Point; to: Point } | null>(null);
   /** Port under the pointer or holding the focus: it is ringed and named (D59). */
@@ -290,6 +293,15 @@ export function LabCanvas({
     if (!overflows) setHand(false);
   }, [overflows]);
 
+  // D98: whatever turns the hand off (Escape, the button, the plan fitting, a new lab) also ends
+  // a pan in progress, so the rest of that press never scrolls without the hand.
+  useEffect(() => {
+    if (hand || panRef.current === null) return;
+    panRef.current = null;
+    swallowClickRef.current = true;
+    setPanning(false);
+  }, [hand]);
+
   // D98: Escape leaves the hand, as it closes what the keyboard opened.
   useEffect(() => {
     if (!hand) return;
@@ -350,7 +362,7 @@ export function LabCanvas({
   function movePlan(event: ReactPointerEvent<SVGSVGElement>): void {
     const pan = panRef.current;
     const viewport = viewportRef.current;
-    if (pan === null || viewport === null) return;
+    if (!hand || pan === null || viewport === null) return;
     viewport.scrollLeft = pan.scrollLeft - (event.clientX - pan.x);
     viewport.scrollTop = pan.scrollTop - (event.clientY - pan.y);
   }
@@ -526,10 +538,19 @@ export function LabCanvas({
           viewBox={`0 0 ${CANVAS.width} ${CANVAS.height}`}
           role="application"
           aria-label={t('canvas.description')}
+          onPointerDownCapture={() => {
+            // A new press, wherever it lands (cables stop its bubbling), owes no click.
+            swallowClickRef.current = false;
+          }}
           onPointerDown={pressPlan}
           onPointerMove={movePlan}
           onPointerUp={releasePlan}
           onPointerCancel={releasePlan}
+          onClickCapture={(event) => {
+            if (!swallowClickRef.current) return;
+            swallowClickRef.current = false;
+            event.stopPropagation();
+          }}
           onDragOver={(event) => {
             event.preventDefault();
             event.dataTransfer.dropEffect = 'copy';
