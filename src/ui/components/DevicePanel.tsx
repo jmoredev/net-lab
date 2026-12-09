@@ -48,6 +48,11 @@ export interface DevicePanelProps {
   inLevel: boolean;
   /** Called after the gate changes, so the panel and the send result read it again. */
   onQuizChange: () => void;
+  /**
+   * D84: the devices the active level fixed in place. The panel of one of them explains it and
+   * offers no way to remove it; everything else in the panel works as it always did.
+   */
+  lockedIds: readonly string[];
 }
 
 /**
@@ -70,6 +75,7 @@ export function DevicePanel({
   quiz,
   inLevel,
   onQuizChange,
+  lockedIds,
 }: DevicePanelProps) {
   const { t, lang } = useI18n();
   const { lab } = state;
@@ -89,6 +95,8 @@ export function DevicePanel({
   const caps = CAPABILITIES[device.kind];
   const status = statuses[device.id];
   const isInternet = device.kind === 'internet';
+  /** D84: a device of a project level, which is configured but neither moved nor removed. */
+  const isFixed = lockedIds.includes(device.id);
   const online = status?.hasInternet === true;
   /** Whether the device has any way to connect: a socket to plug or an address to configure. */
   const hasConnections = caps.addressable || caps.ports.length > 0;
@@ -114,6 +122,7 @@ export function DevicePanel({
       </header>
 
       {isInternet ? <p className="panel__note">{t('panel.internetFixed')}</p> : null}
+      {isFixed && !isInternet ? <p className="panel__note">{t('panel.fixedNote')}</p> : null}
 
       {/* D47.2: whether it reaches the Internet, said out loud and never only in colour. */}
       <p
@@ -219,8 +228,10 @@ export function DevicePanel({
         </Disclosure>
       ) : null}
 
-      {/* D47.8: removing the device, after the disclosures and never inside one. */}
-      {isInternet ? null : (
+      {/* D47.8: removing the device, after the disclosures and never inside one. A device the
+          level fixed keeps its place (D84): the student configures it, it is not theirs to
+          throw away. */}
+      {isInternet || isFixed ? null : (
         <section className="panel__section" data-block="delete">
           <button
             type="button"

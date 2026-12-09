@@ -484,6 +484,41 @@ body {
   text-anchor: middle;
 }
 
+/* The decorative plan of a project level (D85): a soft tint for the floor of each room, a thin
+   dashed outline for its walls — no wall attenuates the WiFi yet, they are a later PR (S106) —
+   and muted, small names. Everything of the plan is painted under the cables, the circles and
+   the devices, and it is drawn muted on purpose: the plan is the backdrop of the exercise, not
+   its subject. */
+.floor-plan__room-area {
+  fill: var(--bg);
+  fill-opacity: 0.55;
+  stroke: var(--border);
+  stroke-width: 1.5;
+  stroke-dasharray: 8 6;
+}
+
+.floor-plan__room-name {
+  fill: var(--text-muted);
+  fill-opacity: 0.75;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+/* The furniture of the plan: shapes, never icons of the palette, in the muted colour of the
+   background so no piece competes with a device. */
+.floor-plan__furniture-body {
+  fill: var(--border);
+  fill-opacity: 0.22;
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
+.floor-plan__furniture-detail {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 1.5;
+}
+
 .cable {
   stroke: var(--text-muted);
   stroke-width: 2.5;
@@ -616,6 +651,22 @@ body {
 
 .device--dragging {
   cursor: grabbing;
+}
+
+/* D84: a device the level fixed does not start a drag, so its box does not offer one. It is
+   still selected and configured like every other device. */
+.device--fixed {
+  cursor: pointer;
+}
+
+/* The padlock of a fixed device: solid body, open shackle, in the muted colour of the canvas so
+   it never reads as a state (D60 keeps red and green for «navega» / «sin Internet»). */
+.device__fixed-body {
+  fill: var(--text-muted);
+}
+
+.device__fixed-shackle {
+  stroke: var(--text-muted);
 }
 
 .device__box {

@@ -119,9 +119,31 @@ export interface Level {
   order: number;
   /** Declared for the badge of the selector and the panel; it never blocks anything (S75). */
   difficulty: LevelDifficulty;
+  /**
+   * D83: the levels of «Proyectos», whose devices the student may configure but not move (S104).
+   * It is optional on purpose: a level without it is a classic challenge, so the seventeen
+   * levels before this change are exactly as they were, and the difficulty — `easy`, `medium`,
+   * `hard` — stays a field of every level, the projects included. The «Proyectos» filter of the
+   * selector is the other reader of this field (T3).
+   */
+  category?: 'project';
   /** A regular `Lab`, built with the same mutators as the example: no new schema (S70). */
   startLab: Lab;
   goals: Goal[];
+}
+
+/**
+ * The devices of a level that cannot move (D84, S104): every device it hands over, the node of
+ * the Internet and the router included, and nothing more — what the student adds keeps moving.
+ *
+ * The list is derived from the level and not stored in the lab, so `labSchema`, `case.ts` and
+ * storage are untouched, and the ids it returns are the ones on screen: entering a level clones
+ * its `startLab` and a clone keeps them. Outside a project level — and with no level at all —
+ * the list is empty, which is what leaves the classic challenges exactly as they were.
+ */
+export function lockedDeviceIds(level: Level | null): string[] {
+  if (level === null || level.category !== 'project') return [];
+  return level.startLab.devices.map((device) => device.id);
 }
 
 /** The answer to one goal, in the order the level asked them (S69). */

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { computeStatus } from './domain/diagnostics';
 import { createExampleLab } from './domain/example';
 import { getDevice } from './domain/lab';
-import { levelsIn, type Level } from './domain/levels';
+import { levelsIn, lockedDeviceIds, type Level } from './domain/levels';
 import { findHops } from './domain/path';
 import { LanguageProvider, useI18n } from './i18n/LanguageProvider';
 import { deviceNames, resolveStoredMessage } from './i18n';
@@ -20,6 +20,7 @@ import { DevicePalette } from './ui/components/DevicePalette';
 import { DevicePanel, type SendProblem } from './ui/components/DevicePanel';
 import { LabCanvas } from './ui/components/LabCanvas';
 import { LanguageSwitch } from './ui/components/LanguageSwitch';
+import { floorPlanOf } from './ui/floorPlans';
 import { initialLabState, labReducer, labStateWith } from './ui/labReducer';
 import { needsReplaceConfirmation } from './ui/labComparison';
 import {
@@ -133,6 +134,13 @@ function NetLab() {
    * so every reason is a planted fault and opens the quiz (D41).
    */
   const inLevel = activeLevel !== null;
+  /**
+   * D84 and D85: what the active level fixes and what it draws behind the devices. Both are
+   * derived from the level and neither enters the lab, so the save format and the case payload
+   * are untouched. Outside a project level the list is empty and there is no plan at all.
+   */
+  const lockedIds = lockedDeviceIds(activeLevel);
+  const floorPlan = activeLevel === null ? undefined : floorPlanOf(activeLevel.id);
   // The animation state lives here and never enters the reducer (S23).
   const busy = travel !== null;
 
@@ -481,6 +489,8 @@ function NetLab() {
           busy={busy}
           onTravelEnd={endTravel}
           onDeviceDragChange={setDraggingId}
+          lockedIds={lockedIds}
+          floorPlan={floorPlan}
         />
         <div className="app__panel" inert={busy}>
           <DevicePanel
@@ -492,6 +502,7 @@ function NetLab() {
             quiz={quiz}
             inLevel={inLevel}
             onQuizChange={refreshQuiz}
+            lockedIds={lockedIds}
           />
         </div>
       </div>

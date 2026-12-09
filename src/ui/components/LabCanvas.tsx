@@ -36,8 +36,10 @@ import {
   type PortSide,
 } from '../geometry';
 import type { LabAction, LabState } from '../labReducer';
+import type { FloorPlan } from '../floorPlans';
 import { PALETTE_KINDS, PALETTE_MIME } from '../palette';
 import { DeviceGlyph } from './DeviceGlyph';
+import { FloorPlanLayer } from './FloorPlanLayer';
 
 const GLYPH_SIZE = 40;
 const PACKET_RADIUS = 7;
@@ -76,6 +78,14 @@ export interface LabCanvasProps {
   onTravelEnd: () => void;
   /** Device being dragged, so the palette can show itself as a drop zone (S11). */
   onDeviceDragChange: (id: string | null) => void;
+  /**
+   * D84: the devices of a project level, which the student configures but does not move. The app
+   * derives the list from the active level (`lockedDeviceIds`) and hands it over here; it is
+   * never part of the lab, so nothing of the saved state changes.
+   */
+  lockedIds: readonly string[];
+  /** D85: the decorative plan of the level, if its house has one. Nothing at all without it. */
+  floorPlan?: FloorPlan;
 }
 
 interface Tooltip {
@@ -103,6 +113,8 @@ export function LabCanvas({
   busy,
   onTravelEnd,
   onDeviceDragChange,
+  lockedIds,
+  floorPlan,
 }: LabCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<{ id: string; offset: Point } | null>(null);
@@ -223,6 +235,10 @@ export function LabCanvas({
   /**
    * A press on a device: inside the ring of a free port it starts a cable (S13, D59), which is
    * still the drag of S13; anywhere else it moves the box of S27.
+   *
+   * A device the level fixed keeps its place (D84): the cable is still its own — a fixed router is
+   * exactly the one the student has to wire — but the box never starts a drag. The press still
+   * travels to the group, so the device is selected and configured as any other.
    */
   function pressDevice(event: ReactPointerEvent<SVGGElement>, device: Device) {
     if (busy) return;
@@ -236,8 +252,9 @@ export function LabCanvas({
       event.currentTarget.setPointerCapture(event.pointerId);
       return;
     }
-    // The Internet node keeps its fixed place (S27).
+    // The Internet node keeps its fixed place (S27), and so does every device of a project.
     if (device.kind === 'internet') return;
+    if (lockedIds.includes(device.id)) return;
     const position = renderPosition(device);
     const point = toCanvasPoint(event.clientX, event.clientY);
     dragRef.current = { id: device.id, offset: { x: point.x - position.x, y: point.y - position.y } };
@@ -358,6 +375,11 @@ export function LabCanvas({
           }}
         />
 
+        {/* D85: the decorative plan of a project level, right after the background and before
+            the cables, so everything that matters — cables, circles, devices — stays on top of
+            it. It takes no press and no reader (S106). */}
+        {floorPlan ? <FloorPlanLayer plan={floorPlan} /> : null}
+
         {/* Cables first, so a cable never crosses the face of an icon. They run from port
             to port, with the device centre only as a fallback (S13, S32). */}
         <g className="cables">
@@ -470,10 +492,11 @@ export function LabCanvas({
           }));
           const captionY = DEVICE_SIZE + CAPTION_GAP;
           const overPort = portHover?.deviceId === device.id;
+          const locked = lockedIds.includes(device.id);
           return (
             <g
               key={device.id}
-              className={`device${draggingId === device.id ? ' device--dragging' : ''}${overPort ? ' device--over-port' : ''}`}
+              className={`device${draggingId === device.id ? ' device--dragging' : ''}${overPort ? ' device--over-port' : ''}${locked ? ' device--fixed' : ''}`}
               transform={`translate(${position.x} ${position.y})`}
               data-device-id={device.id}
               // D60: the name of the device carries its state, so colour is never the answer.
@@ -519,6 +542,8 @@ export function LabCanvas({
                 <DeviceGlyph kind={device.kind} size={GLYPH_SIZE} />
               </g>
               {wifiState ? <WifiMark state={wifiState} /> : null}
+              {/* D84: the padlock of a fixed device, next to its icon. */}
+              {locked ? <FixedMark /> : null}
               <text
                 className="device__caption"
                 x={DEVICE_SIZE / 2}
@@ -779,6 +804,31 @@ function WifiMark({ state }: { state: WifiState }) {
       <path d="M0 4.5a10 10 0 0 1 12 0" />
       <path d="M2.4 7.8a6.4 6.4 0 0 1 7.2 0" />
       <path d="M4.8 11a2.8 2.8 0 0 1 2.4 0" />
+    </g>
+  );
+}
+
+/**
+ * The padlock of a device the level fixed (D84). It sits in the upper left corner of the box, the
+ * mirror of the WiFi mark, and its accessible name is the word the catalogue gives it — «Fijo» /
+ * "Fixed" — because a mark that only draws a shape says nothing to a reader of the screen.
+ */
+function FixedMark() {
+  const { t } = useI18n();
+  const title = t('canvas.fixed');
+  return (
+    <g
+      className="device__fixed"
+      transform="translate(8 9)"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      pointerEvents="none"
+      role="img"
+      aria-label={title}
+    >
+      <title>{title}</title>
+      <rect className="device__fixed-body" x={0} y={6.5} width={12} height={9} rx={2} stroke="none" />
+      <path className="device__fixed-shackle" d="M2.6 6.5V4.4a3.4 3.4 0 0 1 6.8 0v2.1" fill="none" />
     </g>
   );
 }

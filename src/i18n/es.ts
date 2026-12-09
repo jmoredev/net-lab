@@ -119,6 +119,18 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // D59: la etiqueta flotante de un enchufe, libre u ocupado.
   'canvas.portFree': '{port} · libre',
   'canvas.portOccupied': 'Ocupado por {device}',
+  // D84: el nombre accesible del candado de un equipo fijo del plano.
+  'canvas.fixed': 'Fijo',
+
+  // Las habitaciones del plano de un proyecto (D85): claves del catálogo, no literales.
+  'room.entrada': 'Entrada',
+  'room.salon': 'Salón',
+  'room.cocina': 'Cocina',
+  'room.dormitorio': 'Dormitorio',
+  'room.estudio': 'Estudio',
+  'room.oficina': 'Oficina',
+  'room.bano': 'Baño',
+  'room.jardin': 'Jardín',
 
   // Las dos bandas del WiFi (D69, D65): el rótulo del círculo y la fila del panel dicen lo mismo.
   'band.24': '2,4 GHz',
@@ -131,6 +143,9 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // Device panel (D47)
   'panel.label': 'Panel del dispositivo seleccionado',
   'panel.internetFixed': 'El nodo Internet está fijo: no se puede mover ni eliminar.',
+  // D84: lo mismo para los equipos que fija un nivel de «Proyectos».
+  'panel.fixedNote':
+    'Este equipo está fijo en el plano: puedes configurarlo, pero no moverlo ni eliminarlo.',
   'panel.connections': '¿Cómo se conecta?',
   'panel.address': 'Su dirección en la red',
   'panel.configuration': 'Configuración',

@@ -113,6 +113,18 @@ export type UiKey =
   | 'canvas.deviceStatus'
   | 'canvas.portFree'
   | 'canvas.portOccupied'
+  // D84: the accessible name of the padlock of a fixed device («Fijo» / "Fixed").
+  | 'canvas.fixed'
+  // The rooms of the floor plan of a project level (D85): the plan carries the keys and the
+  // catalogue writes the words, so no room name is a literal of `src/ui/floorPlans.ts`.
+  | 'room.entrada'
+  | 'room.salon'
+  | 'room.cocina'
+  | 'room.dormitorio'
+  | 'room.estudio'
+  | 'room.oficina'
+  | 'room.bano'
+  | 'room.jardin'
   // The two bands of the WiFi, named once and read by the labels of the circles (D69) and by
   // the rows that say on which band a client or a repeater reached the network (D65, D67).
   | 'band.24'
@@ -124,6 +136,8 @@ export type UiKey =
   // of the technical detail and the glossary that every term with an analogy carries (D46).
   | 'panel.label'
   | 'panel.internetFixed'
+  // D84: the line that explains why a device of a project level cannot move nor be removed.
+  | 'panel.fixedNote'
   | 'panel.connections'
   | 'panel.address'
   | 'panel.configuration'

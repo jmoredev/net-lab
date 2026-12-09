@@ -112,6 +112,18 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // D59: the floating label of a socket, free or taken.
   'canvas.portFree': '{port} · free',
   'canvas.portOccupied': 'Occupied by {device}',
+  // D84: the accessible name of the padlock of a device the level fixed.
+  'canvas.fixed': 'Fixed',
+
+  // The rooms of the floor plan of a project (D85): catalogue keys, never literals.
+  'room.entrada': 'Hall',
+  'room.salon': 'Living room',
+  'room.cocina': 'Kitchen',
+  'room.dormitorio': 'Bedroom',
+  'room.estudio': 'Study',
+  'room.oficina': 'Office',
+  'room.bano': 'Bathroom',
+  'room.jardin': 'Garden',
 
   // The two WiFi bands (D69, D65): the label of the circle and the row of the panel agree.
   'band.24': '2.4 GHz',
@@ -124,6 +136,8 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // Device panel (D47)
   'panel.label': 'Selected device panel',
   'panel.internetFixed': 'The Internet node is fixed: it cannot be moved or removed.',
+  // D84: the same for the devices a «Proyectos» level fixes.
+  'panel.fixedNote': 'This device is fixed on the floor plan: you can configure it, but you cannot move or remove it.',
   'panel.connections': 'How does it connect?',
   'panel.address': 'Its address on the network',
   'panel.configuration': 'Settings',
