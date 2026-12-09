@@ -66,11 +66,17 @@ Paredes (segundo PR de S110). Casas nuevas (tercer PR). Estrellas en los desafí
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 — Dominio: `wired-online`, `designGoals`, `materialLimit`, `starsOf` y los objetivos de las tres casas | S111–S113, D89–D93 | worker | — |
-| T2 — Interfaz: sección «Buen diseño», estrellas en el panel, el aviso y la tarjeta, progreso guardado, textos, README | S111, S112, D94 | worker | — |
+| T1 — Dominio: `wired-online`, `designGoals`, `materialLimit`, `starsOf` y los objetivos de las tres casas | S111–S113, D89–D93 | worker | 5038e19 |
+| T2 — Interfaz: sección «Buen diseño», estrellas en el panel, el aviso y la tarjeta, progreso guardado, textos, README | S111, S112, D94 | worker | e6a7994 |
 
 ## Log
 
 **L1 — Petición (usuario, verbatim).** «Perfecto, me gusta mucho, ahora hay que iterar sobre esto para mejorar los proyectos». Entrega: «PR ahora y mejoras en otra rama (Recomendado)». Mejoras: «Objetivos de buen diseño», «Valoración con estrellas», «Paredes que restan alcance», «Más proyectos».
 
 **L2 — Cuestionario (usuario).** Orden: «Estrellas → paredes → más proyectos (Recomendado)». Buen diseño: «No: son la segunda estrella (Recomendado)». Estrellas: «Navega / buen diseño / sin material de sobra (Recomendado)». Tipos: «Mejor por cable», «IP fija para lo compartido», «Banda rápida», «Nombres claros».
+
+**L3 — T1 hecha (5038e19).** Ninguno de los objetivos de D93 tuvo que cambiar; las tres casas llegan a las 3 estrellas en los tests de resolubilidad. 937 tests.
+- `wired-online` sigue a `findHops`: una consola cableada **a través de un switch** y unida además a la WiFi sale por la radio (1 salto contra 2) y no cuenta como cable. Cableada directa al router, cuenta como cable. Para que cuente, basta con desconectarle la WiFi.
+
+**L4 — T2 hecha (e6a7994).** Sección «Buen diseño» opcional, línea de material, estrellas accesibles, aviso con lo que falta, mejor marca guardada (`mejores`, opcional) y estrellas en la tarjeta. 958 tests.
+- Arreglo de D93: `DeviceNames` lleva una palabra que no es un tipo de equipo, `office`, para que el inglés diga "Printer-Office".
