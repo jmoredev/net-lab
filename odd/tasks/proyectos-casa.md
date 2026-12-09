@@ -86,3 +86,5 @@ Una nota: en el 19, el portátil del fondo también puede ir por cable. El repet
 - R3-001 (crítico) tumbó la desviación de L6: el nombre del grupo del filtro había cambiado sin que nadie lo pidiera. La corrección `2332864` devuelve «Filtrar por dificultad» / "Filter by difficulty", con un plan de 4 líneas.
 - El validador la aceptó y la revisión quedó **aprobada y reconocida**.
 - Aviso que no bloquea, R2-001: un comentario de `houseLevels.test.ts` decía «seven» por «seventeen». Se arregló después de la revisión.
+
+**L8 — Visto bueno (usuario, verbatim).** Probado en local: «Perfecto, me gusta mucho, ahora hay que iterar sobre esto para mejorar los proyectos». Entrega: «PR ahora y mejoras en otra rama (Recomendado)». Las mejoras elegidas para la rama siguiente son «Objetivos de buen diseño», «Valoración con estrellas», «Paredes que restan alcance» y «Más proyectos».
