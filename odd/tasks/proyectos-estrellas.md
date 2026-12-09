@@ -115,3 +115,9 @@ Queda abierto, a propósito, R2-001: `DeviceNames` lleva \`office\`, una palabra
 
 Antes eran 373 / 305 en 1482×745. Todo cumple los límites de D95.
 - Nota del worker: los botones del panel miden 32 px, por debajo de la regla de 40 px de D61, para no robar alto al lienzo. El test `panelLegibility` no revisa esta banda.
+
+**L8 — Revisión nativa de T3 (`review-70fbe14d3780a517`, legibilidad y fiabilidad).** Quedó **aprobada y reconocida**, con 3 avisos que no bloquean. Se arreglaron en `5f3aa23`:
+- R3-001: el aviso de nivel superado (`role=status`) y sus botones quedan fuera de la parte que se pliega, así que se ven y se anuncian aunque el panel esté plegado. Con el nivel superado, el panel plegado supera los ~70 px de D95: es el precio de que el aviso no se pierda.
+- R2-001 y R3-002: plegado, el panel solo muestra «Desplegar» y no hay ningún `aria-controls` que apunte a un enunciado que no está en pantalla.
+
+973 tests.
