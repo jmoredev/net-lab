@@ -41,8 +41,8 @@ Zoom con la rueda o con pellizco. Guardar la escala. Minimapa. Paredes (es otro 
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 — Escala, controles de zoom, mínimo legible, scroll y arrastrar el fondo, con las coordenadas correctas | S115–S118, D96–D100 | worker | — |
-| T2 — Comprobación en navegador (ego-browser, 1482×745 y 1280×720) | S115–S118 | inline | — |
+| T1 — Escala, controles de zoom, mínimo legible, scroll y arrastrar el fondo, con las coordenadas correctas | S115–S118, D96–D100 | worker | d322b5f, 71f1d04 |
+| T2 — Comprobación en navegador (ego-browser, 1482×745) | S115–S118 | inline | 71f1d04 |
 
 ## Log
 
@@ -51,3 +51,16 @@ Zoom con la rueda o con pellizco. Guardar la escala. Minimapa. Paredes (es otro 
 **L2 — Cuestionario (usuario).** Entrega: «Push y PR ya; el zoom en otra rama (Recomendado)» (el PR #25 se abrió). Moverse: «Arrastrar el fondo vacío». Tamaño mínimo: «Sí: mínimo legible y scroll (Recomendado)».
 
 **L3 — Aclaración (usuario).** «Arrastrando el fondo y con barras de scroll (Recomendado)».
+
+**L4 — T1 hecha (d322b5f).** 1000 tests, `tsc` limpio, build OK.
+- Una sola conversión de coordenadas, `clientToCanvas` (D99).
+- La escala vuelve a «Ajustar» al entrar en un nivel, abrir el ejemplo, empezar de cero, importar o abrir un enlace `#c=`.
+- Hubo que reescribir dos aserciones de `classroomFit`, porque el marco y el borde pasaron de `.canvas` a `.canvas-zone__viewport`.
+
+**L5 — Comprobación en navegador (T2, ego-browser, 1482×745, casa 18).**
+- Al entrar: 60 % (el ajuste da menos y manda el mínimo legible), con scroll vertical de 39 px.
+- Arrastrar el fondo al 100 % desplaza 80 px.
+- Arrastrar un switch al 125 %, con el plano desplazado 60 px en horizontal y 120 px en vertical, lo deja exactamente en el punto de destino, (338, 431).
+- Al 150 % se llega a la esquina de arriba a la izquierda, y «Ajustar» vuelve al 60 %.
+- Defecto encontrado: el plano más angosto que su marco quedaba pegado a la izquierda. Arreglado en `71f1d04` (marco `display: flex` y `.canvas { margin: auto; flex: none }`, con un test que primero falló, RED observado): ahora queda centrado, con 250 y 265 px a cada lado.
+- No se midió 1280×720 con el zoom: la emulación de ego-browser no deja hacer capturas.
