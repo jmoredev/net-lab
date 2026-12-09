@@ -81,3 +81,8 @@ Hay dos desviaciones, decididas por el worker:
 - La regla de cobertura de `curriculum.test.ts` se aplica ahora por equipo (`OUT_OF_COVERAGE_DEVICES`) y no por nivel.
 
 Una nota: en el 19, el portátil del fondo también puede ir por cable. El repetidor sigue siendo necesario por el móvil.
+
+**L7 — Revisión nativa de la rama (`review-3c813b49a4cb040c`, legibilidad y fiabilidad).**
+- R3-001 (crítico) tumbó la desviación de L6: el nombre del grupo del filtro había cambiado sin que nadie lo pidiera. La corrección `2332864` devuelve «Filtrar por dificultad» / "Filter by difficulty", con un plan de 4 líneas.
+- El validador la aceptó y la revisión quedó **aprobada y reconocida**.
+- Aviso que no bloquea, R2-001: un comentario de `houseLevels.test.ts` decía «seven» por «seventeen». Se arregló después de la revisión.

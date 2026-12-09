@@ -31,7 +31,7 @@ const LEVELS = levelsIn();
 /** The three houses of S109, in the order they were appended. */
 const HOUSES = ['el-piso-de-estudiantes', 'la-casa-familiar', 'la-casa-con-oficina'] as const;
 
-/** The seven classic ids of the walk are not houses: they are named here to be excluded. */
+/** The seventeen classic challenges are not houses: they are named here to be excluded. */
 const CLASSIC = LEVELS.filter((level) => !(HOUSES as readonly string[]).includes(level.id));
 
 function house(id: (typeof HOUSES)[number]): Level {
