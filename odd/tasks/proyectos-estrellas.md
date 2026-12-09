@@ -121,3 +121,5 @@ Antes eran 373 / 305 en 1482×745. Todo cumple los límites de D95.
 - R2-001 y R3-002: plegado, el panel solo muestra «Desplegar» y no hay ningún `aria-controls` que apunte a un enunciado que no está en pantalla.
 
 973 tests.
+
+**L9 — Visto bueno (usuario, verbatim).** «Ahora está mucho mejor.» Entrega: «Push y PR ya; el zoom en otra rama (Recomendado)». El zoom y el desplazamiento del lienzo van en una feature aparte.
