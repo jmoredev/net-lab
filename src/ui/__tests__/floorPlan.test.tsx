@@ -4,8 +4,8 @@
  *
  * The plan is interface data and nothing else: rooms with their names and simple furniture,
  * drawn right after the background and before the cables, taking neither the pointer nor the
- * reader. Without a plan the canvas draws no layer at all. Every level of this delivery has no
- * plan — the three houses that fill the map are T3 — so the last case pins that.
+ * reader. Without a plan the canvas draws no layer at all. The three houses of S109 are the
+ * levels with a plan; the seventeen classic challenges keep drawing a bare canvas.
  */
 import { useMemo, useReducer } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
@@ -14,13 +14,16 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
 import { computeStatus } from '../../domain/diagnostics';
 import { createLab } from '../../domain/lab';
-import { LEVEL_IDS } from '../../domain/levels';
+import { LEVEL_IDS, levelsIn } from '../../domain/levels';
 import { LanguageProvider } from '../../i18n/LanguageProvider';
 import { ES } from '../../i18n/es';
 import { LabCanvas } from '../components/LabCanvas';
 import { floorPlanOf, type FloorPlan } from '../floorPlans';
 import { labReducer, labStateWith } from '../labReducer';
 import { startWithWelcomeSeen } from './storageSetup';
+
+/** The three houses of «Proyectos» (D87, S109): the only levels of the app with a plan. */
+const HOUSES = ['el-piso-de-estudiantes', 'la-casa-familiar', 'la-casa-con-oficina'] as const;
 
 /** A plan of two rooms and two pieces of furniture, as T3 will write the real ones. */
 const PLAN: FloorPlan = {
@@ -127,8 +130,59 @@ describe('the floor plan layer (D85)', () => {
 });
 
 describe('the plans of this delivery (D85)', () => {
-  it('answers no plan for every level, because the three houses are T3', () => {
-    for (const id of LEVEL_IDS) expect(floorPlanOf(id)).toBeUndefined();
+  it('answers a plan for the three houses and none for the seventeen classic levels', () => {
+    // S109 fills the map of D85: the houses are the only levels played on a floor plan, so the
+    // seventeen challenges of the walk keep drawing a bare canvas exactly as they did.
+    for (const id of LEVEL_IDS) {
+      const expected = (HOUSES as readonly string[]).includes(id);
+      expect(floorPlanOf(id), id)[expected ? 'toBeDefined' : 'toBeUndefined']();
+    }
+    for (const id of HOUSES) expect(floorPlanOf(id)?.rooms.length, id).toBeGreaterThan(0);
+  });
+
+  it('gives every house its rooms with a catalogue name and its furniture', () => {
+    const kinds = new Set(['sofa', 'bed', 'table', 'desk', 'counter', 'bathtub', 'tree']);
+
+    for (const id of HOUSES) {
+      const plan = floorPlanOf(id);
+      if (plan === undefined) throw new Error(`${id} has no plan`);
+
+      // Room ids are the keys of the shapes that draw them, so they are unique inside a plan.
+      expect(new Set(plan.rooms.map((room) => room.id)).size, id).toBe(plan.rooms.length);
+      for (const room of plan.rooms) {
+        expect(ES[room.name], `${id}: ${room.id}`).not.toBe(room.name);
+        expect(room.rect.width, `${id}: ${room.id}`).toBeGreaterThan(0);
+        expect(room.rect.height, `${id}: ${room.id}`).toBeGreaterThan(0);
+        expect(room.rect.x + room.rect.width, `${id}: ${room.id}`).toBeLessThanOrEqual(1240);
+        expect(room.rect.y + room.rect.height, `${id}: ${room.id}`).toBeLessThanOrEqual(800);
+      }
+      expect(plan.furniture.length, id).toBeGreaterThan(0);
+      for (const piece of plan.furniture) expect(kinds.has(piece.kind), piece.kind).toBe(true);
+    }
+  });
+
+  it('puts every device of a house inside one of its rooms (D85, S109)', () => {
+    const levels = levelsIn();
+
+    for (const id of HOUSES) {
+      const plan = floorPlanOf(id);
+      if (plan === undefined) throw new Error(`${id} has no plan`);
+      const level = levels.find((candidate) => candidate.id === id);
+      if (level === undefined) throw new Error(`${id} is not a level`);
+
+      // The Internet node is drawn in its own fixed corner of the canvas (D50), so it is the one
+      // device a room does not hold; every other device sits in the room it belongs to.
+      for (const device of level.startLab.devices.filter((entry) => entry.kind !== 'internet')) {
+        const inside = plan.rooms.some(
+          (room) =>
+            device.position.x >= room.rect.x &&
+            device.position.y >= room.rect.y &&
+            device.position.x + 88 <= room.rect.x + room.rect.width &&
+            device.position.y + 88 <= room.rect.y + room.rect.height,
+        );
+        expect(inside, `${id}: ${device.name}`).toBe(true);
+      }
+    }
   });
 
   it('draws no plan outside a project level', async () => {
@@ -141,5 +195,73 @@ describe('the plans of this delivery (D85)', () => {
     );
 
     expect(layer(container)).toBeNull();
+  });
+});
+
+/**
+ * D84, D85 y D87: the house on the screen. Entering one of the levels of S109 draws its plan and
+ * fixes every device it hands over — the router and the node of the Internet included — while a
+ * device the student adds from the palette keeps moving and carries no padlock.
+ */
+describe('a house on the screen (D84, D85, D87)', () => {
+  /** The start lab of a house, as the app loads it. */
+  function houseStart(id: string) {
+    const level = levelsIn().find((candidate) => candidate.id === id);
+    if (level === undefined) throw new Error(`${id} is not a level`);
+    return level.startLab;
+  }
+
+  it('draws the plan of the house and the padlock of every device it hands over', async () => {
+    const user = userEvent.setup();
+    const container = render(<App />).container;
+
+    await user.click(screen.getByRole('button', { name: ES['levels.action'] }));
+    await user.click(
+      screen.getByRole('button', { name: new RegExp(ES['levels.la-casa-familiar.title']) }),
+    );
+
+    // The plan of the level is on the canvas, with the names of its rooms in Spanish.
+    const plan = layer(container);
+    if (plan === null) throw new Error('the level draws no floor plan');
+    expect(plan.querySelectorAll('[data-room]').length).toBeGreaterThan(0);
+    expect(screen.getByText(ES['room.salon'])).not.toBeNull();
+    expect(screen.getByText(ES['room.estudio'])).not.toBeNull();
+
+    // Every device of the start lab is fixed, and nothing else is (D84).
+    const start = houseStart('la-casa-familiar');
+    expect(screen.getAllByRole('img', { name: ES['canvas.fixed'] })).toHaveLength(
+      start.devices.length,
+    );
+    for (const device of start.devices) {
+      const group = container.querySelector(`[data-device-id="${device.id}"]`);
+      if (group === null) throw new Error(`the canvas draws no device ${device.name}`);
+      expect(group.querySelector('.device__fixed')).not.toBeNull();
+    }
+  });
+
+  it('leaves the device the student adds out of the padlock (D84)', async () => {
+    const user = userEvent.setup();
+    const container = render(<App />).container;
+
+    await user.click(screen.getByRole('button', { name: ES['levels.action'] }));
+    await user.click(
+      screen.getByRole('button', { name: new RegExp(ES['levels.el-piso-de-estudiantes.title']) }),
+    );
+    const start = houseStart('el-piso-de-estudiantes');
+    expect(screen.getAllByRole('img', { name: ES['canvas.fixed'] })).toHaveLength(
+      start.devices.length,
+    );
+
+    // «Añadir» drops a switch, the device the hard house needs: it is not fixed.
+    await user.click(screen.getByRole('button', { name: ES['kind.switch'] }));
+
+    const added = Array.from(container.querySelectorAll('[data-device-id]')).find(
+      (group) => !start.devices.some((device) => device.id === group.getAttribute('data-device-id')),
+    );
+    if (added === undefined) throw new Error('the canvas draws no added device');
+    expect(added.querySelector('.device__fixed')).toBeNull();
+    expect(screen.getAllByRole('img', { name: ES['canvas.fixed'] })).toHaveLength(
+      start.devices.length,
+    );
   });
 });

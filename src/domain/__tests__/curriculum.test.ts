@@ -39,14 +39,19 @@ const NEW_LEVELS = [
 ] as const;
 
 /**
- * The levels that place a WiFi client out of the coverage on purpose: the repeater challenge of
- * D71 and the two of D78 and D80, whose whole point is that the router does not reach that far.
+ * The devices that the levels place out of the coverage on purpose, by level and by the name the
+ * level gave them: the repeater challenge of D71, the two of D78 and D80, whose whole point is
+ * that the router does not reach that far, the back bedroom of the family house and the garden of
+ * the house with an office (S109). Naming the device and not the level keeps the rest of every
+ * house under the rule, and the test below proves each of them really is out of reach.
  */
-const OUT_OF_COVERAGE_ON_PURPOSE = new Set<string>([
-  'el-movil-del-fondo',
-  'el-repetidor-mal-puesto',
-  'la-casa-con-tres-averias',
-]);
+const OUT_OF_COVERAGE_DEVICES: Readonly<Record<string, readonly string[]>> = {
+  'el-movil-del-fondo': ['Smartphone-1'],
+  'el-repetidor-mal-puesto': ['Smartphone-1'],
+  'la-casa-con-tres-averias': ['Smartphone-1'],
+  'la-casa-familiar': ['Laptop-1', 'Smartphone-1'],
+  'la-casa-con-oficina': ['Smartphone-2'],
+};
 
 /** The one device of a kind a level puts on the canvas. */
 function deviceOfKind(lab: Lab, kind: DeviceKind): Device {
@@ -78,11 +83,11 @@ function level(id: string): Level {
 }
 
 describe('the levels (S72, S74, D71)', () => {
-  it('has seventeen levels with unique ids and orders one to seventeen', () => {
-    expect(LEVELS).toHaveLength(17);
-    expect(new Set(LEVELS.map((entry) => entry.id)).size).toBe(17);
+  it('has twenty levels with unique ids and orders one to twenty', () => {
+    expect(LEVELS).toHaveLength(20);
+    expect(new Set(LEVELS.map((entry) => entry.id)).size).toBe(20);
     expect(LEVELS.map((entry) => entry.order)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
     ]);
   });
 
@@ -431,19 +436,36 @@ describe('the levels (S72, S74, D71)', () => {
   it('keeps every WiFi client of every start lab inside the radii of L9 (S98, D63)', () => {
     // The levels of the walk were laid out for radii of 700 and 420; with 450 and 270 each client
     // that is meant to be reachable has to stand inside the big circle with room to spare, or a
-    // level would teach a WiFi that cannot reach its own devices. The three levels whose fault is
-    // the distance are the exception, and they say so in the list above (D71, D78, D80).
+    // level would teach a WiFi that cannot reach its own devices. The devices whose fault is the
+    // distance are the exception, and they are named one by one above (D71, D78, D80, S109).
     for (const entry of LEVELS) {
       const router = entry.startLab.devices.find((device) => device.kind === 'router');
       if (router === undefined) continue;
+      const outside = OUT_OF_COVERAGE_DEVICES[entry.id] ?? [];
       for (const device of entry.startLab.devices) {
         if (!CAPABILITIES[device.kind].wifi || device.kind === 'router' || device.kind === 'repeater') continue;
-        if (OUT_OF_COVERAGE_ON_PURPOSE.has(entry.id)) continue;
+        if (outside.includes(device.name)) continue;
         const distance = Math.hypot(
           device.position.x - router.position.x,
           device.position.y - router.position.y,
         );
         expect(distance, `${entry.id}: ${device.name}`).toBeLessThanOrEqual(WIFI_RANGE['2.4'] - 30);
+      }
+    }
+  });
+
+  it('puts every device of the out-of-coverage list beyond the big circle (D71, D78, D80, S109)', () => {
+    // The exception list is honest: a device is only on it while the router really does not reach
+    // it, so a house cannot hide a client that the layout leaves without WiFi by accident.
+    for (const [id, names] of Object.entries(OUT_OF_COVERAGE_DEVICES)) {
+      const entry = level(id);
+      const router = entry.startLab.devices.find((device) => device.kind === 'router');
+      if (router === undefined) throw new Error(`${id} has no router`);
+      for (const name of names) {
+        const device = entry.startLab.devices.find((candidate) => candidate.name === name);
+        if (device === undefined) throw new Error(`${id} has no device named ${name}`);
+        const distance = away(device.position, router.position);
+        expect(distance, `${id}: ${name}`).toBeGreaterThan(WIFI_RANGE['2.4']);
       }
     }
   });
@@ -554,6 +576,10 @@ describe('the declared difficulty (S75)', () => {
     ['el-repetidor-mal-puesto', 'medium'],
     ['se-acabaron-las-direcciones', 'hard'],
     ['la-casa-con-tres-averias', 'hard'],
+    // D87 and S109: the three houses of «Proyectos», appended after the seventeen.
+    ['el-piso-de-estudiantes', 'easy'],
+    ['la-casa-familiar', 'medium'],
+    ['la-casa-con-oficina', 'hard'],
   ];
 
   it('gives every level one of the three difficulties', () => {

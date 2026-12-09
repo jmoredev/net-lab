@@ -100,6 +100,18 @@ function cablePorts(state: LabState, from: string, fromPort: string, to: string,
   ]);
 }
 
+/** The id of a device by its kind, for the switch and the repeater the student adds (D87). */
+function idOfKind(state: LabState, kind: string): string {
+  const device = state.lab.devices.find((candidate) => candidate.kind === kind);
+  if (device === undefined) throw new Error(`the lab has no ${kind}`);
+  return device.id;
+}
+
+/** The ids of every device of the lab whose kind is that one. */
+function idsOfKind(state: LabState, kind: string): string[] {
+  return state.lab.devices.filter((candidate) => candidate.kind === kind).map((device) => device.id);
+}
+
 function manual(state: LabState, name: string, ip: string, gateway: string): LabState {
   return run(state, [
     { type: 'set-addressing', id: idOf(state, name), patch: { mode: 'manual', manualIp: ip, manualGateway: gateway } },
@@ -350,5 +362,173 @@ describe('every level is still solvable through the new controls (D50, D52)', ()
     routerNear = join(routerNear, 'Smartphone-1');
     expect(computeStatus(lab(routerNear))[phoneId]?.hasInternet).toBe(true);
     expect(completed(routerNear, 'la-casa-con-tres-averias')).toBe(false);
+  });
+
+  it('18 — the flat of students: the fibre cable and the WiFi of the whole flat (S109)', () => {
+    let state = start('el-piso-de-estudiantes');
+    expect(completed(state, 'el-piso-de-estudiantes')).toBe(false);
+
+    // The router has no line to the Internet yet: nothing navigates until it is plugged in.
+    expect(lab(state).links).toHaveLength(0);
+    state = join(state, 'Smart TV-1');
+    expect(completed(state, 'el-piso-de-estudiantes')).toBe(false);
+
+    state = cablePorts(state, 'Router', 'wan', 'Internet', 'wan');
+    state = join(state, 'Smart TV-1');
+    state = join(state, 'Smartphone-1');
+    state = join(state, 'Laptop-1');
+    expect(completed(state, 'el-piso-de-estudiantes')).toBe(false);
+
+    state = join(state, 'Laptop-2');
+    expect(completed(state, 'el-piso-de-estudiantes')).toBe(true);
+    // The flat is solved with the two controls of the panel and nothing else.
+    expect(idsOfKind(state, 'repeater')).toHaveLength(0);
+  });
+
+  it('19 — the family house: cable in the study and one repeater for the back bedroom (S109)', () => {
+    let state = start('la-casa-familiar');
+    state = cablePorts(state, 'Router', 'wan', 'Internet', 'wan');
+    state = cable(state, 'PC-1', 'Router');
+    state = cable(state, 'PC-2', 'Router');
+    state = join(state, 'Smart TV-1');
+    state = join(state, 'Console-1');
+    state = join(state, 'Printer-1');
+    // The living room and the study are done and the back bedroom is still out of reach.
+    expect(completed(state, 'la-casa-familiar')).toBe(false);
+
+    const tooFar = join(state, 'Laptop-1');
+    expect(completed(tooFar, 'la-casa-familiar')).toBe(false);
+    expect(tooFar.lab).toEqual(state.lab);
+    tooFar.lab.devices
+      .filter((device) => device.name === 'Laptop-1' || device.name === 'Smartphone-1')
+      .forEach((device) => expect(device.wifiAssociated).toBe(false));
+
+    // The palette drops one repeater halfway, where it joins the router and covers the bedroom.
+    state = run(state, [{ type: 'add-device', kind: 'repeater', position: { x: 460, y: 440 } }]);
+    expect(idsOfKind(state, 'repeater')).toHaveLength(1);
+    state = join(state, 'Laptop-1');
+    state = join(state, 'Smartphone-1');
+    expect(completed(state, 'la-casa-familiar')).toBe(true);
+  });
+
+  it('19 — leaves the back bedroom without network while there is no repeater (S109)', () => {
+    let state = start('la-casa-familiar');
+    state = cablePorts(state, 'Router', 'wan', 'Internet', 'wan');
+    state = cable(state, 'PC-1', 'Router');
+    state = cable(state, 'PC-2', 'Router');
+    state = join(state, 'Smart TV-1');
+    state = join(state, 'Console-1');
+    state = join(state, 'Printer-1');
+
+    const laptopId = idOf(state, 'Laptop-1');
+    const phoneId = idOf(state, 'Smartphone-1');
+    // Out of coverage: the join is refused and the lab does not move a single bit (D64).
+    const refused = join(state, 'Laptop-1');
+    expect(refused.lab).toEqual(state.lab);
+    const tooFarStatuses = computeStatus(lab(refused));
+    expect(tooFarStatuses[laptopId]?.hasInternet).toBe(false);
+    expect(tooFarStatuses[laptopId]?.reason?.code).toBe('out-of-coverage');
+    expect(tooFarStatuses[phoneId]?.hasInternet).toBe(false);
+    expect(completed(refused, 'la-casa-familiar')).toBe(false);
+
+    // Cabling the laptop is possible and not enough: the phone has no socket at all, so the
+    // repeater is the only way to reach the back bedroom.
+    let wired = cable(state, 'Laptop-1', 'Router');
+    expect(computeStatus(lab(wired))[laptopId]?.hasInternet).toBe(true);
+    expect(completed(wired, 'la-casa-familiar')).toBe(false);
+    wired = run(wired, [{ type: 'add-device', kind: 'repeater', position: { x: 460, y: 440 } }]);
+    wired = join(wired, 'Smartphone-1');
+    expect(completed(wired, 'la-casa-familiar')).toBe(true);
+  });
+
+  it('20 — the house with an office: a switch for the five desktops and a repeater for the garden (S109)', () => {
+    let state = start('la-casa-con-oficina');
+    state = cablePorts(state, 'Router', 'wan', 'Internet', 'wan');
+
+    // A switch under the house multiplies the four sockets of the router.
+    state = run(state, [{ type: 'add-device', kind: 'switch', position: { x: 160, y: 420 } }]);
+    const switchId = idOfKind(state, 'switch');
+    state = run(state, [
+      {
+        type: 'connect-cable',
+        a: { deviceId: switchId, portId: 'p1' },
+        b: { deviceId: idOf(state, 'Router'), portId: 'lan1' },
+      },
+    ]);
+    for (const [index, pc] of ['PC-1', 'PC-2', 'PC-3', 'PC-4', 'PC-5'].entries()) {
+      state = run(state, [
+        {
+          type: 'connect-cable',
+          a: { deviceId: idOf(state, pc), portId: 'eth' },
+          b: { deviceId: switchId, portId: `p${index + 2}` },
+        },
+      ]);
+    }
+
+    state = join(state, 'Smart TV-1');
+    state = join(state, 'Console-1');
+    state = join(state, 'Printer-1');
+    state = join(state, 'Laptop-1');
+    state = join(state, 'Smartphone-1');
+    expect(completed(state, 'la-casa-con-oficina')).toBe(false);
+
+    // One repeater in the middle of the house reaches the garden; without it, nothing does.
+    const tooFar = join(state, 'Smartphone-2');
+    expect(tooFar.lab).toEqual(state.lab);
+    state = run(state, [{ type: 'add-device', kind: 'repeater', position: { x: 670, y: 370 } }]);
+    state = join(state, 'Smartphone-2');
+
+    expect(completed(state, 'la-casa-con-oficina')).toBe(true);
+    // The router, the five desktops, the four clients of the house and two phones, plus the switch
+    // and the repeater the student added: fourteen devices, well under the cap of D29.
+    expect(lab(state).devices.filter((device) => device.kind !== 'internet')).toHaveLength(14);
+  });
+
+  it('20 — the five desktops cannot all browse without a switch (S109)', () => {
+    let state = start('la-casa-con-oficina');
+    state = cablePorts(state, 'Router', 'wan', 'Internet', 'wan');
+    for (const [index, pc] of ['PC-1', 'PC-2', 'PC-3', 'PC-4'].entries()) {
+      state = run(state, [
+        {
+          type: 'connect-cable',
+          a: { deviceId: idOf(state, pc), portId: 'eth' },
+          b: { deviceId: idOf(state, 'Router'), portId: `lan${index + 1}` },
+        },
+      ]);
+    }
+    state = run(state, [{ type: 'add-device', kind: 'repeater', position: { x: 670, y: 370 } }]);
+    state = join(state, 'Smart TV-1');
+    state = join(state, 'Console-1');
+    state = join(state, 'Printer-1');
+    state = join(state, 'Laptop-1');
+    state = join(state, 'Smartphone-1');
+    state = join(state, 'Smartphone-2');
+
+    // Everything else navigates and the fifth desktop still has nowhere to plug in.
+    const statuses = computeStatus(lab(state));
+    for (const pc of ['PC-1', 'PC-2', 'PC-3', 'PC-4']) {
+      expect(statuses[idOf(state, pc)]?.hasInternet, pc).toBe(true);
+    }
+    expect(statuses[idOf(state, 'PC-5')]?.hasInternet).toBe(false);
+    expect(completed(state, 'la-casa-con-oficina')).toBe(false);
+
+    // The four LAN sockets of the router are taken, and a fifth cable has nowhere to go: the
+    // switch of the solvability test above is what gives the fifth desktop its socket.
+    const routerId = idOf(state, 'Router');
+    const usedLanPorts = lab(state).links.filter(
+      (link) =>
+        (link.a.deviceId === routerId && link.a.portId.startsWith('lan')) ||
+        (link.b.deviceId === routerId && link.b.portId.startsWith('lan')),
+    );
+    expect(usedLanPorts).toHaveLength(4);
+    const refused = run(state, [
+      {
+        type: 'connect-cable',
+        a: { deviceId: idOf(state, 'PC-5'), portId: 'eth' },
+        b: { deviceId: routerId, portId: 'lan1' },
+      },
+    ]);
+    expect(refused.lab).toEqual(state.lab);
+    expect(completed(refused, 'la-casa-con-oficina')).toBe(false);
   });
 });

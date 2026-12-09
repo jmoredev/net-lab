@@ -1,10 +1,11 @@
 /**
  * D83 and D84: the `category` of a level and the devices a project level fixes in place.
  *
- * The field is optional, so the seventeen challenges of this delivery declare nothing and keep
- * behaving exactly as they did. The lock is derived from the level — every device of its
- * `startLab`, the Internet node and the router included — and never stored in the lab, so
- * nothing of the save format and of the case payload changes.
+ * The field is optional, so the seventeen classic challenges declare nothing and keep behaving
+ * exactly as they did, while the three houses of «Proyectos» (S109) declare it and take the lock
+ * from it. The lock is derived from the level — every device of its `startLab`, the Internet node
+ * and the router included — and never stored in the lab, so nothing of the save format and of the
+ * case payload changes.
  */
 import { describe, expect, it } from 'vitest';
 import { INTERNET_ID } from '../lab';
@@ -19,8 +20,23 @@ function levelOf(id: string): Level {
 }
 
 describe('the project category (D83)', () => {
-  it('is absent from the seventeen levels of this delivery, which stay classic challenges', () => {
-    for (const id of LEVEL_IDS) expect(levelOf(id).category).toBeUndefined();
+  it('is declared by the three houses and by no classic challenge', () => {
+    const projects = LEVELS.filter((level) => level.category === 'project').map((level) => level.id);
+    expect(projects).toEqual([
+      'el-piso-de-estudiantes',
+      'la-casa-familiar',
+      'la-casa-con-oficina',
+    ]);
+    // The seventeen challenges before the houses keep behaving exactly as they did (D83, D87).
+    for (const level of LEVELS.filter((level) => level.category !== 'project')) {
+      expect(level.category, level.id).toBeUndefined();
+      expect(level.order, level.id).toBeLessThanOrEqual(17);
+    }
+    for (const level of LEVELS.filter((level) => level.category === 'project')) {
+      expect(level.order, level.id).toBeGreaterThanOrEqual(18);
+    }
+    // They are the last three ids of the union, appended after the seventeen of the walk.
+    expect(LEVEL_IDS.slice(-3)).toEqual(projects);
   });
 
   it('does not replace the difficulty: a project declares one too', () => {

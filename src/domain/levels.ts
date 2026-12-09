@@ -66,8 +66,8 @@ export interface StaysPutDevice {
 }
 
 /**
- * The ids of the levels, in the order they were added: the eight of S72, the two of S74 and the
- * one of D71.
+ * The ids of the levels, in the order they were added: the eight of S72, the two of S74, the one
+ * of D71, the six of D75 and the three houses of D87.
  *
  * This tuple is the source of `LevelId`, and `Level.id` is typed with that union, so a level
  * whose id is not here does not compile. The selector's id→catalogue-key table is typed over
@@ -96,9 +96,14 @@ export const LEVEL_IDS = [
   'el-repetidor-mal-puesto',
   'se-acabaron-las-direcciones',
   'la-casa-con-tres-averias',
+  // D87 and S109: the three houses of «Proyectos», appended after the seventeen of the walk and
+  // the only levels with `category` (D83). The seventeen before them keep their id and number.
+  'el-piso-de-estudiantes',
+  'la-casa-familiar',
+  'la-casa-con-oficina',
 ] as const;
 
-/** The seventeen ids a level can have (S72, S74, D71, D75), as a union the compiler checks. */
+/** The twenty ids a level can have (S72, S74, D71, D75, D87), as a union the compiler checks. */
 export type LevelId = (typeof LEVEL_IDS)[number];
 
 /** Whether that string is the id of a level: an id nobody defines is not progress (S66). */
@@ -280,6 +285,51 @@ const AT = {
   // of one repeater — and a PC under the router, out of the way of everything.
   houseRouter: { x: 400, y: 200 },
   housePc: { x: 200, y: 480 },
+  //
+  // D87 and S109: the three houses of «Proyectos». Their layout is the lesson, so the numbers are
+  // written here with the distances that make each lesson true, measured from device position to
+  // device position — every box is 88 units, so that is also the distance between their centres
+  // (D63). The rooms are drawn in `src/ui/floorPlans.ts` and every device stands in its room.
+  //
+  // 18 «El piso de estudiantes». The router sits in the hall. All four clients are inside the
+  // 2,4 GHz circle with room to spare: the TV at 304 units, the phone of the kitchen at 380, the
+  // front laptop at 375 and the back one at 369. One cable to the Internet and four joins solve
+  // it, with no repeater at all.
+  flatRouter: { x: 560, y: 270 },
+  flatTv: { x: 860, y: 220 },
+  flatPhone: { x: 180, y: 260 },
+  flatLaptopFront: { x: 256, y: 490 },
+  flatLaptopBack: { x: 856, y: 490 },
+  // 19 «La casa familiar». Router in the living room, next to the TV (169) and the console (265);
+  // the printer of the study is 310 away, inside the circle too, and the two desktops have no
+  // radio and go by cable. The back bedroom is 592 (laptop) and 505 (phone) from the router —
+  // beyond the 450 of 2,4 GHz — and a repeater 241 from the router reaches both (368 and 264).
+  familyRouter: { x: 616, y: 256 },
+  familyTv: { x: 776, y: 200 },
+  familyConsole: { x: 870, y: 330 },
+  familyPrinter: { x: 740, y: 540 },
+  familyDesktopFirst: { x: 900, y: 600 },
+  familyDesktopSecond: { x: 1060, y: 600 },
+  familyLaptop: { x: 120, y: 580 },
+  familyPhone: { x: 300, y: 650 },
+  familyRepeater: { x: 460, y: 440 },
+  // 20 «La casa con oficina». Five desktops and only four LAN ports, so a switch is needed; the
+  // garden phone is 784 from the router — outside the 450 circle and inside the 900 one repeater
+  // bridges — and a repeater 392 from each end puts it on the network. The five desktops are 326
+  // to 727 away and none of them has a radio: they go by cable.
+  officeRouter: { x: 300, y: 240 },
+  officeTv: { x: 40, y: 160 },
+  officeConsole: { x: 40, y: 300 },
+  officePrinter: { x: 660, y: 140 },
+  officeDesktopFirst: { x: 780, y: 140 },
+  officeDesktopSecond: { x: 900, y: 140 },
+  officeDesktopThird: { x: 1020, y: 140 },
+  officeDesktopBedroom: { x: 240, y: 560 },
+  officeDesktopSecondBedroom: { x: 620, y: 560 },
+  officeLaptop: { x: 60, y: 500 },
+  officePhone: { x: 440, y: 500 },
+  officeGardenPhone: { x: 1040, y: 500 },
+  officeRepeater: { x: 670, y: 370 },
 } satisfies Record<string, Point>;
 
 /** Level 1: the router works and the laptop has no cable at all. */
@@ -551,8 +601,60 @@ function houseWithThreeFaults(names: DeviceNames): Lab {
 }
 
 /**
+ * Level 18 (D87, S109): the flat of students. The fibre reaches the hall, where the router stands,
+ * and nothing else is plugged in: the TV of the living room, one laptop in each bedroom and the
+ * phone of the kitchen carry their radio on and are not joined to anything. Every one of the four
+ * stands inside the 2,4 GHz circle, so the answer is the WAN cable and four joins.
+ */
+function studentsFlat(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.flatRouter, names);
+  const tv = add('tv', router.lab, AT.flatTv, names);
+  const phone = add('phone', tv.lab, AT.flatPhone, names);
+  const frontLaptop = add('laptop', phone.lab, AT.flatLaptopFront, names);
+  return add('laptop', frontLaptop.lab, AT.flatLaptopBack, names).lab;
+}
+
+/**
+ * Level 19 (D87, S109): the family house. The router shares the living room with the TV and the
+ * console; the study holds two desktops — cable only, so they cannot dodge the distance — and the
+ * printer; the back bedroom is 592 and 505 units away from the router, out of reach of both
+ * circles, so a repeater halfway is the only way to bring the laptop and the phone in.
+ */
+function familyHouse(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.familyRouter, names);
+  const tv = add('tv', router.lab, AT.familyTv, names);
+  const consoleDevice = add('console', tv.lab, AT.familyConsole, names);
+  const printer = add('printer', consoleDevice.lab, AT.familyPrinter, names);
+  const firstDesktop = add('desktop', printer.lab, AT.familyDesktopFirst, names);
+  const secondDesktop = add('desktop', firstDesktop.lab, AT.familyDesktopSecond, names);
+  const laptop = add('laptop', secondDesktop.lab, AT.familyLaptop, names);
+  return add('phone', laptop.lab, AT.familyPhone, names).lab;
+}
+
+/**
+ * Level 20 (D87, S109): the house with an office. Five desktops — three in the office, one in each
+ * bedroom — against four LAN ports, so the switch the student adds is not a decoration; and the
+ * garden phone stands 784 units away, outside both circles, so a repeater is needed as well. The
+ * living room holds the router, the TV and the console, and the printer waits in the office.
+ */
+function houseWithOffice(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.officeRouter, names);
+  const tv = add('tv', router.lab, AT.officeTv, names);
+  const consoleDevice = add('console', tv.lab, AT.officeConsole, names);
+  const printer = add('printer', consoleDevice.lab, AT.officePrinter, names);
+  const first = add('desktop', printer.lab, AT.officeDesktopFirst, names);
+  const second = add('desktop', first.lab, AT.officeDesktopSecond, names);
+  const third = add('desktop', second.lab, AT.officeDesktopThird, names);
+  const bedroom = add('desktop', third.lab, AT.officeDesktopBedroom, names);
+  const secondBedroom = add('desktop', bedroom.lab, AT.officeDesktopSecondBedroom, names);
+  const laptop = add('laptop', secondBedroom.lab, AT.officeLaptop, names);
+  const phone = add('phone', laptop.lab, AT.officePhone, names);
+  return add('phone', phone.lab, AT.officeGardenPhone, names).lab;
+}
+
+/**
  * Every start lab and every goal of one language, built once and cached per language (D44):
- * `deviceNames('es')` and `deviceNames('en')` are stable objects, so the seventeen levels of the
+ * `deviceNames('es')` and `deviceNames('en')` are stable objects, so the twenty levels of the
  * language on screen are built the first time they are asked for and reused afterwards.
  */
 const CACHE = new WeakMap<DeviceNames, Level[]>();
@@ -604,6 +706,9 @@ function buildLevels(names: DeviceNames): Level[] {
   const LAB_15 = misplacedRepeater(names);
   const LAB_16 = exhaustedRange(names);
   const LAB_17 = houseWithThreeFaults(names);
+  const LAB_18 = studentsFlat(names);
+  const LAB_19 = familyHouse(names);
+  const LAB_20 = houseWithOffice(names);
 
   return [
     { id: 'enchufa-portatil', order: 1, difficulty: 'easy', startLab: LAB_1, goals: [online(LAB_1, born('laptop', 1))] },
@@ -812,6 +917,59 @@ function buildLevels(names: DeviceNames): Level[] {
             { deviceId: idOf(LAB_17, born('phone', 1)), position: { ...AT.farPhone } },
           ],
         },
+      ],
+    },
+    // D87 and S109: the three houses of «Proyectos», appended after the seventeen of the walk.
+    // They start plugged into nothing — no WAN cable, the radio of the router on, every client on
+    // its radio and joined to nothing — and the goal is always the same one: every connectable
+    // device of the house navigates. What changes between them is the layout, which is the lesson.
+    {
+      id: 'el-piso-de-estudiantes',
+      order: 18,
+      difficulty: 'easy',
+      category: 'project',
+      startLab: LAB_18,
+      goals: [
+        online(LAB_18, born('tv', 1)),
+        online(LAB_18, born('phone', 1)),
+        online(LAB_18, born('laptop', 1)),
+        online(LAB_18, born('laptop', 2)),
+      ],
+    },
+    {
+      id: 'la-casa-familiar',
+      order: 19,
+      difficulty: 'medium',
+      category: 'project',
+      startLab: LAB_19,
+      goals: [
+        online(LAB_19, born('tv', 1)),
+        online(LAB_19, born('console', 1)),
+        online(LAB_19, born('printer', 1)),
+        online(LAB_19, born('desktop', 1)),
+        online(LAB_19, born('desktop', 2)),
+        online(LAB_19, born('laptop', 1)),
+        online(LAB_19, born('phone', 1)),
+      ],
+    },
+    {
+      id: 'la-casa-con-oficina',
+      order: 20,
+      difficulty: 'hard',
+      category: 'project',
+      startLab: LAB_20,
+      goals: [
+        online(LAB_20, born('tv', 1)),
+        online(LAB_20, born('console', 1)),
+        online(LAB_20, born('printer', 1)),
+        online(LAB_20, born('desktop', 1)),
+        online(LAB_20, born('desktop', 2)),
+        online(LAB_20, born('desktop', 3)),
+        online(LAB_20, born('desktop', 4)),
+        online(LAB_20, born('desktop', 5)),
+        online(LAB_20, born('laptop', 1)),
+        online(LAB_20, born('phone', 1)),
+        online(LAB_20, born('phone', 2)),
       ],
     },
   ];

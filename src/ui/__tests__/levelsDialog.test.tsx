@@ -35,7 +35,7 @@ export function levelTextKeyIsTyped(): void {
   levelTextKey('no-such-level', 'title');
 }
 
-/** The seventeen titles of S72, S74, D71 and D75, in the order the selector has to show them. */
+/** The seventeen titles of S72, S74, D71 and D75, then the three houses of D87, in order. */
 const TITLES = [
   ES['levels.enchufa-portatil.title'],
   ES['levels.falta-cable-internet.title'],
@@ -54,6 +54,9 @@ const TITLES = [
   ES['levels.el-repetidor-mal-puesto.title'],
   ES['levels.se-acabaron-las-direcciones.title'],
   ES['levels.la-casa-con-tres-averias.title'],
+  ES['levels.el-piso-de-estudiantes.title'],
+  ES['levels.la-casa-familiar.title'],
+  ES['levels.la-casa-con-oficina.title'],
 ];
 
 function unwrap(result: Result<Lab>): Lab {
@@ -128,7 +131,7 @@ describe('LevelsDialog: the seventeen levels, never locked (S67, S74)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('lists the seventeen levels in order, one card each, with the numbers of the data', () => {
+  it('lists the twenty levels in order, one card each, with the numbers of the data', () => {
     renderDialog();
 
     expect(cards().map((button) => button.querySelector('.level-card__title')?.textContent)).toEqual(
@@ -137,11 +140,12 @@ describe('LevelsDialog: the seventeen levels, never locked (S67, S74)', () => {
     expect(cards().map((button) => button.querySelector('.level-card__order')?.textContent)).toEqual(
       [
         '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16', '17',
+        '18', '19', '20',
       ],
     );
-    // Exactly the seventeen levels of the domain, no more and no fewer.
+    // Exactly the twenty levels of the domain, no more and no fewer.
     expect(cards()).toHaveLength(LEVELS.length);
-    expect(TITLES).toHaveLength(17);
+    expect(TITLES).toHaveLength(20);
   });
 
   it('keeps every card enabled, even with the whole progress completed', () => {
@@ -244,7 +248,7 @@ describe('LevelsDialog: the declared difficulty (S75)', () => {
     }
   });
 
-  it('gives all seventeen cards the difficulty their data declares', () => {
+  it('gives all twenty cards the difficulty their data declares', () => {
     renderDialog();
 
     expect(cards()).toHaveLength(LEVELS.length);
@@ -313,19 +317,24 @@ tier and the number of levels it shows, the counts taken from the data of the do
 added later cannot leave them behind.
  */
 describe('LevelsDialog: the difficulty filter (S102, D81)', () => {
-  /** How many levels of the domain declare each tier: 6 easy, 6 medium and 5 hard (S100). */
+  /**
+   * How many levels of the domain declare each tier — 7 easy, 7 medium and 6 hard, because the
+   * three houses of S109 count with the tier they declare (D87) — and how many are projects.
+   */
   const COUNT = {
     easy: LEVELS.filter((level) => level.difficulty === 'easy').length,
     medium: LEVELS.filter((level) => level.difficulty === 'medium').length,
     hard: LEVELS.filter((level) => level.difficulty === 'hard').length,
+    project: LEVELS.filter((level) => level.category === 'project').length,
   };
 
-  /** The buttons of the filter, in the order of D81, with the text each one has to carry. */
+  /** The buttons of the filter, in the order of D81 and D88, with the text each one has to carry. */
   const FILTER_TEXT = [
     `${ES['levels.filterAll']} (${LEVELS.length})`,
     `${ES['levels.difficultyEasy']} (${COUNT.easy})`,
     `${ES['levels.difficultyMedium']} (${COUNT.medium})`,
     `${ES['levels.difficultyHard']} (${COUNT.hard})`,
+    `${ES['levels.filterProjects']} (${COUNT.project})`,
   ];
 
   /** The group that holds the four buttons of the filter, named as D81 asks. */
@@ -333,7 +342,7 @@ describe('LevelsDialog: the difficulty filter (S102, D81)', () => {
     return screen.getByRole('group', { name });
   }
 
-  /** The four filter buttons, in the order of the group. */
+  /** The five filter buttons, in the order of the group. */
   function filterButtons(name: string = ES['levels.filterLabel']): HTMLElement[] {
     return within(filterGroup(name)).getAllByRole('button');
   }
@@ -345,7 +354,7 @@ describe('LevelsDialog: the difficulty filter (S102, D81)', () => {
     return found;
   }
 
-  it('offers the four buttons with their counts, in the order «Todos», Fácil, Medio, Difícil', () => {
+  it('offers the five buttons with their counts, in the order «Todos», Fácil, Medio, Difícil, Proyectos', () => {
     renderDialog();
 
     expect(filterButtons().map((button) => button.textContent)).toEqual(FILTER_TEXT);
@@ -369,6 +378,7 @@ describe('LevelsDialog: the difficulty filter (S102, D81)', () => {
       [FILTER_TEXT[1], 'filter__button--easy'],
       [FILTER_TEXT[2], 'filter__button--medium'],
       [FILTER_TEXT[3], 'filter__button--hard'],
+      [FILTER_TEXT[4], 'filter__button--project'],
     ];
     for (const [text, modifier] of colours) {
       expect(filterButton(text).classList.contains(modifier), text).toBe(true);
@@ -377,12 +387,17 @@ describe('LevelsDialog: the difficulty filter (S102, D81)', () => {
     expect(propertyOf('.filter__button--easy', 'color')).toBe('var(--level-easy)');
     expect(propertyOf('.filter__button--medium', 'color')).toBe('var(--level-medium)');
     expect(propertyOf('.filter__button--hard', 'color')).toBe('var(--level-hard)');
+    // D88: the projects have a colour of their own, and it is none of the three difficulties.
+    expect(propertyOf('.filter__button--project', 'color')).toBe('var(--level-project)');
+    for (const tier of ['--level-easy', '--level-medium', '--level-hard']) {
+      expect(propertyOf('.filter__button--project', 'color')).not.toBe(`var(${tier})`);
+    }
     // «Todos» is neutral: it takes the colour of the text, never one of the three tiers.
     const all = propertyOf('.filter__button--all', 'color');
     expect(all).toBe('var(--text)');
   });
 
-  it('starts on «Todos», pressed, with the seventeen cards on screen', () => {
+  it('starts on «Todos», pressed, with the twenty cards on screen', () => {
     renderDialog();
 
     const [all, easy, medium, hard] = filterButtons();
@@ -390,10 +405,11 @@ describe('LevelsDialog: the difficulty filter (S102, D81)', () => {
     for (const button of [easy, medium, hard]) {
       expect(button.getAttribute('aria-pressed')).toBe('false');
     }
+    expect(filterButtons()[4].getAttribute('aria-pressed')).toBe('false');
     expect(cards()).toHaveLength(LEVELS.length);
   });
 
-  it('keeps only the six easy levels, with the numbers they had before (S102)', async () => {
+  it('keeps only the seven easy levels, with the numbers they had before (S102)', async () => {
     const user = userEvent.setup();
     renderDialog();
 
@@ -409,12 +425,14 @@ describe('LevelsDialog: the difficulty filter (S102, D81)', () => {
       easy.map((level) => ES[`levels.${level.id}.title` as UiKey]),
     );
     expect(cards()).toHaveLength(COUNT.easy);
-    expect(COUNT.easy).toBe(6);
+    expect(COUNT.easy).toBe(7);
     // Every card on screen carries the badge of the tier the filter asks for.
     for (const card of cards()) expect(badgeOf(card).textContent).toBe(ES['levels.difficultyEasy']);
+    // D88: the easy filter covers the whole catalogue, the easy house included.
+    expect(cards().map((card) => card.querySelector('.level-card__order')?.textContent)).toContain('18');
   });
 
-  it('keeps only the six medium levels, with the numbers they had before', async () => {
+  it('keeps only the seven medium levels, with the numbers they had before', async () => {
     const user = userEvent.setup();
     renderDialog();
 
@@ -427,10 +445,10 @@ describe('LevelsDialog: the difficulty filter (S102, D81)', () => {
       medium.map((level) => String(level.order)),
     );
     expect(cards()).toHaveLength(COUNT.medium);
-    expect(COUNT.medium).toBe(6);
+    expect(COUNT.medium).toBe(7);
   });
 
-  it('keeps only the five hard levels, with the numbers they had before', async () => {
+  it('keeps only the six hard levels, with the numbers they had before', async () => {
     const user = userEvent.setup();
     renderDialog();
 
@@ -443,7 +461,7 @@ describe('LevelsDialog: the difficulty filter (S102, D81)', () => {
       hard.map((level) => String(level.order)),
     );
     expect(cards()).toHaveLength(COUNT.hard);
-    expect(COUNT.hard).toBe(5);
+    expect(COUNT.hard).toBe(6);
   });
 
   it('moves aria-pressed with the choice, one pressed at a time (D81)', async () => {
@@ -456,12 +474,14 @@ describe('LevelsDialog: the difficulty filter (S102, D81)', () => {
       'false',
       'true',
       'false',
+      'false',
     ]);
 
     // Back to the whole list: every card returns, in the order of the data.
     await user.click(filterButton(FILTER_TEXT[0]));
     expect(filterButtons().map((button) => button.getAttribute('aria-pressed'))).toEqual([
       'true',
+      'false',
       'false',
       'false',
       'false',
@@ -551,6 +571,7 @@ describe('LevelsDialog: the difficulty filter (S102, D81)', () => {
       `${EN['levels.difficultyEasy']} (${COUNT.easy})`,
       `${EN['levels.difficultyMedium']} (${COUNT.medium})`,
       `${EN['levels.difficultyHard']} (${COUNT.hard})`,
+      `${EN['levels.filterProjects']} (${COUNT.project})`,
     ]);
   });
 
@@ -566,6 +587,169 @@ describe('LevelsDialog: the difficulty filter (S102, D81)', () => {
         'aria-pressed',
       ),
     ).toBe('true');
+  });
+});
+
+/**
+ * D88: the fifth button of the filter, «Proyectos (3)». It carries a colour of its own, it shows
+ * only the three houses of S109, and the three difficulty buttons keep filtering the whole
+ * catalogue — projects included — over the tier each level declares. A project card wears the
+ * «Proyecto» tag next to the difficulty badge, so the two facts never merge into one.
+ */
+describe('LevelsDialog: the «Proyectos» filter (D88)', () => {
+  const PROJECTS = LEVELS.filter((level) => level.category === 'project').sort(
+    (a, b) => a.order - b.order,
+  );
+  const PROJECT_TEXT = `${ES['levels.filterProjects']} (${PROJECTS.length})`;
+
+  /** The five filter buttons, in the order of the group. */
+  function filterButtons(name: string = ES['levels.filterLabel']): HTMLElement[] {
+    return within(screen.getByRole('group', { name })).getAllByRole('button');
+  }
+
+  function filterButton(text: string, name: string = ES['levels.filterLabel']): HTMLElement {
+    const found = filterButtons(name).find((button) => button.textContent === text);
+    if (found === undefined) throw new Error(`the filter has no «${text}» button`);
+    return found;
+  }
+
+  /** The «Proyecto» tag of a card, or `null` when the card is a classic challenge. */
+  function tagOf(card: HTMLElement): string | null {
+    return card.querySelector('.level-card__project')?.textContent ?? null;
+  }
+
+  it('offers «Proyectos (3)» after «Difícil», as a real button of the group (D88)', () => {
+    renderDialog();
+
+    const buttons = filterButtons();
+    expect(buttons).toHaveLength(5);
+    expect(buttons[4].textContent).toBe(PROJECT_TEXT);
+    expect(PROJECT_TEXT).toBe(`${ES['levels.filterProjects']} (3)`);
+    expect(buttons[4].tagName).toBe('BUTTON');
+    expect(buttons[4].getAttribute('type')).toBe('button');
+    expect((buttons[4] as HTMLButtonElement).disabled).toBe(false);
+    // The group is named, so a screen reader hears what the five buttons filter.
+    expect(screen.getByRole('group', { name: ES['levels.filterLabel'] })).not.toBeNull();
+  });
+
+  it('shows exactly the three houses when it is pressed (D88)', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.click(filterButton(PROJECT_TEXT));
+
+    expect(cards().map((card) => card.querySelector('.level-card__order')?.textContent)).toEqual([
+      '18',
+      '19',
+      '20',
+    ]);
+    expect(cards().map((card) => card.querySelector('.level-card__title')?.textContent)).toEqual(
+      PROJECTS.map((level) => ES[`levels.${level.id}.title` as UiKey]),
+    );
+    expect(cards()).toHaveLength(3);
+    expect(filterButton(PROJECT_TEXT).getAttribute('aria-pressed')).toBe('true');
+    expect(filterButtons().filter((button) => button.getAttribute('aria-pressed') === 'true')).toEqual([
+      filterButton(PROJECT_TEXT),
+    ]);
+  });
+
+  it('tags every house «Proyecto» and no classic challenge (D88)', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    // The whole list, before filtering: only the three houses carry the tag, and each one keeps
+    // the badge of its difficulty next to it.
+    for (const level of LEVELS) {
+      const card = cardOf(ES[`levels.${level.id}.title` as UiKey]);
+      const isProject = level.category === 'project';
+      expect(tagOf(card), level.id).toBe(isProject ? ES['levels.projectTag'] : null);
+      expect(badgeOf(card).textContent, level.id).toBe(DIFFICULTY_WORD[level.difficulty]);
+    }
+    expect(ES['levels.projectTag']).not.toBe(ES['levels.difficultyEasy']);
+
+    await user.click(filterButton(PROJECT_TEXT));
+    expect(cards().map(tagOf)).toEqual([
+      ES['levels.projectTag'],
+      ES['levels.projectTag'],
+      ES['levels.projectTag'],
+    ]);
+  });
+
+  it('keeps the three difficulty buttons over the whole catalogue, projects included (D88)', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    const cases: [string, string, string, string][] = [
+      ['easy', ES['levels.difficultyEasy'], 'el-piso-de-estudiantes', '18'],
+      ['medium', ES['levels.difficultyMedium'], 'la-casa-familiar', '19'],
+      ['hard', ES['levels.difficultyHard'], 'la-casa-con-oficina', '20'],
+    ];
+    for (const [tier, word, id, order] of cases) {
+      const count = LEVELS.filter((level) => level.difficulty === tier).length;
+      await user.click(filterButton(`${word} (${count})`));
+
+      const orders = cards().map((card) => card.querySelector('.level-card__order')?.textContent);
+      expect(orders, id).toContain(order);
+      expect(cards().map((card) => card.querySelector('.level-card__title')?.textContent)).toContain(
+        ES[`levels.${id}.title` as UiKey],
+      );
+      // Every card of a tier is still tagged as the tier it declares.
+      for (const card of cards()) expect(badgeOf(card).textContent).toBe(word);
+    }
+  });
+
+  it('counts the three houses apart from the difficulties (D88)', () => {
+    renderDialog();
+
+    expect(filterButtons().map((button) => button.textContent)).toEqual([
+      `${ES['levels.filterAll']} (20)`,
+      `${ES['levels.difficultyEasy']} (7)`,
+      `${ES['levels.difficultyMedium']} (7)`,
+      `${ES['levels.difficultyHard']} (6)`,
+      `${ES['levels.filterProjects']} (3)`,
+    ]);
+  });
+
+  it('goes back to every level and leaves one button pressed at a time (D81, D88)', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.click(filterButton(PROJECT_TEXT));
+    await user.click(filterButton(`${ES['levels.filterAll']} (20)`));
+
+    expect(filterButtons().map((button) => button.getAttribute('aria-pressed'))).toEqual([
+      'true',
+      'false',
+      'false',
+      'false',
+      'false',
+    ]);
+    expect(cards()).toHaveLength(LEVELS.length);
+  });
+
+  it('writes «Projects (3)» and «Project» in English (S42, D88)', async () => {
+    const user = userEvent.setup();
+    renderDialog(createLab(), emptyLevelProgress(), 'en');
+
+    const text = `${EN['levels.filterProjects']} (3)`;
+    await user.click(filterButton(text, EN['levels.filterLabel']));
+
+    expect(cards()).toHaveLength(3);
+    for (const card of cards()) expect(tagOf(card)).toBe(EN['levels.projectTag']);
+    expect(cards().map((card) => card.querySelector('.level-card__title')?.textContent)).toEqual(
+      PROJECTS.map((level) => EN[`levels.${level.id}.title` as UiKey]),
+    );
+  });
+
+  it('paints the projects with a colour that is no difficulty colour (D88)', () => {
+    const colour = propertyOf('.filter__button--project', 'color');
+
+    expect(colour).toBe('var(--level-project)');
+    expect(propertyOf(':root', '--level-project')).toBeDefined();
+    for (const tier of ['--level-easy', '--level-medium', '--level-hard', '--text']) {
+      expect(propertyOf(':root', '--level-project')).not.toBe(propertyOf(':root', tier));
+      expect(colour).not.toBe(`var(${tier})`);
+    }
   });
 });
 

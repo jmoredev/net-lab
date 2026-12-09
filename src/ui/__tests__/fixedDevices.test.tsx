@@ -8,10 +8,11 @@
  * The padlock of the canvas is the visible mark of the fixed ones and it carries the accessible
  * name «Fijo».
  *
- * The canvas and the panel are mounted together with the two props the app derives, because no
- * level of this delivery declares `category: 'project'` yet: the three houses and the «Proyectos»
- * filter are T3. The derivation itself is checked in `src/domain/__tests__/levels.test.ts`, and
- * the last case here proves the app locks nothing outside a project level.
+ * The canvas and the panel are mounted together with the two props the app derives, because the
+ * lock is a property of the level and not of the lab: with a `lockedIds` list the harness plays a
+ * project level, and outside one the list is empty (D84). The derivation itself is checked in
+ * `src/domain/__tests__/levels.test.ts`, and the last case here proves the app locks nothing in a
+ * classic challenge.
  */
 import { useMemo, useReducer, useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
