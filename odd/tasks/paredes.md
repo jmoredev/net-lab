@@ -104,3 +104,9 @@ Paredes en el modo libre o en los desafíos clásicos. Dibujar o editar paredes.
   - 19: el móvil, a 422, queda fuera **por la pared** del salón; el repetidor va en (500, 410).
   - 20: la impresora pasa de 5 GHz a 2,4 GHz por la pared de la oficina; el móvil del jardín está a 525; repetidor en (700, 430).
   - Cada casa tiene un test que demuestra que las paredes importan.
+
+**L5 — Comprobación en navegador (T4, ego-browser, casa 19).** 1099 tests integrados.
+- El nivel 1 no tiene paredes y dibuja círculos.
+- La casa 19 dibuja 14 paredes y 2 polígonos de cobertura (uno por banda), sin círculos.
+- Al unir la impresora, el panel dice «Conectado por 2,4 GHz al Router, a través de 1 pared».
+- Las capturas de ego-browser fallaron tres veces, así que el aspecto lo revisa el usuario.
