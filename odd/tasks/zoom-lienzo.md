@@ -110,3 +110,5 @@ Zoom con la rueda o con pellizco. Guardar la escala. Minimapa. Paredes (es otro 
 Quedan como refactor pendiente:
 - R2-001: la regla «con la mano no reacciona nada» está repetida en cada manejador.
 - R2-003: el fake de jsdom está duplicado en varios archivos de test.
+
+**L12 — Visto bueno (usuario, verbatim).** «Perfecto, me gusta más así». Se hace push de `feat/zoom-lienzo` y PR apilado sobre el #25.
