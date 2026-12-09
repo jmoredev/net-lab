@@ -64,3 +64,10 @@ Zoom con la rueda o con pellizco. Guardar la escala. Minimapa. Paredes (es otro 
 - Al 150 % se llega a la esquina de arriba a la izquierda, y «Ajustar» vuelve al 60 %.
 - Defecto encontrado: el plano más angosto que su marco quedaba pegado a la izquierda. Arreglado en `71f1d04` (marco `display: flex` y `.canvas { margin: auto; flex: none }`, con un test que primero falló, RED observado): ahora queda centrado, con 250 y 265 px a cada lado.
 - No se midió 1280×720 con el zoom: la emulación de ego-browser no deja hacer capturas.
+
+**L6 — Verificador independiente (ítem 3 de riesgo).** Resultado: **pass con notas**.
+- Se cumplen S115–S118 y D96–D100. La conversión de coordenadas es una sola y, al 100 %, coincide con la de antes.
+- Advertencia: una pulsación en el fondo soltada **fuera del plano** antes del umbral quedaba viva, y el siguiente arrastre sobre el plano lo desplazaba con ese inicio viejo; el verificador lo reprodujo con −200 px. Se arregló en `d2bbd8f`: `pointerup` y `pointercancel` en `window` descartan la pulsación pendiente.
+- Se añadió `canvasPointerOffset.test.tsx` con sus tres pruebas, que cubren un plano centrado (no empieza en el origen de la pantalla), el umbral de 4 px y una pulsación sobre un cable, más el caso del fallo. Ese caso falló primero (RED, 200 en lugar de 0).
+- 1004 tests.
+- Queda sin comprobar en el navegador si los controles tapan un equipo en la esquina de abajo a la derecha al 100 %.
