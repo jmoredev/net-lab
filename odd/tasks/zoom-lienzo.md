@@ -71,3 +71,8 @@ Zoom con la rueda o con pellizco. Guardar la escala. Minimapa. Paredes (es otro 
 - Se añadió `canvasPointerOffset.test.tsx` con sus tres pruebas, que cubren un plano centrado (no empieza en el origen de la pantalla), el umbral de 4 px y una pulsación sobre un cable, más el caso del fallo. Ese caso falló primero (RED, 200 en lugar de 0).
 - 1004 tests.
 - Queda sin comprobar en el navegador si los controles tapan un equipo en la esquina de abajo a la derecha al 100 %.
+
+**L7 — Revisión nativa escalada (`review-312a35f86b5fd84c`, riesgo, legibilidad y fiabilidad).** Quedó **aprobada y reconocida**. Dejó 3 avisos que no bloquean y que quedan como trabajo pendiente:
+- R3-001: «Ajustar» mide sin contar la barra de scroll mientras el plano desborda, así que puede quedarse un 1 % corto.
+- R3-002: una pulsación que sale del plano antes del umbral y vuelve a entrar con el botón pulsado da un salto.
+- R2-001: el fake de layout de `canvasPointerOffset.test.tsx` duplica el de `canvasFrame.ts`; habría que dejar que `canvasFrame` acepte un origen.
