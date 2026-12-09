@@ -315,6 +315,23 @@ export function LabCanvas({
     if (previous !== null) zoomTo(previous);
   }
 
+  // D98: a press released anywhere — also outside the plan, before the threshold captured the
+  // pointer — is over. Without this, the next move over the plan with a button down (a cable or a
+  // control dragged across it) would pan by the stale start of the finished press.
+  useEffect(() => {
+    function forgetPress(): void {
+      if (panRef.current === null) return;
+      panRef.current = null;
+      setPanning(false);
+    }
+    window.addEventListener('pointerup', forgetPress);
+    window.addEventListener('pointercancel', forgetPress);
+    return () => {
+      window.removeEventListener('pointerup', forgetPress);
+      window.removeEventListener('pointercancel', forgetPress);
+    };
+  }, []);
+
   /**
    * A press on the empty plan starts a possible pan (S116, S118, D98). It is only a possible one:
    * until the pointer travels past the threshold nothing moves and the release is still a click
