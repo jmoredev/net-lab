@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Lab } from '../../domain/lab';
 import { levelsIn, type Level, type LevelDifficulty, type LevelId } from '../../domain/levels';
 import { deviceNames } from '../../i18n';
@@ -81,11 +81,42 @@ const LEVEL_TEXT_KEYS: Record<LevelId, { title: UiKey; brief: UiKey; learn: UiKe
     brief: 'levels.el-movil-del-fondo.brief',
     learn: 'levels.el-movil-del-fondo.learn',
   },
+  'la-wifi-apagada': {
+    title: 'levels.la-wifi-apagada.title',
+    brief: 'levels.la-wifi-apagada.brief',
+    learn: 'levels.la-wifi-apagada.learn',
+  },
+  'mas-rapido-en-5ghz': {
+    title: 'levels.mas-rapido-en-5ghz.title',
+    brief: 'levels.mas-rapido-en-5ghz.brief',
+    learn: 'levels.mas-rapido-en-5ghz.learn',
+  },
+  'dos-con-la-misma-ip': {
+    title: 'levels.dos-con-la-misma-ip.title',
+    brief: 'levels.dos-con-la-misma-ip.brief',
+    learn: 'levels.dos-con-la-misma-ip.learn',
+  },
+  'el-repetidor-mal-puesto': {
+    title: 'levels.el-repetidor-mal-puesto.title',
+    brief: 'levels.el-repetidor-mal-puesto.brief',
+    learn: 'levels.el-repetidor-mal-puesto.learn',
+  },
+  'se-acabaron-las-direcciones': {
+    title: 'levels.se-acabaron-las-direcciones.title',
+    brief: 'levels.se-acabaron-las-direcciones.brief',
+    learn: 'levels.se-acabaron-las-direcciones.learn',
+  },
+  'la-casa-con-tres-averias': {
+    title: 'levels.la-casa-con-tres-averias.title',
+    brief: 'levels.la-casa-con-tres-averias.brief',
+    learn: 'levels.la-casa-con-tres-averias.learn',
+  },
 };
 
 /**
  * The catalogue key of a level's title or brief (S71), read from the typed table above. This is
- * the single seam between `LEVELS` and the dictionaries, and both catalogues carry all eleven ids.
+ * the single seam between `LEVELS` and the dictionaries, and both catalogues carry all seventeen
+ * ids.
  */
 export function levelTextKey(id: LevelId, part: 'title' | 'brief' | 'learn'): UiKey {
   return LEVEL_TEXT_KEYS[id][part];
@@ -115,11 +146,35 @@ export function difficultyBadgeClass(difficulty: LevelDifficulty): string {
   return `difficulty-badge difficulty-badge--${difficulty}`;
 }
 
+/** One choice of the filter of S102: the whole list, or one of the three tiers of S75. */
+type LevelFilter = 'all' | LevelDifficulty;
+
 /**
- * The level selector (S67, S68): the eleven levels of S72, S74 and D71 as a grid ordered by `order`,
- * with the difficulty each level declares (S75), the completed badge and the «seguir por aquí»
- * mark of the stored progress, and no lock of any kind — the order is a suggestion, never a
- * requirement.
+ * The four buttons of D81, in the order it draws them: the neutral «Todos» first, then the three
+ * tiers in the order of the difficulty data, which is also the order the badges use.
+ */
+const FILTERS: LevelFilter[] = ['all', 'easy', 'medium', 'hard'];
+
+/** The accessible name of the filter group and the word of its four buttons (S102, D81). */
+function filterTextKey(filter: LevelFilter): UiKey {
+  // The three tiers read the same word as their badge, so only «Todos» needs its own key.
+  return filter === 'all' ? 'levels.filterAll' : difficultyTextKey(filter);
+}
+
+/**
+ * The classes of a button of the filter: the shared block of the four and the modifier that
+ * carries the colour of its tier. «Todos» takes the neutral one, so the three colours of S75
+ * mean the same thing on the cards and here, and are declared once in the stylesheet.
+ */
+function filterButtonClass(filter: LevelFilter): string {
+  return `filter__button filter__button--${filter}`;
+}
+
+/**
+ * The level selector (S67, S68): the seventeen levels of S72, S74, D71 and D75 as a grid ordered
+ * by `order`, with the difficulty each level declares (S75), the completed badge and the «seguir
+ * por aquí» mark of the stored progress, and no lock of any kind — the order is a suggestion,
+ * never a requirement.
  *
  * Built on the native `<dialog>` exactly like `ImportDialog` and `ExportDialog`: `showModal()`
  * when the element has it and the `open` attribute as the fallback for a DOM that does not
@@ -129,11 +184,23 @@ export function difficultyBadgeClass(difficulty: LevelDifficulty): string {
  * Entering a level replaces the lab on screen, so the rule of S55 applies unchanged: with
  * work of the student's own to lose, the dialog asks first and a decline keeps the selector
  * open with nothing loaded (S68).
+ *
+ * Above the grid, the filter of S102 and D81: four exclusive buttons, each with the word of its
+ * tier and the number of levels it shows, that only hide cards. The numbering, the marks of the
+ * progress and entering a level are the ones of the data, so filtering changes nothing else. It
+ * starts on «Todos» on every open and it is never stored (D81).
  */
 export function LevelsDialog({ open, lab, progress, onClose, onEnter }: LevelsDialogProps) {
   const { t, lang } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const firstCardRef = useRef<HTMLButtonElement>(null);
+  const [filter, setFilter] = useState<LevelFilter>('all');
+
+  // D81: the filter is not stored, and it is not kept either. Every open starts on «Todos», so
+  // closing and opening the selector always shows the whole catalogue again.
+  useEffect(() => {
+    if (open) setFilter('all');
+  }, [open]);
 
   // The modal itself: `showModal()` when the element has it, the attribute when it does not.
   // The component renders nothing while closed, so nothing of it is ever on screen.
@@ -157,6 +224,17 @@ export function LevelsDialog({ open, lab, progress, onClose, onEnter }: LevelsDi
   // loads the lab of that language, with its names (D44).
   const levels = [...levelsIn(deviceNames(lang))].sort((a, b) => a.order - b.order);
 
+  // The counts come from the same set the grid shows, so a level added to the domain shows up
+  // in its button without anybody remembering to change a number here (D81).
+  const countOf = (choice: LevelFilter): number =>
+    choice === 'all'
+      ? levels.length
+      : levels.filter((level) => level.difficulty === choice).length;
+
+  // Hiding only: every field of a card — its number, its badges, the level it enters — is the
+  // one of its data, so the filter can never renumber nor change what a card does.
+  const shown = filter === 'all' ? levels : levels.filter((level) => level.difficulty === filter);
+
   /** Enters a level, asking first when that would throw away work of the student's own (S68). */
   function enter(level: Level): void {
     if (needsReplaceConfirmation(lab) && !window.confirm(t('import.confirmReplace'))) return;
@@ -179,8 +257,24 @@ export function LevelsDialog({ open, lab, progress, onClose, onEnter }: LevelsDi
       </h2>
       <p className="dialog__hint">{t('levels.selectorHint')}</p>
 
+      {/* The filter of S102 and D81: ordinary buttons, so Tab reaches them and Enter and Space
+          press them, and `aria-pressed` says which one is on without a colour being read. */}
+      <div className="filter" role="group" aria-label={t('levels.filterLabel')}>
+        {FILTERS.map((choice) => (
+          <button
+            key={choice}
+            type="button"
+            className={filterButtonClass(choice)}
+            aria-pressed={filter === choice}
+            onClick={() => setFilter(choice)}
+          >
+            {`${t(filterTextKey(choice))} (${countOf(choice)})`}
+          </button>
+        ))}
+      </div>
+
       <ul className="levels">
-        {levels.map((level, index) => {
+        {shown.map((level, index) => {
           const completed = progress.superados.includes(level.id);
           // The last level opened, wherever it is in the suggested order (S66).
           const resume = progress.ultimo === level.id;

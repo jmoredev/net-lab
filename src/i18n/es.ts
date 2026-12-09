@@ -218,6 +218,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.difficultyEasy': 'Fácil',
   'levels.difficultyMedium': 'Medio',
   'levels.difficultyHard': 'Difícil',
+  // S102, D81: el filtro por dificultad del selector. Las tres palabras son las de la insignia;
+  // «Todos» es el botón neutro, el que empieza pulsado al abrir el diálogo.
+  'levels.filterLabel': 'Filtrar por dificultad',
+  'levels.filterAll': 'Todos',
   'levels.goalOnline': '{name} llega a Internet',
   'levels.goalManualOnline': '{name} navega con su IP manual',
   // S73: los tres objetivos de configuración concreta, con los parámetros que el panel rellena.
@@ -228,6 +232,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // conjunción con la que el panel une esa lista («Router y Móvil-1»).
   'levels.goalStaysPut': '{names} siguen en su sitio',
   'levels.namesJoin': '{names} y {next}',
+  // D77: el objetivo que pide una banda de la WiFi, con la palabra que el catálogo ya tiene.
+  'levels.goalBandIs': '{name} navega por {band}',
+  // D82: el objetivo que pide qué emisor da la WiFi a un equipo.
+  'levels.goalWifiVia': '{name} navega por la WiFi de {emitter}',
   // The state of a goal, said out loud: colour alone never reaches a screen reader (S69).
   'levels.goalMet': 'Conseguido',
   // D58: el primer objetivo pendiente es el sitio del alumnado, y se dice con palabras.
@@ -277,6 +285,26 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.el-movil-del-fondo.brief':
     'El móvil está al fondo del aula y la WiFi del router no llega hasta él. Sin mover el router ni el móvil, coloca un repetidor entre los dos y une el móvil a la WiFi.',
 
+  // D75: los seis desafíos de S103, en su orden y sin tocar los once anteriores.
+  'levels.la-wifi-apagada.title': 'La WiFi apagada',
+  'levels.la-wifi-apagada.brief':
+    'El portátil y el móvil estaban conectados por WiFi, pero el router la tiene apagada y ninguno navega: apagarla desengancha a todos los equipos. Enciéndela y vuelve a conectar el portátil y el móvil.',
+  'levels.mas-rapido-en-5ghz.title': 'Más rápido en 5 GHz',
+  'levels.mas-rapido-en-5ghz.brief':
+    'El portátil navega, pero lo hace por 2,4 GHz: esa banda llega más lejos y va más lenta. Acércalo al router hasta que se conecte por 5 GHz, sin mover el router.',
+  'levels.dos-con-la-misma-ip.title': 'Dos con la misma IP',
+  'levels.dos-con-la-misma-ip.brief':
+    'Dos ordenadores llevan la misma IP puesta a mano, así que ninguno navega: dos equipos no pueden tener la misma dirección. Pasa uno a automática o dale una IP libre.',
+  'levels.el-repetidor-mal-puesto.title': 'El repetidor mal puesto',
+  'levels.el-repetidor-mal-puesto.brief':
+    'El repetidor está fuera del alcance del router, así que no se une a su red y el móvil sigue sin red. Mueve el repetidor: el router y el móvil se quedan donde están.',
+  'levels.se-acabaron-las-direcciones.title': 'Se acabaron las direcciones',
+  'levels.se-acabaron-las-direcciones.brief':
+    'El rango del DHCP tiene solo dos direcciones para los equipos que las piden, y el portátil lleva una IP manual de otra red: hay dos fallos a la vez. Amplía el rango y corrige esa IP.',
+  'levels.la-casa-con-tres-averias.title': 'La casa con tres averías',
+  'levels.la-casa-con-tres-averias.brief':
+    'Tres fallos, uno de cada tema: la WiFi del router está apagada, el móvil está fuera de su alcance y un ordenador tiene mal la puerta de enlace. Arréglalos todos; el router y el móvil no se mueven.',
+
   // D58: qué se practica en cada nivel, redactado a partir de su consigna y sus objetivos.
   'levels.enchufa-portatil.learn':
     'A conectar un equipo con cable y quién da salida a Internet.',
@@ -300,6 +328,18 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
     'A poner nombres a los equipos para reconocerlos en la red.',
   'levels.el-movil-del-fondo.learn':
     'A ampliar la cobertura WiFi con un repetidor cuando el router no llega.',
+  'levels.la-wifi-apagada.learn':
+    'A encender la WiFi del router y a volver a conectar cada equipo: apagarla los desengancha a todos.',
+  'levels.mas-rapido-en-5ghz.learn':
+    'Las dos bandas de la WiFi: la de 5 GHz es más rápida, pero llega menos lejos.',
+  'levels.dos-con-la-misma-ip.learn':
+    'A distinguir una IP manual de la que reparte el DHCP y a arreglar una IP repetida.',
+  'levels.el-repetidor-mal-puesto.learn':
+    'Que un repetidor solo repite si está dentro de la cobertura del router.',
+  'levels.se-acabaron-las-direcciones.learn':
+    'El rango del DHCP y las direcciones que no pertenecen a la subred.',
+  'levels.la-casa-con-tres-averias.learn':
+    'A diagnosticar varios fallos mezclados, uno de cada tema, paso a paso.',
 
   // D57: el diccionario del menú, con todas las analogías del panel.
   'dictionary.title': 'Diccionario de redes',

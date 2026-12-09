@@ -28,7 +28,7 @@ import {
 } from '../../domain/lab';
 import { levelsIn, type Level } from '../../domain/levels';
 
-/** The eleven levels as the domain builds them with no language at hand, which is English (D44). */
+/** The seventeen levels as the domain builds them with no language at hand, which is English (D44). */
 const LEVELS = levelsIn();
 import type { Result } from '../../domain/types';
 import { ES } from '../../i18n/es';
@@ -557,7 +557,9 @@ describe('GoalsPanel: the goals follow the lab (S69)', () => {
     expect(onCompleted).toHaveBeenCalledTimes(1);
   });
 
-  it('offers going back to the selector instead of a next level on the eleventh (S69, D71)', () => {
+  it('offers going back to the selector instead of a next level when there is none (S69, D71)', () => {
+    // The harness plays level 11 as the panel plays any level without a next one — `onNext` is
+    // null — and every level of the walk is completed, so the sentence of the whole walk is there.
     const level = levelOf('el-movil-del-fondo');
     renderPanel(level, solvedLevel11(), null, vi.fn(), {
       superados: LEVELS.map((entry) => entry.id),
@@ -573,10 +575,10 @@ describe('GoalsPanel: the goals follow the lab (S69)', () => {
 
   it('says the walk is over only when every level of LEVELS is completed (S67, R3-001)', () => {
     const level = levelOf('el-aula-rotulada');
-    // The tenth level is no longer the last of the order — the eleventh of D71 comes after it —,
-    // so the harness plays it as a level with a next one. The all-complete sentence, though, is
-    // about the eleven levels and not about being on the tenth: the jump of S67 lets a student
-    // land here with ten levels still pending.
+    // The tenth level is no longer the last of the order — eleven levels, the ones of D71 and D75,
+    // come after it —, so the harness plays it as a level with a next one. The all-complete
+    // sentence, though, is about the seventeen levels and not about being on the tenth: the jump
+    // of S67 lets a student land here with sixteen levels still pending.
     renderPanel(level, solvedLevel10(), vi.fn(), vi.fn(), {
       superados: ['el-aula-rotulada'],
       ultimo: level.id,
@@ -607,7 +609,7 @@ describe('GoalsPanel: the goals follow the lab (S69)', () => {
     expect(statusBanner()).toBeNull();
   });
 
-  it('ends the walk on the eleventh level, once the repeater is in place (D71)', () => {
+  it('ends a level that has no next one, once the repeater is in place (D71)', () => {
     const level = levelOf('el-movil-del-fondo');
     renderPanel(level, solvedLevel11(), null, vi.fn(), {
       superados: LEVELS.map((entry) => entry.id),
@@ -925,11 +927,11 @@ describe('the configuration levels of S74 in the app (S73, S74)', () => {
     await fill(user, ES['field.name'], 'PC-Docente');
 
     expect(within(goalsPanel()).getByRole('status').textContent).toBe(ES['levels.done']);
-    // Level 10 keeps its number and is no longer the end of the walk: the eleventh level of the
-    // repeater comes after it (D71), so going on is offered.
+    // Level 10 keeps its number and is no longer the end of the walk: the eleven levels of the
+    // repeater, the WiFi bands and the addresses come after it (D71, D75), so going on is offered.
     const next = within(goalsPanel()).getByRole('button', { name: ES['levels.next'] });
     expect(next).not.toBeNull();
-    // Ten levels are still pending, so the walk is not over and the panel does not say it is
+    // Sixteen levels are still pending, so the walk is not over and the panel does not say it is
     // (S67, R3-001).
     expect(within(goalsPanel()).queryByText(ES['levels.finishedAll'])).toBeNull();
 
@@ -942,9 +944,9 @@ describe('the configuration levels of S74 in the app (S73, S74)', () => {
     expect(loadLevelProgress().ultimo).toBe('el-movil-del-fondo');
   });
 
-  it('does not call the walk over while the eleventh level is still pending (R3-001)', async () => {
+  it('does not call the walk over while one level is still pending (R3-001)', async () => {
     const user = userEvent.setup();
-    // The ten levels before the repeater challenge were completed in earlier classes (S66).
+    // Every level but the repeater challenge was completed in earlier classes (S66).
     saveLevelProgress({
       superados: LEVELS.map((level) => level.id).filter((id) => id !== 'el-movil-del-fondo'),
       ultimo: 'la-red-del-otro-aula',

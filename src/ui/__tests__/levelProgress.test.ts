@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { levelsIn } from '../../domain/levels';
 
-/** The ten levels as the domain builds them with no language at hand, which is English (D44). */
+/** The seventeen levels as the domain builds them with no language at hand, which is English (D44). */
 const LEVELS = levelsIn();
 import {
   LEVEL_PROGRESS_STORAGE_KEY,
@@ -109,8 +109,8 @@ describe('levelProgress: starting from zero (S66)', () => {
 });
 
 /**
- * An id that is not one of the ten levels of `LEVELS` is not progress: it is dropped, and an
- * unknown «último» becomes nothing (S66, R3-003). Nothing of the payload is healed by hand: the
+ * An id that is not one of the seventeen levels of `LEVELS` is not progress: it is dropped, and
+ * an unknown «último» becomes nothing (S66, R3-003). Nothing of the payload is healed by hand: the
  * stored value goes through the same door the app reads on every mount.
  */
 describe('levelProgress: an id that is not a level is not progress (S66, R3-003)', () => {

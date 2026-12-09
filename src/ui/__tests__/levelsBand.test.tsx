@@ -87,6 +87,15 @@ function staysPut(language: typeof ES | typeof EN, ...names: string[]): string {
   return language['levels.goalStaysPut'].replace('{names}', joined);
 }
 
+/**
+ * The sentence of the goal that asks for a WiFi band (D77), with the band word of the language.
+ */
+function bandGoal(language: typeof ES | typeof EN, name: string, band: '2.4' | '5'): string {
+  return language['levels.goalBandIs']
+    .replace('{name}', name)
+    .replace('{band}', language[band === '5' ? 'band.5' : 'band.24']);
+}
+
 /** The cards of the selector, in the order they are drawn, in the language on screen. */
 function cards(): HTMLElement[] {
   return within(screen.getByRole('dialog'))
@@ -177,7 +186,7 @@ describe('every level says what it is practised with (D58)', () => {
       );
     }
 
-    // The same ten cards, in English, with the English line and never the Spanish one (S38).
+    // The same seventeen cards, in English, with the English line and never the Spanish one (S38).
     await user.click(screen.getByRole('button', { name: 'ENG' }));
 
     for (const id of LEVEL_IDS) {
@@ -200,7 +209,7 @@ describe('every level says what it is practised with (D58)', () => {
   });
 
   /**
-   * D71: the eleventh level carries a goal no other level has, and it has to read as a sentence
+   * D71: the eleventh level carries a goal few other levels have, and it has to read as a sentence
    * in both languages, with the names of the lab on screen and the conjunction of each one.
    */
   it('writes the «stay where the level put them» goal in both languages (D71)', async () => {
@@ -217,5 +226,25 @@ describe('every level says what it is practised with (D58)', () => {
     const englishBand = screen.getByRole('region', { name: EN['levels.panelTitle'] });
     expect(within(englishBand).getByText(staysPut(EN, 'Router', 'Móvil-1'))).not.toBeNull();
     expect(within(englishBand).queryByText(staysPut(ES, 'Router', 'Móvil-1'))).toBeNull();
+  });
+
+  /**
+   * D77: the band goal of level 13 reads as a sentence in both languages, and it names the band
+   * the level asks for — 5 GHz — while the panel writes the band of the language on screen.
+   */
+  it('writes the 5 GHz goal of level 13 in both languages (D77)', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await enterLevel(user, ES['levels.mas-rapido-en-5ghz.title']);
+
+    // The lab is Spanish, so the device wears the name the level just gave it.
+    expect(within(band()).getByText(bandGoal(ES, 'Portátil-1', '5'))).not.toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'ENG' }));
+
+    const englishBand = screen.getByRole('region', { name: EN['levels.panelTitle'] });
+    expect(within(englishBand).getByText(bandGoal(EN, 'Portátil-1', '5'))).not.toBeNull();
+    expect(within(englishBand).queryByText(bandGoal(ES, 'Portátil-1', '5'))).toBeNull();
   });
 });

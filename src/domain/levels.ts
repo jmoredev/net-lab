@@ -1,12 +1,16 @@
 import { computeStatus, effectiveMode } from './diagnostics';
+import { wifiLinkFor, type WifiBand } from './coverage';
 import {
   INTERNET_ID,
   addDevice,
   connectCable,
+  connectWifi,
   createLab,
   dhcpRangeIsValidFor,
   getDevice,
+  moveDevice,
   setAddressing,
+  setDhcpRange,
   setWifiEnabled,
   type Lab,
   type Result,
@@ -30,6 +34,16 @@ import { DEFAULT_DEVICE_NAMES, type DeviceKind, type DeviceNames, type Point } f
  * is exactly how the trick of «acércalo» is tried — while the panel says out loud, from the first
  * second, that the router and the phone have to stay where they are. The level teaches that a
  * repeater is the answer, instead of hiding the question.
+ *
+ * `band-is` is the seventh, added by D77 for level 13: it asks about the band a device navigates
+ * on, not about its way out of the lab, because the laptop of that level already navigates when
+ * it starts — on the slow band. The band is derived from the positions by `wifiLinkFor`, the same
+ * answer the panel and the circles read (D65), so this goal needs neither a new model field nor a
+ * new mutation either.
+ *
+ * `wifi-via` is the eighth, added by D82 after the native review of levels 12 and 15: it asks who
+ * serves a device on the WiFi, again through `wifiLinkFor`. Level 12 names the router, so a cable
+ * is not an answer, and level 15 names the repeater it already has, so a second one is not either.
  */
 export type Goal =
   | { kind: 'online'; deviceId: string }
@@ -37,7 +51,9 @@ export type Goal =
   | { kind: 'address-is'; deviceId: string; ip: string; gateway: string }
   | { kind: 'router-network'; lanIp: string; dhcpStart: number; dhcpEnd: number }
   | { kind: 'device-named'; deviceId: string; name: string }
-  | { kind: 'stays-put'; devices: readonly StaysPutDevice[] };
+  | { kind: 'stays-put'; devices: readonly StaysPutDevice[] }
+  | { kind: 'band-is'; deviceId: string; band: WifiBand }
+  | { kind: 'wifi-via'; deviceId: string; emitterId: string };
 
 /**
  * One device a `stays-put` goal holds in place: which device, and the point the level wrote into
@@ -72,9 +88,17 @@ export const LEVEL_IDS = [
   // D71: the challenge of the repeater, added after the ten of S72 and S74, which keep their
   // number: the eleven levels are one walk and the new one is its last step.
   'el-movil-del-fondo',
+  // D75: the six of S103, two of each tier, added at the end and in its order. The eleven that
+  // were here before keep both their id and their number, and so does their stored progress.
+  'la-wifi-apagada',
+  'mas-rapido-en-5ghz',
+  'dos-con-la-misma-ip',
+  'el-repetidor-mal-puesto',
+  'se-acabaron-las-direcciones',
+  'la-casa-con-tres-averias',
 ] as const;
 
-/** The eleven ids a level can have (S72, S74, D71), as a union the compiler checks (R2-004). */
+/** The seventeen ids a level can have (S72, S74, D71, D75), as a union the compiler checks. */
 export type LevelId = (typeof LEVEL_IDS)[number];
 
 /** Whether that string is the id of a level: an id nobody defines is not progress (S66). */
@@ -133,6 +157,16 @@ function isGoalMet(
   if (status === undefined) return false;
   if (goal.kind === 'online') return status.hasInternet;
   if (goal.kind === 'manual-online') return status.hasInternet && effectiveMode(device) === 'manual';
+  // D77: the band is the one `wifiLinkFor` derives from the positions right now, and it only
+  // counts while the device really navigates: a link on a device with no way out is not a band.
+  if (goal.kind === 'band-is') return status.hasInternet && wifiLinkFor(lab, device)?.band === goal.band;
+  // D82: the same link, read for the emitter that serves it instead of its band. `wifiLinkFor` only
+  // reads coverage, so the device also has to be joined: a cabled laptop in range is not on the WiFi.
+  if (goal.kind === 'wifi-via') {
+    return (
+      status.hasInternet && device.wifiAssociated && wifiLinkFor(lab, device)?.emitterId === goal.emitterId
+    );
+  }
   // The address has to be exactly the one asked for, put in by hand, and it has to work.
   return (
     status.hasInternet &&
@@ -208,6 +242,22 @@ const AT = {
   // its own circles. A single repeater, never two.
   farRouter: { x: 140, y: 200 },
   farPhone: { x: 860, y: 560 },
+  // D75 and D77: the laptop of level 13 starts 354 units from the router — 84 above the 270 of
+  // 5 GHz and 96 below the 450 of 2,4 GHz — so it navigates on the slow band. Dragged to
+  // { x: 700, y: 320 } — the point the solvability test drags it to — it stands 213 units away,
+  // 57 inside the small circle, and the goal turns green with no other action.
+  slowLaptop: { x: 820, y: 400 },
+  // D75 and D78: level 15, the misplaced repeater. The router sits at the left of the classroom
+  // and the phone at the back — 616 units away, out of the 450 circle and inside the 900 that one
+  // repeater bridges — while the repeater stands at the right edge, 580 from the router and
+  // therefore joined to nothing. The middle of the way, 308 from each end, is the spot that works.
+  repeaterRoomRouter: { x: 360, y: 200 },
+  misplacedRepeater: { x: 940, y: 200 },
+  // D75 and D80: level 17, the house with three faults. The same idea as level 15 with its own
+  // numbers — the phone is 584 units from the router, 134 above 2,4 GHz and well inside the 900
+  // of one repeater — and a PC under the router, out of the way of everything.
+  houseRouter: { x: 400, y: 200 },
+  housePc: { x: 200, y: 480 },
 } satisfies Record<string, Point>;
 
 /** Level 1: the router works and the laptop has no cable at all. */
@@ -355,14 +405,138 @@ function phoneAtTheBack(names: DeviceNames): Lab {
 }
 
 /**
+ * Level 12 (D76): the radio of the router is off and, because that is exactly what the switch
+ * does, both clients lost the association they had — neither of them navigates, and turning the
+ * radio back on does not bring the joins back.
+ */
+function wifiSwitchedOff(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.router, names);
+  const laptop = add('laptop', router.lab, AT.left, names);
+  const phone = add('phone', laptop.lab, AT.right, names);
+  const joined = associate(associate(withInternet(phone.lab, router.id), laptop.id), phone.id);
+  return unwrap(setWifiEnabled(joined, router.id, false));
+}
+
+/**
+ * Level 13 (D77): the laptop navigates — it is joined and the router reaches it — but it does so
+ * 354 units away, where only the 2,4 GHz circle arrives.
+ */
+function laptopOnTheSlowBand(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.router, names);
+  const laptop = add('laptop', router.lab, AT.slowLaptop, names);
+  return associate(withInternet(laptop.lab, router.id), laptop.id);
+}
+
+/**
+ * Level 14: two computers wired to the router and both carrying the same hand-set address, so
+ * neither of them navigates until one of the two gives it up (S103).
+ */
+function duplicateAddresses(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.router, names);
+  const first = add('desktop', router.lab, AT.left, names);
+  const second = add('desktop', first.lab, AT.middleLeft, names);
+  const wiredFirst = connect(
+    second.lab,
+    { deviceId: first.id, portId: 'eth' },
+    { deviceId: router.id, portId: 'lan1' },
+  );
+  const wiredBoth = connect(
+    wiredFirst,
+    { deviceId: second.id, portId: 'eth' },
+    { deviceId: router.id, portId: 'lan2' },
+  );
+  const online = withInternet(wiredBoth, router.id);
+  return manually(manually(online, first.id, '192.168.1.50'), second.id, '192.168.1.50');
+}
+
+/**
+ * Level 15 (D78): the phone at the back, joined once — back then, when it still stood under the
+ * router — and then carried out of reach, and a repeater at the wrong end of the classroom, 580
+ * units from the router and therefore joined to nothing. Moving the repeater is the answer, so
+ * the repeater is the only device the level leaves free to move.
+ */
+function misplacedRepeater(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.repeaterRoomRouter, names);
+  const phone = add('phone', router.lab, AT.middleLeft, names);
+  const joined = associate(phone.lab, phone.id);
+  const carriedToTheBack = moveDevice(joined, phone.id, AT.farPhone);
+  const repeater = add('repeater', carriedToTheBack, AT.misplacedRepeater, names);
+  return withInternet(repeater.lab, router.id);
+}
+
+/**
+ * Level 16 (D79): three computers on automatic addressing, a laptop with a hand-set address of
+ * another network, and a DHCP range of two addresses — 10 and 11 — for the three that ask for
+ * one. Two different faults on screen at once, and two repairs needed.
+ */
+function exhaustedRange(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.router, names);
+  const labSwitch = add('switch', router.lab, AT.switchDevice, names);
+  const first = add('desktop', labSwitch.lab, AT.left, names);
+  const second = add('desktop', first.lab, AT.middleLeft, names);
+  const third = add('desktop', second.lab, AT.middleRight, names);
+  const laptop = add('laptop', third.lab, AT.right, names);
+
+  const wiredSwitch = connect(
+    laptop.lab,
+    { deviceId: labSwitch.id, portId: 'p1' },
+    { deviceId: router.id, portId: 'lan1' },
+  );
+  const wiredFirst = connect(
+    wiredSwitch,
+    { deviceId: first.id, portId: 'eth' },
+    { deviceId: labSwitch.id, portId: 'p2' },
+  );
+  const wiredSecond = connect(
+    wiredFirst,
+    { deviceId: second.id, portId: 'eth' },
+    { deviceId: labSwitch.id, portId: 'p3' },
+  );
+  const wiredThird = connect(
+    wiredSecond,
+    { deviceId: third.id, portId: 'eth' },
+    { deviceId: labSwitch.id, portId: 'p4' },
+  );
+  const wiredLaptop = connect(
+    wiredThird,
+    { deviceId: laptop.id, portId: 'eth' },
+    { deviceId: router.id, portId: 'lan2' },
+  );
+  const ranged = unwrap(setDhcpRange(withInternet(wiredLaptop, router.id), 10, 11));
+  return manually(ranged, laptop.id, '192.168.2.50');
+}
+
+/**
+ * Level 17 (D80): the three faults of the house, one per theme. The radio of the router is off —
+ * and that is what dropped the join of the phone, which then stood, and still stands, 584 units
+ * away, out of reach of the router and inside the reach of one repeater — while the PC carries a
+ * gateway that is not the router's. The router and the phone may not move: the repeater is the
+ * answer to the distance.
+ */
+function houseWithThreeFaults(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.houseRouter, names);
+  const phone = add('phone', router.lab, AT.middleLeft, names);
+  const joined = associate(phone.lab, phone.id);
+  const carriedToTheBack = moveDevice(joined, phone.id, AT.farPhone);
+  const pc = add('desktop', carriedToTheBack, AT.housePc, names);
+  const wiredPc = connect(
+    pc.lab,
+    { deviceId: pc.id, portId: 'eth' },
+    { deviceId: router.id, portId: 'lan1' },
+  );
+  const wrongGateway = manually(wiredPc, pc.id, '192.168.1.60', '192.168.1.254');
+  return unwrap(setWifiEnabled(withInternet(wrongGateway, router.id), router.id, false));
+}
+
+/**
  * Every start lab and every goal of one language, built once and cached per language (D44):
- * `deviceNames('es')` and `deviceNames('en')` are stable objects, so the eleven levels of the
+ * `deviceNames('es')` and `deviceNames('en')` are stable objects, so the seventeen levels of the
  * language on screen are built the first time they are asked for and reused afterwards.
  */
 const CACHE = new WeakMap<DeviceNames, Level[]>();
 
 /**
- * The levels of S72, S74 and D71, as data, each with the difficulty it declares (S75). Every
+ * The levels of S72, S74, D71 and D75, as data, each with the difficulty it declares (S75). Every
  * start lab is built with the plain domain mutators — the same ones the student will use to
  * fix it — so a level is a lab the app itself could have produced, and every mistake in it is
  * a mistake the app allows. Titles and briefs live in the i18n catalogues (S71); the domain
@@ -402,6 +576,12 @@ function buildLevels(names: DeviceNames): Level[] {
   const LAB_9 = classroomInAnotherNetwork(names);
   const LAB_10 = unnamedClassroom(names);
   const LAB_11 = phoneAtTheBack(names);
+  const LAB_12 = wifiSwitchedOff(names);
+  const LAB_13 = laptopOnTheSlowBand(names);
+  const LAB_14 = duplicateAddresses(names);
+  const LAB_15 = misplacedRepeater(names);
+  const LAB_16 = exhaustedRange(names);
+  const LAB_17 = houseWithThreeFaults(names);
 
   return [
     { id: 'enchufa-portatil', order: 1, difficulty: 'easy', startLab: LAB_1, goals: [online(LAB_1, born('laptop', 1))] },
@@ -518,6 +698,100 @@ function buildLevels(names: DeviceNames): Level[] {
         },
       ],
     },
+    // D75 and D76: the six of S103, two of each tier. Level 12 asks for the radio of the router
+    // back — and for the two devices to join again — because switching it off dropped them.
+    {
+      id: 'la-wifi-apagada',
+      order: 12,
+      difficulty: 'easy',
+      startLab: LAB_12,
+      // D82: through the WiFi of the router, so cabling the laptop does not count as joining it.
+      goals: [
+        { kind: 'wifi-via', deviceId: idOf(LAB_12, born('laptop', 1)), emitterId: idOf(LAB_12, names.router) },
+        { kind: 'wifi-via', deviceId: idOf(LAB_12, born('phone', 1)), emitterId: idOf(LAB_12, names.router) },
+      ],
+    },
+    // D77: the laptop already navigates; what it does not do is use the fast band. The router may
+    // not move, so the only way is to walk the laptop in.
+    {
+      id: 'mas-rapido-en-5ghz',
+      order: 13,
+      difficulty: 'easy',
+      startLab: LAB_13,
+      goals: [
+        { kind: 'band-is', deviceId: idOf(LAB_13, born('laptop', 1)), band: '5' },
+        {
+          kind: 'stays-put',
+          devices: [{ deviceId: idOf(LAB_13, names.router), position: { ...AT.router } }],
+        },
+      ],
+    },
+    // The two computers of level 14 wear the same address and both goals are red until one of the
+    // two gives it up: automatic addressing or a free address are the two repairs of S103.
+    {
+      id: 'dos-con-la-misma-ip',
+      order: 14,
+      difficulty: 'medium',
+      startLab: LAB_14,
+      goals: [online(LAB_14, born('desktop', 1)), online(LAB_14, born('desktop', 2))],
+    },
+    // D78: the repeater is the only device free to move, and moving it into the coverage of the
+    // router is the whole answer — the phone was joined before it was carried to the back.
+    {
+      id: 'el-repetidor-mal-puesto',
+      order: 15,
+      difficulty: 'medium',
+      startLab: LAB_15,
+      goals: [
+        // D82: through the repeater the level already has, so adding a second one is not the answer.
+        {
+          kind: 'wifi-via',
+          deviceId: idOf(LAB_15, born('phone', 1)),
+          emitterId: idOf(LAB_15, born('repeater', 1)),
+        },
+        {
+          kind: 'stays-put',
+          devices: [
+            { deviceId: idOf(LAB_15, names.router), position: { ...AT.repeaterRoomRouter } },
+            { deviceId: idOf(LAB_15, born('phone', 1)), position: { ...AT.farPhone } },
+          ],
+        },
+      ],
+    },
+    // D79: every computer has to navigate, which takes the two repairs of the level: the range of
+    // the DHCP and the address that does not belong to the subnet.
+    {
+      id: 'se-acabaron-las-direcciones',
+      order: 16,
+      difficulty: 'hard',
+      startLab: LAB_16,
+      goals: [
+        online(LAB_16, born('desktop', 1)),
+        online(LAB_16, born('desktop', 2)),
+        online(LAB_16, born('desktop', 3)),
+        online(LAB_16, born('laptop', 1)),
+      ],
+    },
+    // D80: three faults, one per theme. The phone and the PC have to navigate and the router and
+    // the phone have to stay where the level put them, which leaves the repeater as the answer to
+    // the distance and the gateway as the third repair.
+    {
+      id: 'la-casa-con-tres-averias',
+      order: 17,
+      difficulty: 'hard',
+      startLab: LAB_17,
+      goals: [
+        online(LAB_17, born('phone', 1)),
+        online(LAB_17, born('desktop', 1)),
+        {
+          kind: 'stays-put',
+          devices: [
+            { deviceId: idOf(LAB_17, names.router), position: { ...AT.houseRouter } },
+            { deviceId: idOf(LAB_17, born('phone', 1)), position: { ...AT.farPhone } },
+          ],
+        },
+      ],
+    },
   ];
 }
 
@@ -557,6 +831,11 @@ function connect(lab: Lab, a: { deviceId: string; portId: string }, b: { deviceI
 /** The WAN line of the router: present in every level except the two that ask for it. */
 function withInternet(lab: Lab, routerId: string): Lab {
   return connect(lab, { deviceId: routerId, portId: 'wan' }, { deviceId: INTERNET_ID, portId: 'wan' });
+}
+
+/** A client joined to the WiFi of the router: the join a level needs before it breaks something else. */
+function associate(lab: Lab, deviceId: string): Lab {
+  return unwrap(connectWifi(lab, deviceId, true));
 }
 
 /** A manual address in another network: the student has to read it and see why it fails. */
