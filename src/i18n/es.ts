@@ -132,6 +132,8 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.zoomFit': 'Ajustar',
   'canvas.zoomFitLabel': 'Ajustar al espacio',
   'canvas.zoomPercent': '{percent} %',
+  // D98: el nombre accesible del botón de la mano, que convierte el arrastre en desplazamiento.
+  'canvas.pan': 'Mover el plano',
 
   // Las habitaciones del plano de un proyecto (D85): claves del catálogo, no literales.
   'room.entrada': 'Entrada',

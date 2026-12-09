@@ -23,12 +23,6 @@ export const ZOOM_STEPS = [60, 75, 90, 100, 125, 150, 200] as const;
  */
 export const MIN_ZOOM = 60;
 
-/**
- * Distance in CSS pixels a press has to travel before it is a pan and not a click (D98). The
- * pointer shakes a pixel or two on a plain click, and that press still deselects.
- */
-export const PAN_THRESHOLD = 4;
-
 /** A rectangle of the screen in CSS pixels, as `getBoundingClientRect` answers it. */
 export interface ScreenBox {
   left: number;
@@ -41,6 +35,17 @@ export interface ScreenBox {
 export interface ScreenSize {
   width: number;
   height: number;
+}
+
+/**
+ * What a scrolling viewport reports of itself, in CSS pixels (R3-001): the client box, which the
+ * bars shrink while the plan overflows, the offset box, which they never move, and the width of
+ * the border the offset box also counts.
+ */
+export interface ViewportMetrics {
+  client: ScreenSize;
+  offset: ScreenSize;
+  border: ScreenSize;
 }
 
 /**
@@ -75,6 +80,21 @@ export function fitPercent(available: ScreenSize): number {
   if (!(available.width > 0) || !(available.height > 0)) return MIN_ZOOM;
   const whole = Math.min(available.width / CANVAS.width, available.height / CANVAS.height) * 100;
   return Math.max(MIN_ZOOM, Math.floor(whole));
+}
+
+/**
+ * The room a viewport gives the plan once it no longer overflows (R3-001, D96).
+ *
+ * `clientWidth` and `clientHeight` shrink while the bars of S118 are on screen, so «Ajustar»
+ * measured a zone 15 px smaller than the one the fitted plan would get and landed a whole
+ * percent short. The offset box is the border box, which no bar moves, so it tells the room of
+ * the free viewport; its border is taken out because the client box never counted it. A zone
+ * that is not laid out at all answers the client box, which is the only measurement there is.
+ */
+export function roomOfViewport({ client, offset, border }: ViewportMetrics): ScreenSize {
+  const width = offset.width > border.width ? offset.width - border.width : client.width;
+  const height = offset.height > border.height ? offset.height - border.height : client.height;
+  return { width: Math.max(0, width), height: Math.max(0, height) };
 }
 
 /** The step «+» goes to from `percent`, or `null` at the top, where the button is disabled. */

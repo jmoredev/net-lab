@@ -449,7 +449,8 @@ body {
 
 /* D97: the zone is the frame of the plan. It holds the caption, the scrollable viewport and the
    small group of the zoom, which floats in its bottom right corner — hence the positioning
-   context — and never scrolls away with the plan. */
+   context — and never scrolls away with the plan. D98: nothing on the plan is text to select, so
+   a drag over the canvas never paints the caption of a device blue instead of moving anything. */
 .canvas-zone {
   position: relative;
   display: flex;
@@ -460,6 +461,8 @@ body {
   min-height: 0;
   padding: 12px;
   overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .canvas-zone__caption {
@@ -483,9 +486,10 @@ body {
   border-radius: var(--radius);
 }
 
-/* D98: the cursor promises a drag only when the plan does not fit; while it is dragged, it says
-   so with the closed hand. */
-.canvas-zone__viewport--pannable {
+/* D98: the cursor promises a drag only while the hand is on (L8: with it off, dragging the
+   background is the cable gesture of the course); while the plan follows the pointer, it says so
+   with the closed hand. */
+.canvas-zone__viewport--hand {
   cursor: grab;
 }
 
@@ -493,9 +497,15 @@ body {
   cursor: grabbing;
 }
 
+/* D98: with the hand on, nothing inside the plan offers another cursor — a device, a socket and
+   a cable all scroll the plan with the open hand, which closes while it drags. */
+.canvas-zone__viewport--hand .canvas * {
+  cursor: inherit;
+}
+
 /* D96: the size of the drawing is its scale, in CSS pixels, written inline; at 100 % one unit of
-   the canvas is one pixel. touch-action stays off the browser's gestures so a device and the
-   background are both dragged with the same pointer path. */
+   the canvas is one pixel. touch-action stays off the browser's gestures so a device, a cable and
+   the plan of D98 are all dragged with the same pointer path. */
 /* A plan smaller than its frame sits in the middle; the auto margins collapse to zero once it
    overflows, so scrolling still reaches every edge. */
 .canvas {
@@ -551,6 +561,18 @@ body {
   outline-offset: 2px;
 }
 
+/* D98: the hand of the group, pressed or not. The state is never colour alone — the button
+   carries `aria-pressed` — but the pressed hand does show itself as engaged. */
+.canvas-zoom__icon {
+  display: block;
+  pointer-events: none;
+}
+
+.canvas-zoom__button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--bg);
+}
+
 .canvas-zoom__percent {
   margin: 0;
   min-width: 52px;
@@ -561,7 +583,7 @@ body {
 }
 
 /* D98: the empty message is a drawing, not a target: the press under it is a press on the
-   background, so an empty lab is panned like any other. */
+   background, so an empty lab is dragged with the hand like any other. */
 .canvas__empty {
   pointer-events: none;
 }

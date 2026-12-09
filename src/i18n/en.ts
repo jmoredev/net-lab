@@ -124,6 +124,8 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.zoomFit': 'Fit',
   'canvas.zoomFitLabel': 'Fit to space',
   'canvas.zoomPercent': '{percent}%',
+  // D98: the accessible name of the hand button, which turns a drag into a scroll.
+  'canvas.pan': 'Pan the plan',
 
   // The rooms of the floor plan of a project (D85): catalogue keys, never literals.
   'room.entrada': 'Hall',

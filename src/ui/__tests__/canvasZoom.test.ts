@@ -10,13 +10,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   MIN_ZOOM,
-  PAN_THRESHOLD,
   ZOOM_STEPS,
   canvasSizeAt,
   clientToCanvas,
   fitPercent,
   nextZoomStep,
   previousZoomStep,
+  roomOfViewport,
 } from '../canvasZoom';
 import { CANVAS } from '../geometry';
 
@@ -146,8 +146,40 @@ describe('the one conversion between the pointer and the canvas (D99)', () => {
     // jsdom and a hidden element report an empty box; the canvas is then at its origin.
     expect(clientToCanvas(300, 200, { left: 0, top: 0, width: 0, height: 0 })).toEqual({ x: 0, y: 0 });
   });
+});
 
-  it('separates a pan from a click with four pixels (D98)', () => {
-    expect(PAN_THRESHOLD).toBe(4);
+describe('the room «Ajustar» measures (R3-001)', () => {
+  it('reads the free viewport of a zone that is showing its own bars', () => {
+    // A zone of 900×600 with both bars on screen: the client box is the one a browser reports
+    // while the plan overflows, and the border box is the room it gets once it does not.
+    const scrolling = {
+      client: { width: 900 - 15, height: 600 - 15 },
+      offset: { width: 900, height: 600 },
+      border: { width: 2, height: 2 },
+    };
+    expect(roomOfViewport(scrolling)).toEqual({ width: 898, height: 598 });
+    // And that room is the one of the same zone with no bars at all.
+    const free = { client: { width: 898, height: 598 }, offset: { width: 900, height: 600 }, border: { width: 2, height: 2 } };
+    expect(roomOfViewport(free)).toEqual(roomOfViewport(scrolling));
+    // The bars must not cost a whole percent: it is the 72 % of the free zone, not 71 %.
+    expect(fitPercent(roomOfViewport(scrolling))).toBe(72);
+  });
+
+  it('falls back to the client box when the zone is not laid out', () => {
+    // A hidden zone reports an empty offset box; the client one is all there is to measure.
+    expect(
+      roomOfViewport({
+        client: { width: 700, height: 430 },
+        offset: { width: 0, height: 0 },
+        border: { width: 0, height: 0 },
+      }),
+    ).toEqual({ width: 700, height: 430 });
+    expect(
+      roomOfViewport({
+        client: { width: 0, height: 0 },
+        offset: { width: 2, height: 2 },
+        border: { width: 2, height: 2 },
+      }),
+    ).toEqual({ width: 0, height: 0 });
   });
 });

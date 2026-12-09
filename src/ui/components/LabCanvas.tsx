@@ -19,12 +19,13 @@ import type { Lang, MessageParams, UiKey } from '../../i18n/types';
 import { ROUND_TRIP_MS, pointAlong, roundTripProgress, routePolyline, routeSegments, type Travel } from '../animation';
 import {
   MIN_ZOOM,
-  PAN_THRESHOLD,
   canvasSizeAt,
   clientToCanvas,
   fitPercent,
   nextZoomStep,
   previousZoomStep,
+  roomOfViewport,
+  type ScreenSize,
 } from '../canvasZoom';
 import { deviceLabel, portLabel } from '../format';
 import {
@@ -77,12 +78,6 @@ const DELETE_BADGE_RADIUS = 9;
 /** Dash pattern of the fictitious wireless leg (S23): there is no cable to draw. */
 const WIFI_DASH = '7 6';
 const TRASH_SELECTOR = '[data-drop="trash"]';
-/**
- * What the pointer may press to drag the plan like a map (S116, D98): the empty background of
- * the canvas and nothing else. The decorative plan of a level lets the pointer through to that
- * background, so a press on a room pans it exactly as a press on the void does.
- */
-const PAN_SURFACE_SELECTOR = '[data-pan-surface]';
 
 export interface LabCanvasProps {
   state: LabState;
@@ -111,14 +106,12 @@ export interface LabCanvasProps {
   resetZoomKey: number;
 }
 
-/** A press of the background that moves the plan, from the moment it starts (D98). */
+/** A press that moves the plan while the hand is on (S116, D98). */
 interface PanStart {
   x: number;
   y: number;
   scrollLeft: number;
   scrollTop: number;
-  /** True once the pointer travelled past the threshold: from then on it is a pan. */
-  moved: boolean;
 }
 
 interface Tooltip {
@@ -155,8 +148,6 @@ export function LabCanvas({
   const dragRef = useRef<{ id: string; offset: Point } | null>(null);
   const cableDragRef = useRef<{ from: PortRef; anchor: Point } | null>(null);
   const panRef = useRef<PanStart | null>(null);
-  /** True once the press of the background became a drag: that press is not a click (D98). */
-  const panMovedRef = useRef(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [cableDrag, setCableDrag] = useState<{ from: Point; to: Point } | null>(null);
   /** Port under the pointer or holding the focus: it is ringed and named (D59). */
@@ -168,9 +159,11 @@ export function LabCanvas({
    * (D100). At 100 % one unit of the canvas is one CSS pixel.
    */
   const [zoom, setZoom] = useState({ percent: MIN_ZOOM, fit: true });
+  /** D98: the hand is on, so a drag anywhere on the plan scrolls it and nothing else. */
+  const [hand, setHand] = useState(false);
   const [panning, setPanning] = useState(false);
-  /** D98: there is something to pan only while the scaled plan does not fit in the zone. */
-  const [canPan, setCanPan] = useState(false);
+  /** D98: there is something to move only while the scaled plan does not fit in the zone. */
+  const [overflows, setOverflows] = useState(false);
   const { t, lang } = useI18n();
   const { lab } = state;
   const isEmpty = lab.devices.every((device) => device.kind === 'internet');
@@ -250,19 +243,23 @@ export function LabCanvas({
   /**
    * The scale «Ajustar» picks now (D96): the whole canvas in the room of the zone, and never
    * under the legible minimum of S117. It is also what a newly loaded lab gets (D100).
+   *
+   * R3-001: the room is the one the plan gets once it no longer overflows, not the client box of
+   * a zone that is showing the bars of its own overflow, which is a scrollbar narrower and
+   * shorter and used to cost a whole percent of the scale.
    */
   const fitToZone = useCallback(() => {
     const viewport = viewportRef.current;
-    const room =
-      viewport === null
-        ? { width: 0, height: 0 }
-        : { width: viewport.clientWidth, height: viewport.clientHeight };
+    const room: ScreenSize =
+      viewport === null ? { width: 0, height: 0 } : measureRoom(viewport);
     setZoom({ percent: fitPercent(room), fit: true });
   }, []);
 
-  // D100: a new lab — a level, the example, an import, an emptied lab — starts at «Ajustar».
+  // D100: a new lab — a level, the example, an import, an emptied lab — starts at «Ajustar»,
+  // and D98: it starts with the hand up, like any other state of the visit.
   useLayoutEffect(() => {
     fitToZone();
+    setHand(false);
   }, [fitToZone, resetZoomKey]);
 
   // D100: while the scale follows the room, a window that changes size re-fits; a scale the
@@ -274,12 +271,13 @@ export function LabCanvas({
     return () => window.removeEventListener('resize', refit);
   }, [zoom.fit, fitToZone]);
 
-  // D98: the cursor only promises a pan when the scaled plan really does not fit.
+  // D98: the hand only promises a drag when the scaled plan really does not fit, and it lets go
+  // as soon as the plan fits again — «Ajustar», a bigger window, a smaller scale.
   useLayoutEffect(() => {
     const viewport = viewportRef.current;
     if (viewport === null) return;
     const update = () => {
-      setCanPan(
+      setOverflows(
         viewport.scrollWidth > viewport.clientWidth || viewport.scrollHeight > viewport.clientHeight,
       );
     };
@@ -287,6 +285,20 @@ export function LabCanvas({
     window.addEventListener('resize', update);
     return () => window.removeEventListener('resize', update);
   }, [zoom.percent]);
+
+  useEffect(() => {
+    if (!overflows) setHand(false);
+  }, [overflows]);
+
+  // D98: Escape leaves the hand, as it closes what the keyboard opened.
+  useEffect(() => {
+    if (!hand) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setHand(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [hand]);
 
   /**
    * Screen coordinates to canvas coordinates (D99), through the one function of `canvasZoom`:
@@ -315,76 +327,36 @@ export function LabCanvas({
     if (previous !== null) zoomTo(previous);
   }
 
-  // D98: a press released anywhere — also outside the plan, before the threshold captured the
-  // pointer — is over. Without this, the next move over the plan with a button down (a cable or a
-  // control dragged across it) would pan by the stale start of the finished press.
-  useEffect(() => {
-    function forgetPress(): void {
-      if (panRef.current === null) return;
-      panRef.current = null;
-      setPanning(false);
-    }
-    window.addEventListener('pointerup', forgetPress);
-    window.addEventListener('pointercancel', forgetPress);
-    return () => {
-      window.removeEventListener('pointerup', forgetPress);
-      window.removeEventListener('pointercancel', forgetPress);
-    };
-  }, []);
-
   /**
-   * A press on the empty plan starts a possible pan (S116, S118, D98). It is only a possible one:
-   * until the pointer travels past the threshold nothing moves and the release is still a click
-   * that deselects. Devices, sockets, cables and the controls never get here: the press has to
-   * land on a pan surface.
+   * A press while the hand is on begins a pan wherever it lands (S116, D98): on the void, on a
+   * device, on a socket or on a cable. With the hand off nothing here runs and every gesture is
+   * the one of the canvas before the zoom: a device drags, a cable starts, a click deselects.
    */
-  function pressBackground(event: ReactPointerEvent<SVGSVGElement>): void {
-    // A new press begins: nothing of a previous one — even one released outside the canvas —
-    // survives into it, so no stray move can pan while a device is being dragged.
-    panRef.current = null;
-    panMovedRef.current = false;
-    setPanning(false);
+  function pressPlan(event: ReactPointerEvent<SVGSVGElement>): void {
+    if (!hand || event.button !== 0) return;
     const viewport = viewportRef.current;
-    if (viewport === null || event.button !== 0) return;
-    const target = event.target as Element | null;
-    if (target === null || target.closest(PAN_SURFACE_SELECTOR) === null) return;
-    if (!canPan) return;
+    if (viewport === null) return;
     panRef.current = {
       x: event.clientX,
       y: event.clientY,
       scrollLeft: viewport.scrollLeft,
       scrollTop: viewport.scrollTop,
-      moved: false,
     };
+    setPanning(true);
+    event.currentTarget.setPointerCapture(event.pointerId);
   }
 
-  /** The press travels: past the threshold it pans the zone, and only then does it capture. */
-  function moveBackground(event: ReactPointerEvent<SVGSVGElement>): void {
+  /** The hand travels: the zone follows the pointer pixel for pixel (D98). */
+  function movePlan(event: ReactPointerEvent<SVGSVGElement>): void {
     const pan = panRef.current;
     const viewport = viewportRef.current;
     if (pan === null || viewport === null) return;
-    // Released outside the canvas before the capture: the stray move of a finished press.
-    if (event.buttons === 0) {
-      panRef.current = null;
-      setPanning(false);
-      return;
-    }
-    const dx = event.clientX - pan.x;
-    const dy = event.clientY - pan.y;
-    if (!pan.moved) {
-      if (Math.hypot(dx, dy) < PAN_THRESHOLD) return;
-      pan.moved = true;
-      panMovedRef.current = true;
-      setPanning(true);
-      // Captured once it is a drag, never before: a plain click keeps reaching the background.
-      event.currentTarget.setPointerCapture(event.pointerId);
-    }
-    viewport.scrollLeft = pan.scrollLeft - dx;
-    viewport.scrollTop = pan.scrollTop - dy;
+    viewport.scrollLeft = pan.scrollLeft - (event.clientX - pan.x);
+    viewport.scrollTop = pan.scrollTop - (event.clientY - pan.y);
   }
 
   /** The press ends, or is cancelled: the zone stops following the pointer (D98). */
-  function releaseBackground(event: ReactPointerEvent<SVGSVGElement>): void {
+  function releasePlan(event: ReactPointerEvent<SVGSVGElement>): void {
     if (panRef.current === null) return;
     panRef.current = null;
     setPanning(false);
@@ -422,7 +394,9 @@ export function LabCanvas({
    * travels to the group, so the device is selected and configured as any other.
    */
   function pressDevice(event: ReactPointerEvent<SVGGElement>, device: Device) {
-    if (busy) return;
+    // D98: with the hand on the plan takes the press, so no device is picked up and no cable
+    // starts; the event goes on to the canvas, which scrolls.
+    if (busy || hand) return;
     const anchor = portAt(device, event.clientX, event.clientY);
     if (anchor !== null && portIsFree(lab, device.id, anchor.portId)) {
       cableDragRef.current = {
@@ -541,7 +515,7 @@ export function LabCanvas({
           corner of the zone, so they never leave the screen. */}
       <div
         ref={viewportRef}
-        className={`canvas-zone__viewport${canPan ? ' canvas-zone__viewport--pannable' : ''}${
+        className={`canvas-zone__viewport${hand ? ' canvas-zone__viewport--hand' : ''}${
           panning ? ' canvas-zone__viewport--panning' : ''
         }`}
       >
@@ -552,10 +526,10 @@ export function LabCanvas({
           viewBox={`0 0 ${CANVAS.width} ${CANVAS.height}`}
           role="application"
           aria-label={t('canvas.description')}
-          onPointerDown={pressBackground}
-          onPointerMove={moveBackground}
-          onPointerUp={releaseBackground}
-          onPointerCancel={releaseBackground}
+          onPointerDown={pressPlan}
+          onPointerMove={movePlan}
+          onPointerUp={releasePlan}
+          onPointerCancel={releasePlan}
           onDragOver={(event) => {
             event.preventDefault();
             event.dataTransfer.dropEffect = 'copy';
@@ -564,18 +538,14 @@ export function LabCanvas({
         >
             <rect
               className="canvas__background"
-              data-pan-surface=""
               x={0}
               y={0}
               width={CANVAS.width}
               height={CANVAS.height}
               onClick={() => {
-                if (busy) return;
-                // D98: a press that dragged the plan is not a click, so it does not deselect.
-                if (panMovedRef.current) {
-                  panMovedRef.current = false;
-                  return;
-                }
+                // D98: with the hand on a click on the plan is the end of a drag, never a
+                // deselect — and without it, this is the deselect it always was.
+                if (busy || hand) return;
                 dispatch({ type: 'select', id: null });
                 dispatch({ type: 'select-link', linkId: null });
               }}
@@ -616,8 +586,14 @@ export function LabCanvas({
                       from: nameOf(t, lab, link.a.deviceId),
                       to: nameOf(t, lab, link.b.deviceId),
                     })}
-                    onPointerDown={(event) => event.stopPropagation()}
+                    onPointerDown={(event) => {
+                      // D98: with the hand on the press belongs to the plan, so the cable never
+                      // swallows it.
+                      if (hand) return;
+                      event.stopPropagation();
+                    }}
                     onClick={(event) => {
+                      if (hand) return;
                       event.stopPropagation();
                       if (busy) return;
                       dispatch({ type: 'select-link', linkId: link.id });
@@ -724,7 +700,9 @@ export function LabCanvas({
                 }}
                 onClick={(event) => {
                   event.stopPropagation();
-                  if (busy) return;
+                  // D98: with the hand on a press on a device is the start of a scroll, so it
+                  // neither picks the device nor changes the selection.
+                  if (busy || hand) return;
                   dispatch({ type: 'select', id: device.id });
                 }}
               >
@@ -842,7 +820,7 @@ export function LabCanvas({
               aria-label={t('canvas.deleteCable')}
               onClick={(event) => {
                 event.stopPropagation();
-                if (busy) return;
+                if (busy || hand) return;
                 dispatch({ type: 'disconnect-cable', linkId: selectedLink.id });
               }}
             >
@@ -928,8 +906,47 @@ export function LabCanvas({
         >
           {t('canvas.zoomFit')}
         </button>
+        {/* D98: the hand turns a drag into a scroll. It is only offered while there is something
+            to move, and it holds its state in `aria-pressed`, never in colour alone. */}
+        <button
+          type="button"
+          className="canvas-zoom__button canvas-zoom__button--hand"
+          aria-label={t('canvas.pan')}
+          aria-pressed={hand}
+          disabled={!overflows}
+          onClick={() => setHand((on) => !on)}
+        >
+          <HandIcon />
+        </button>
       </div>
     </section>
+  );
+}
+
+/**
+ * The hand of D98, drawn rather than written: the button says «Mover el plano» in its accessible
+ * name, so the drawing needs neither a word nor a reader.
+ */
+function HandIcon() {
+  return (
+    <svg
+      className="canvas-zoom__icon"
+      viewBox="0 0 24 24"
+      width={20}
+      height={20}
+      aria-hidden="true"
+      focusable="false"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M7 12.5V8.5a1.5 1.5 0 0 1 3 0V12" />
+      <path d="M10 11.5V6.5a1.5 1.5 0 0 1 3 0V12" />
+      <path d="M13 11.5V7.5a1.5 1.5 0 0 1 3 0V12" />
+      <path d="M16 12V9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.4a6 6 0 0 1-6-6v-2.6a1.5 1.5 0 0 1 3 0V14" />
+    </svg>
   );
 }
 
@@ -1128,6 +1145,28 @@ function isOverTrash(clientX: number, clientY: number): boolean {
 
 function nameOf(t: Translate, lab: Lab, deviceId: string): string {
   return getDevice(lab, deviceId)?.name ?? t('canvas.unknownDevice');
+}
+
+/**
+ * The room the plan gets inside its zone once it stops overflowing (R3-001), read from the
+ * viewport itself: its border box and its border, which no scrollbar moves, instead of a client
+ * box the bars of S118 shrink while «Ajustar» is being asked. jsdom applies no sheet, so the
+ * border it reports is empty and the offset box is the room.
+ */
+function measureRoom(viewport: HTMLElement): ScreenSize {
+  const style = typeof window.getComputedStyle === 'function' ? window.getComputedStyle(viewport) : null;
+  const px = (value: string | null | undefined): number => {
+    const number = Number.parseFloat(value ?? '');
+    return Number.isFinite(number) ? number : 0;
+  };
+  return roomOfViewport({
+    client: { width: viewport.clientWidth, height: viewport.clientHeight },
+    offset: { width: viewport.offsetWidth, height: viewport.offsetHeight },
+    border: {
+      width: px(style?.borderLeftWidth) + px(style?.borderRightWidth),
+      height: px(style?.borderTopWidth) + px(style?.borderBottomWidth),
+    },
+  });
 }
 
 /** Some students ask their system for less motion; then the route shows without the marker. */

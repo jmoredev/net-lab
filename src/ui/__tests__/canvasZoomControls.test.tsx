@@ -174,12 +174,14 @@ describe('the zoom controls (D97)', () => {
 
     const group = zoomGroup();
     const buttons = Array.from(group.querySelectorAll('button'));
-    expect(buttons).toHaveLength(3);
+    expect(buttons).toHaveLength(4);
     for (const button of buttons) expect(button.getAttribute('type')).toBe('button');
 
     expect(zoomButton(ES['canvas.zoomOut'])).not.toBeNull();
     expect(zoomButton(ES['canvas.zoomIn'])).not.toBeNull();
     expect(zoomButton(ES['canvas.zoomFitLabel'])).not.toBeNull();
+    // D98: the hand lives in the same group, as one more button of it.
+    expect(zoomButton(ES['canvas.pan'])).not.toBeNull();
     expect(percentOnScreen()).toBe('72 %');
     // The percentage is announced without interrupting: the fit of D96 lands on 72 here.
     expect(group.querySelector('[aria-live="polite"]')?.textContent).toBe('72 %');
@@ -235,6 +237,24 @@ describe('the zoom controls (D97)', () => {
     expect(viewportOf(container).scrollLeft).toBe(0);
   });
 
+  it('«Ajustar» measures the room the plan gets once its own bars are gone (R3-001)', async () => {
+    setCanvasZone({ width: 900, height: 600 });
+    const { user } = renderApp();
+    // The zone fits the whole plan at 72 %: no bar is showing while it is measured.
+    expect(percentOnScreen()).toBe('72 %');
+
+    // A scale the student chose, and one that overflows both ways: the bars are on and the
+    // viewport they shrink is 15 px narrower and 15 px shorter than the room it really has.
+    await user.click(zoomButton(ES['canvas.zoomIn']));
+    await user.click(zoomButton(ES['canvas.zoomIn']));
+    expect(percentOnScreen()).toBe('90 %');
+
+    // Measured from a zone that is scrolling, the same «Ajustar» must land on the same 72 %.
+    await user.click(zoomButton(ES['canvas.zoomFitLabel']));
+    expect(percentOnScreen()).toBe('72 %');
+    expect(canvasElement().style.width).toBe('892.8px');
+  });
+
   it('names the controls in English and writes the percentage the English way', async () => {
     const { user } = renderApp();
     await user.click(screen.getByRole('button', { name: ES['lang.en'] }));
@@ -243,6 +263,7 @@ describe('the zoom controls (D97)', () => {
     expect(zoomButton('Zoom out')).not.toBeNull();
     expect(zoomButton('Zoom in')).not.toBeNull();
     expect(zoomButton('Fit to space')).not.toBeNull();
+    expect(zoomButton('Pan the plan')).not.toBeNull();
     expect(percentOnScreen('Canvas zoom')).toBe('72%');
   });
 });
@@ -326,76 +347,11 @@ describe('the pointer under a scale that is not 1 (D99)', () => {
 });
 
 /* ------------------------------------------------------------------------------------
- * D98: panning the empty background, and the click that still deselects
+ * D98: without the hand, the plan never follows the pointer
  * ---------------------------------------------------------------------------------- */
 
-describe('panning by dragging the background (D98)', () => {
-  it('scrolls the plan when the drag passes four pixels and keeps the selection', async () => {
-    setCanvasZone({ width: 1240, height: 800 });
-    const { user, container } = renderApp();
-    await user.click(zoomButton(ES['canvas.zoomIn']));
-    const viewport = viewportOf(container);
-
-    const internet = deviceGroup(container, 'Internet');
-    fireEvent.click(internet);
-    expect(internet.querySelector('.device__selection')).not.toBeNull();
-
-    const background = container.querySelector('.canvas__background');
-    if (background === null) throw new Error('the canvas draws no background');
-    const start = { x: 400, y: 320 };
-    pointer('pointerDown', background, start);
-    pointer('pointerMove', background, { x: 340, y: 280 });
-    expect(viewport.className).toContain('canvas-zone__viewport--panning');
-    pointer('pointerUp', background, { x: 340, y: 280 });
-
-    // The plan followed the pointer: 60 px to the right and 40 px down.
-    expect(viewport.scrollLeft).toBe(60);
-    expect(viewport.scrollTop).toBe(40);
-    expect(viewport.className).not.toContain('canvas-zone__viewport--panning');
-
-    // A browser sends a click after the release; the drag is not a deselect.
-    fireEvent.click(background);
-    expect(internet.querySelector('.device__selection')).not.toBeNull();
-  });
-
-  it('still deselects when the press does not move past the threshold', async () => {
-    setCanvasZone({ width: 1240, height: 800 });
-    const { user, container } = renderApp();
-    await user.click(zoomButton(ES['canvas.zoomIn']));
-    const viewport = viewportOf(container);
-
-    const internet = deviceGroup(container, 'Internet');
-    fireEvent.click(internet);
-    expect(internet.querySelector('.device__selection')).not.toBeNull();
-
-    const background = container.querySelector('.canvas__background');
-    if (background === null) throw new Error('the canvas draws no background');
-    const start = { x: 400, y: 320 };
-    pointer('pointerDown', background, start);
-    pointer('pointerMove', background, { x: start.x + 2, y: start.y + 1 });
-    pointer('pointerUp', background, { x: start.x + 2, y: start.y + 1 });
-    expect(viewport.scrollLeft).toBe(0);
-    expect(viewport.scrollTop).toBe(0);
-
-    fireEvent.click(background);
-    expect(internet.querySelector('.device__selection')).toBeNull();
-  });
-
-  it('offers the grab cursor only when the plan does not fit', async () => {
-    setCanvasZone({ width: 1240, height: 800 });
-    const { user, container } = renderApp();
-    const viewport = viewportOf(container);
-
-    // At 100 % the whole plan is in the zone: there is nothing to drag.
-    expect(percentOnScreen()).toBe('100 %');
-    expect(viewport.className).not.toContain('canvas-zone__viewport--pannable');
-
-    await user.click(zoomButton(ES['canvas.zoomIn']));
-    expect(percentOnScreen()).toBe('125 %');
-    expect(viewport.className).toContain('canvas-zone__viewport--pannable');
-  });
-
-  it('does not pan when the press lands on a device', async () => {
+describe('a press on a device without the hand (D98)', () => {
+  it('moves the device and leaves the plan where it was', async () => {
     setCanvasZone({ width: 1240, height: 800 });
     const { user, container } = renderApp();
     await addDevice(user, ES['kind.router']);
@@ -427,8 +383,8 @@ describe('the frame of the plan in the stylesheet (D97, D98)', () => {
     // The zone is the positioning context of the group, so the controls never scroll away.
     expect(propertyOf('.canvas-zone', 'position')).toBe('relative');
     expect(propertyOf('.canvas-zoom', 'position')).toBe('absolute');
-    // D98: grab only when there is something to pan, and the closed hand while dragging.
-    expect(propertyOf('.canvas-zone__viewport--pannable', 'cursor')).toBe('grab');
+    // D98: grab only with the hand on, and the closed hand while it drags.
+    expect(propertyOf('.canvas-zone__viewport--hand', 'cursor')).toBe('grab');
     expect(propertyOf('.canvas-zone__viewport--panning', 'cursor')).toBe('grabbing');
     // D96: the size of the drawing comes from the scale, never from the sheet.
     expect(propertyOf('.canvas', 'width')).toBeUndefined();
