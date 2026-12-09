@@ -28,6 +28,8 @@ Estado: el usuario aprobó S110–S113 (L1–L2). D89–D94 son decisiones del o
 - «Banda rápida»: «La Smart TV navega por 5 GHz (vídeo en streaming). Ya existe el objetivo.»
 - «Nombres claros»: «Equipos renombrados con sentido («Impresora-Estudio»). Ya existe el objetivo.»
 
+**S114 — El lienzo en un portátil de 14 pulgadas.** «He abierto el primer proyecto del piso de estudiantes y casi no se me ve en canvas en mi portatil de 14 pulgadas. Hay tanto texto explicativo arriba que lo otro se achica mucho». Solución elegida: «Panel compacto y plegable (Recomendado)». Descripción aceptada: «Una cabecera de 1–2 filas: título, dificultad, «2/4 objetivos» y ★☆☆; los objetivos como fichas pequeñas en una fila. El enunciado se despliega con «Ver enunciado» (abierto al entrar) y un botón pliega todo a una línea. El lienzo pasa de ~250 a ~550 px.»
+
 ## Decisiones
 
 **D89 — Solo los proyectos.** Las estrellas y los objetivos de buen diseño son solo de los niveles con `category: 'project'`. Los 17 desafíos clásicos no cambian: ni objetivos, ni tarjeta, ni progreso.
@@ -58,6 +60,14 @@ Cada casa tiene un test de resolubilidad que llega a las 3 estrellas.
 - La tarjeta del proyecto en el diálogo de Desafíos muestra su mejor marca.
 - El README lo documenta.
 
+**D95 — El panel compacto (S114).** Es el mismo `GoalsPanel` para todos los niveles, clásicos y proyectos.
+- **Cabecera** de una fila: título, insignia de dificultad (y la etiqueta «Proyecto» si lo es), progreso «2/4 objetivos» / "2/4 goals", las estrellas con su texto (solo en los proyectos, D89) y dos botones con `aria-expanded`: «Ver enunciado» / «Ocultar enunciado» y «Plegar» / «Desplegar».
+- **Enunciado**: el texto del nivel y «Qué vas a practicar». Está abierto al entrar en un nivel y se puede cerrar; ese estado no se guarda.
+- **Objetivos**: fichas compactas que se reparten en filas por el ancho disponible, sin dejar vacía la mitad derecha. Cada ficha conserva su texto de estado («Pendiente», «Conseguido», «Estás aquí»), porque el color solo no llega a un lector de pantalla. En los proyectos, «Buen diseño» (opcional) y la línea de material van en la misma zona, separados por su título.
+- **Plegado**: el panel se reduce a la cabecera.
+- **Medida en un portátil de 14 pulgadas** (1482×745 y 1280×720): plegado, el panel ocupa como mucho ~70 px de alto; desplegado con el enunciado cerrado, como mucho ~160 px; con el enunciado abierto, como mucho ~230 px. El lienzo usa el alto que queda.
+- El aviso de nivel superado, sus botones y todos los textos y comportamientos que ya existen no cambian, salvo su disposición.
+
 ## No objetivos
 
 Paredes (segundo PR de S110). Casas nuevas (tercer PR). Estrellas en los desafíos clásicos. Contar los cables como material.
@@ -68,6 +78,7 @@ Paredes (segundo PR de S110). Casas nuevas (tercer PR). Estrellas en los desafí
 | --- | --- | --- | --- |
 | T1 — Dominio: `wired-online`, `designGoals`, `materialLimit`, `starsOf` y los objetivos de las tres casas | S111–S113, D89–D93 | worker | 5038e19 |
 | T2 — Interfaz: sección «Buen diseño», estrellas en el panel, el aviso y la tarjeta, progreso guardado, textos, README | S111, S112, D94 | worker | e6a7994 |
+| T3 — Panel del nivel compacto y plegable | S114, D95 | worker | — |
 
 ## Log
 
@@ -89,3 +100,7 @@ Paredes (segundo PR de S110). Casas nuevas (tercer PR). Estrellas en los desafí
 Queda abierto, a propósito, R2-001: `DeviceNames` lleva \`office\`, una palabra que no es un tipo de equipo.
 
 962 tests, `tsc` limpio, build OK.
+
+**L6 — El lienzo en 14 pulgadas (usuario).** «He abierto el primer proyecto del piso de estudiantes y casi no se me ve en canvas en mi portatil de 14 pulgadas. Hay tanto texto explicativo arriba que lo otro se achica mucho, Puedes usar ego-browser para visualizar correctamente la web».
+- Medido con ego-browser en 1482×745: la cabecera ocupa 67 px, el panel del nivel 373 px y el cuerpo con el lienzo 305 px. El panel solo usa la mitad izquierda del ancho.
+- Elección del usuario: «Panel compacto y plegable (Recomendado)» (S114, D95, T3).
