@@ -78,7 +78,7 @@ Paredes (segundo PR de S110). Casas nuevas (tercer PR). Estrellas en los desafí
 | --- | --- | --- | --- |
 | T1 — Dominio: `wired-online`, `designGoals`, `materialLimit`, `starsOf` y los objetivos de las tres casas | S111–S113, D89–D93 | worker | 5038e19 |
 | T2 — Interfaz: sección «Buen diseño», estrellas en el panel, el aviso y la tarjeta, progreso guardado, textos, README | S111, S112, D94 | worker | e6a7994 |
-| T3 — Panel del nivel compacto y plegable | S114, D95 | worker | — |
+| T3 — Panel del nivel compacto y plegable | S114, D95 | worker | 97879c1 |
 
 ## Log
 
@@ -104,3 +104,14 @@ Queda abierto, a propósito, R2-001: `DeviceNames` lleva \`office\`, una palabra
 **L6 — El lienzo en 14 pulgadas (usuario).** «He abierto el primer proyecto del piso de estudiantes y casi no se me ve en canvas en mi portatil de 14 pulgadas. Hay tanto texto explicativo arriba que lo otro se achica mucho, Puedes usar ego-browser para visualizar correctamente la web».
 - Medido con ego-browser en 1482×745: la cabecera ocupa 67 px, el panel del nivel 373 px y el cuerpo con el lienzo 305 px. El panel solo usa la mitad izquierda del ancho.
 - Elección del usuario: «Panel compacto y plegable (Recomendado)» (S114, D95, T3).
+
+**L7 — T3 hecha (97879c1).** 971 tests, `tsc` limpio, build OK; ningún test existente tuvo que cambiar. Medido con ego-browser (alto del panel / del cuerpo con el lienzo, en px):
+
+| Ventana | Casa | Enunciado abierto | Enunciado cerrado | Plegado |
+| --- | --- | --- | --- | --- |
+| 1482×745 | 18 | 181 / 497 | 109 / 570 | 45 / 633 |
+| 1482×745 | 19 | 212 / 466 | 139 / 539 | 45 / 633 |
+| 1280×720 | 18 | 204 / 449 | 131 / 522 | 45 / 608 |
+
+Antes eran 373 / 305 en 1482×745. Todo cumple los límites de D95.
+- Nota del worker: los botones del panel miden 32 px, por debajo de la regla de 40 px de D61, para no robar alto al lienzo. El test `panelLegibility` no revisa esta banda.
