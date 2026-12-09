@@ -1,0 +1,53 @@
+# Net-Lab — Zoom y desplazamiento del lienzo
+
+Especificación v1.0, sobre `feat/proyectos-estrellas` en `f401a43` (PR #25, apilado sobre el #24). Rama `feat/zoom-lienzo`.
+Alcance: botones de zoom del lienzo, un tamaño mínimo legible y desplazarse por el plano arrastrando el fondo y con barras de scroll. Sirve para todos los niveles y para el modo libre.
+Estado: el usuario aprobó S115–S118 (L1–L3). D96–D100 son decisiones del orquestador.
+
+## Specs
+
+**S115 — La petición.** «Igualmente se debería de poner un botón qe permita aumentar o disminuir el zoom por el canvas y permitir moverte por el canvas de alguna forma... Crees que también puede estar bien que si el canvas no entra simplemente tenga scroll como el lateral?»
+
+**S116 — Moverse.** Elegido: «Arrastrar el fondo vacío» («Como un mapa. Pulsar sin arrastrar sigue deseleccionando.»). No se eligieron «Barras de scroll» ni «Ctrl + rueda y pellizco para el zoom» como opciones de esa pregunta; las barras se aclaran en S118.
+
+**S117 — Tamaño mínimo.** «Sí: mínimo legible y scroll (Recomendado)». Descripción aceptada: «Al entrar se ajusta, pero nunca por debajo de un tamaño en el que se lean los nombres; si no entra, scroll.»
+
+**S118 — Cómo se recorre.** «Arrastrando el fondo y con barras de scroll (Recomendado)». Descripción aceptada: «Las dos cosas: arrastrar como un mapa y, además, barras como el lateral, que también sirven con la rueda del ratón y el touchpad.»
+
+## Decisiones
+
+**D96 — La escala.**
+- Al 100 %, una unidad del lienzo (1240×800) es un píxel CSS.
+- «Ajustar» elige la escala con la que el lienzo entero cabe en la zona disponible, pero nunca menos que el **mínimo legible, el 60 %** (S117). Con el 55 % de un portátil de 14" los nombres todavía se leían; con el ~31 % de antes del panel compacto, no.
+- Escalones de los botones: 60, 75, 90, 100, 125, 150 y 200 %. «+» y «−» pasan al escalón siguiente o anterior a partir de la escala actual, y se desactivan en los extremos.
+- No hay zoom con Ctrl + rueda ni con pellizco (S116 no lo eligió).
+
+**D97 — Los controles.** Un grupo pequeño en una esquina de la zona del lienzo, encima del plano pero sin tapar equipos al 100 %: «−» («Alejar» / "Zoom out"), el porcentaje actual como texto (anunciado con `aria-live="polite"`), «+» («Acercar» / "Zoom in") y «Ajustar» («Ajustar al espacio» / "Fit to space"). Son botones de verdad, accesibles con el teclado y con nombre accesible.
+
+**D98 — Desplazarse (S116, S118).**
+- La zona del lienzo tiene `overflow: auto`: cuando el plano escalado no cabe, aparecen las barras, y la rueda del ratón y el touchpad lo desplazan de forma nativa.
+- Arrastrar el **fondo vacío** (el `canvas__background` o el plano decorativo, nunca un equipo, un puerto, un cable ni un control) desplaza el plano como un mapa. Un umbral de unos 4 px separa el arrastre del clic: pulsar sin arrastrar sigue deseleccionando, como hoy.
+- El cursor indica que se puede agarrar (`grab` / `grabbing`) solo cuando hay algo que desplazar.
+
+**D99 — Las coordenadas.** Arrastrar equipos, tirar cables (también por clics), soltar desde la paleta, los tooltips y los marcadores tienen que caer exactamente donde está el puntero con cualquier escala y cualquier desplazamiento. Toda conversión entre el puntero y el lienzo pasa por una sola función, probada con escalas y desplazamientos distintos.
+
+**D100 — Cuándo se reinicia.** La escala no se guarda. Al cargar un laboratorio nuevo (entrar en un nivel, abrir el ejemplo, importar, empezar de cero), vuelve a «Ajustar». Deshacer y rehacer no la cambian. Al cambiar el tamaño de la ventana estando en «Ajustar», se vuelve a ajustar; si el alumno eligió una escala, se mantiene.
+
+## No objetivos
+
+Zoom con la rueda o con pellizco. Guardar la escala. Minimapa. Paredes (es otro PR).
+
+## Tasks
+
+| ID | Specs | Ruta | Commit |
+| --- | --- | --- | --- |
+| T1 — Escala, controles de zoom, mínimo legible, scroll y arrastrar el fondo, con las coordenadas correctas | S115–S118, D96–D100 | worker | — |
+| T2 — Comprobación en navegador (ego-browser, 1482×745 y 1280×720) | S115–S118 | inline | — |
+
+## Log
+
+**L1 — Petición (usuario, verbatim).** «Ahora está mucho mejor. Igualmente se debería de poner un botón qe permita aumentar o disminuir el zoom por el canvas y permitir moverte por el canvas de alguna forma... Crees que también puede estar bien que si el canvas no entra simplemente tenga scroll como el lateral?»
+
+**L2 — Cuestionario (usuario).** Entrega: «Push y PR ya; el zoom en otra rama (Recomendado)» (el PR #25 se abrió). Moverse: «Arrastrar el fondo vacío». Tamaño mínimo: «Sí: mínimo legible y scroll (Recomendado)».
+
+**L3 — Aclaración (usuario).** «Arrastrando el fondo y con barras de scroll (Recomendado)».
