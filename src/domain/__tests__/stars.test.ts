@@ -7,6 +7,7 @@
  * the student added — what the level itself placed is not theirs — and cables never count.
  */
 import { describe, expect, it } from 'vitest';
+import { deviceNames } from '../../i18n';
 import { computeStatus } from '../diagnostics';
 import {
   INTERNET_ID,
@@ -341,6 +342,7 @@ describe('the design goals and the material limit of a level (D89, D91)', () => 
       console: 'Consola',
       printer: 'Impresora',
       internet: 'Internet',
+      office: 'Despacho',
     }).find((candidate) => candidate.id === 'el-piso-de-estudiantes');
 
     // The target is the name the level asks for, spelled with the words of its build (D44).
@@ -349,6 +351,36 @@ describe('the design goals and the material limit of a level (D89, D91)', () => 
         ?.filter((goal) => goal.kind === 'device-named')
         .map((goal) => (goal.kind === 'device-named' ? goal.name : '')),
     ).toEqual(['Portátil-Ana', 'Portátil-Leo']);
+  });
+
+  /**
+   * D93: the office of house 20 is a word of the language the level is built in, never a literal
+   * of the domain. The domain compounds the word it is handed — `printer` plus `office` — so
+   * Spanish reads «Impresora-Oficina» and English reads "Printer-Office", while the two laptops of
+   * the flat keep their own suffix, the same in both languages.
+   */
+  it('spells the office of house 20 with the word of the language it is built in (D93)', () => {
+    const targetsOf = (levels: Level[], id: Level['id']): string[] =>
+      (levels.find((candidate) => candidate.id === id)?.designGoals ?? [])
+        .filter((goal) => goal.kind === 'device-named')
+        .map((goal) => (goal.kind === 'device-named' ? goal.name : ''));
+
+    expect(targetsOf(levelsIn(deviceNames('en')), 'la-casa-con-oficina')).toEqual(['Printer-Office']);
+    expect(targetsOf(levelsIn(deviceNames('es')), 'la-casa-con-oficina')).toEqual(['Impresora-Oficina']);
+
+    // The two names of the flat are unchanged in both languages.
+    expect(targetsOf(levelsIn(deviceNames('en')), 'el-piso-de-estudiantes')).toEqual([
+      'Laptop-Ana',
+      'Laptop-Leo',
+    ]);
+    expect(targetsOf(levelsIn(deviceNames('es')), 'el-piso-de-estudiantes')).toEqual([
+      'Portátil-Ana',
+      'Portátil-Leo',
+    ]);
+
+    // And the word really comes from the names it is handed, not from a catalogue of its own.
+    const invented = levelsIn({ ...deviceNames('en'), printer: 'Printer', office: 'Bureau' });
+    expect(targetsOf(invented, 'la-casa-con-oficina')).toEqual(['Printer-Bureau']);
   });
 
   it('evaluates the design goals with the same answer as any other goal', () => {

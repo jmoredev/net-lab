@@ -349,6 +349,7 @@ describe('the goals panel shows the declared difficulty (S75)', () => {
             onNext={vi.fn()}
             onBackToLevels={vi.fn()}
             onCompleted={vi.fn()}
+            onStars={vi.fn()}
           />
         </LanguageProvider>,
       );
@@ -512,6 +513,7 @@ describe('GoalsPanel: the goals follow the lab (S69)', () => {
           onNext={onNext}
           onBackToLevels={vi.fn()}
           onCompleted={onCompleted}
+          onStars={vi.fn()}
         />
       </LanguageProvider>,
     );
@@ -524,6 +526,7 @@ describe('GoalsPanel: the goals follow the lab (S69)', () => {
           onNext={onNext}
           onBackToLevels={vi.fn()}
           onCompleted={onCompleted}
+          onStars={vi.fn()}
         />
       </LanguageProvider>,
     ) };
@@ -678,6 +681,7 @@ describe('the goals of S74 in the panel (S73, S74)', () => {
           onNext={vi.fn()}
           onBackToLevels={vi.fn()}
           onCompleted={vi.fn()}
+          onStars={vi.fn()}
         />
       </LanguageProvider>,
     );
@@ -692,6 +696,7 @@ describe('the goals of S74 in the panel (S73, S74)', () => {
               onNext={vi.fn()}
               onBackToLevels={vi.fn()}
               onCompleted={vi.fn()}
+              onStars={vi.fn()}
             />
           </LanguageProvider>,
         ),

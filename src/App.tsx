@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { computeStatus } from './domain/diagnostics';
 import { createExampleLab } from './domain/example';
 import { getDevice } from './domain/lab';
-import { levelsIn, lockedDeviceIds, type Level } from './domain/levels';
+import { levelsIn, lockedDeviceIds, type Level, type Stars } from './domain/levels';
 import { findHops } from './domain/path';
 import { LanguageProvider, useI18n } from './i18n/LanguageProvider';
 import { deviceNames, resolveStoredMessage } from './i18n';
@@ -26,6 +26,7 @@ import { needsReplaceConfirmation } from './ui/labComparison';
 import {
   loadLevelProgress,
   saveLevelProgress,
+  withBestStars,
   withLastLevel,
   withLevelCompleted,
   type LevelProgress,
@@ -309,6 +310,14 @@ function NetLab() {
   }
 
   /**
+   * Keeps the best rating a project has ever earned (S112, D94). The panel reports it when the lab
+   * on screen beats the stored mark, and only for the houses: a classic level has no stars (D89).
+   */
+  function recordBestStars(levelId: string, stars: Stars): void {
+    remember(withBestStars(progress, levelId, stars));
+  }
+
+  /**
    * Any way of closing the welcome — its three doors and the Escape — remembers that it was
    * seen (D55). It lives here so no door can forget it.
    */
@@ -424,6 +433,7 @@ function NetLab() {
           onNext={followingLevel === null ? null : () => enterLevel(followingLevel)}
           onBackToLevels={() => setLevelsOpen(true)}
           onCompleted={completeLevel}
+          onStars={recordBestStars}
         />
       )}
 

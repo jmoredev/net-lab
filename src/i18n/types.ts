@@ -91,6 +91,9 @@ export type UiKey =
   // D67: the word a default name starts with, when it differs from the label of the kind. The
   // repeater is called «Repetidor WiFi» and its devices are born «Repetidor-N».
   | 'name.repeater'
+  // D93: the word a project compounds onto a printer name, so the goal of house 20 reads its own
+  // language («Impresora-Oficina» / "Printer-Office") without the domain reading the catalogue.
+  | 'name.office'
   // Canvas.
   | 'canvas.zone'
   | 'canvas.description'
@@ -247,6 +250,20 @@ export type UiKey =
   | 'levels.goalWifiVia'
   // D90: the design goal that asks a device to browse over a cable and not over the WiFi.
   | 'levels.goalWiredOnline'
+  // S111, S112 and D94: the «Buen diseño» section of a project, the material it allows and the
+  // three stars, with the sentence of what is left for the next one.
+  | 'levels.designTitle'
+  | 'levels.designOptional'
+  | 'levels.materialLine'
+  | 'levels.materialNone'
+  | 'levels.materialSwitchOne'
+  | 'levels.materialSwitches'
+  | 'levels.materialRepeaterOne'
+  | 'levels.materialRepeaters'
+  | 'levels.starsLabel'
+  | 'levels.doneStars'
+  | 'levels.nextStarDesign'
+  | 'levels.nextStarMaterial'
   | 'levels.goalMet'
   // The first pending goal is where the student stands, and the band says so in words (D58).
   | 'levels.goalNow'

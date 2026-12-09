@@ -1834,3 +1834,78 @@ body {
   font-size: 0.875rem;
   color: var(--text-muted);
 }
+
+/* D94: the goals of «buen diseño» of a project, apart from the mandatory ones and marked
+   optional, with the material a house allows and the stars it has right now. The section sits
+   under the list of the level, so the two never read as one walk. */
+.goals__design {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.goals__design-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+}
+
+/* The optional mark of the section: a chip like the badges, in the muted colour of a hint. */
+.goals__optional {
+  padding: 1px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+
+/* A design goal carries no number: it is not a step of the walk (S111). */
+.goals__item--design {
+  grid-template-columns: auto;
+}
+
+.goals__material {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.goals__stars {
+  margin: 0;
+}
+
+/* The stars of a project (D94): the three symbols and the same answer in words, always
+   together. The symbols are decorative — the sentence is what a screen reader reads — and the
+   gold only reinforces the shape, never replaces it. */
+.stars {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.stars__symbols {
+  font-size: 1rem;
+  letter-spacing: 1px;
+  color: var(--level-medium);
+}
+
+.stars__text {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* The best mark of a house in its card of the selector (D94), under its line of what it
+   practises. */
+.level-card .stars__symbols {
+  font-size: 0.9375rem;
+}
+
+/* What is left for the next star, under the banner of a completed project (D94). */
+.goals__next-star {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}

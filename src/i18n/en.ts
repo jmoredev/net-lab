@@ -88,6 +88,8 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'kind.internet': 'Internet',
   // D67: the label of the kind and the word its devices are born with are not the same.
   'name.repeater': 'Repeater',
+  // D93: the word a project compounds the office printer's name with: "Printer-Office".
+  'name.office': 'Office',
 
   // Canvas
   'canvas.zone': 'Canvas',
@@ -255,6 +257,23 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.goalWifiVia': '{name} browses on the WiFi of {emitter}',
   // D90: the design goal that asks a device to browse over a cable and not over the WiFi.
   'levels.goalWiredOnline': '{name} browses over a cable',
+  // S111, S112 and D94: the «Good design» section of a project and its optional mark.
+  'levels.designTitle': 'Good design',
+  'levels.designOptional': 'Optional',
+  // D94: the material a house allows on top of what it hands over, with both plurals and the
+  // case of allowing none of a kind spelled out instead of a bare zero.
+  'levels.materialLine': 'At most {material}',
+  'levels.materialNone': 'No switches or repeaters',
+  'levels.materialSwitchOne': '1 switch',
+  'levels.materialSwitches': '{count} switches',
+  'levels.materialRepeaterOne': '1 repeater',
+  'levels.materialRepeaters': '{count} repeaters',
+  // D94: the stars always carry text: the symbol alone is never the answer.
+  'levels.starsLabel': '{stars} of 3 stars',
+  // D94: the banner of a completed project says the stars and what is left for the next one.
+  'levels.doneStars': 'Level complete! You have earned {stars}.',
+  'levels.nextStarDesign': 'For the next star, meet the «Good design» goals.',
+  'levels.nextStarMaterial': 'For the next star, do not leave extra switches or repeaters behind.',
   // The state of a goal, said out loud: colour alone never reaches a screen reader (S69).
   'levels.goalMet': 'Done',
   // D58: the first pending goal is where the student stands, and it says so in words.

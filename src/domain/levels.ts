@@ -330,6 +330,16 @@ function materialFits(level: Level, lab: Lab): boolean {
 }
 
 /**
+ * Whether that string is the id of one of the projects (D89, D94): the only levels that carry
+ * design goals and stars, and therefore the only ones whose best mark means anything. The saved
+ * progress uses it to drop a mark that belongs to a classic challenge, so a level of the walk can
+ * never wear a rating it does not have.
+ */
+export function isProjectLevelId(value: string): value is LevelId {
+  return levelsIn().some((level) => level.id === value && level.category === 'project');
+}
+
+/**
  * Positions on the 1240x800 canvas, at least 100px apart, as the example lab does.
  *
  * L9 lowered the WiFi radii to 450 and 270 (S98, D63), so the bottom row of the old classroom —
@@ -1084,11 +1094,16 @@ function buildLevels(names: DeviceNames): Level[] {
         online(LAB_20, born('phone', 2)),
       ],
       // D93: the console by cable, the printer of the office with a manual address and with a name
-      // of its own, and the one switch and one repeater the house needs as its cap.
+      // of its own — spelled with the word for an office in the language of this build (D44) — and
+      // the one switch and one repeater the house needs as its cap.
       designGoals: [
         { kind: 'wired-online', deviceId: idOf(LAB_20, born('console', 1)) },
         { kind: 'manual-online', deviceId: idOf(LAB_20, born('printer', 1)) },
-        { kind: 'device-named', deviceId: idOf(LAB_20, born('printer', 1)), name: `${names.printer}-Oficina` },
+        {
+          kind: 'device-named',
+          deviceId: idOf(LAB_20, born('printer', 1)),
+          name: `${names.printer}-${names.office}`,
+        },
       ],
       materialLimit: { switch: 1, repeater: 1 },
     },

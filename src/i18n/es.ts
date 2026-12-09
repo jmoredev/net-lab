@@ -93,6 +93,9 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'kind.internet': 'Internet',
   // D67: el nombre del tipo y la palabra con la que nacen sus equipos no son la misma.
   'name.repeater': 'Repetidor',
+  // D93: la palabra con la que un proyecto compone el nombre de la impresora de la oficina:
+  // «Impresora-Oficina». El dominio la recibe con los demás nombres, nunca la lee de aquí.
+  'name.office': 'Oficina',
 
   // Canvas
   'canvas.zone': 'Lienzo',
@@ -265,6 +268,23 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.goalWifiVia': '{name} navega por la WiFi de {emitter}',
   // D90: el objetivo de buen diseño que pide navegar por cable y no por la WiFi.
   'levels.goalWiredOnline': '{name} navega por cable',
+  // S111, S112 y D94: la sección «Buen diseño» de un proyecto y su marca de opcional.
+  'levels.designTitle': 'Buen diseño',
+  'levels.designOptional': 'Opcional',
+  // D94: el material que una casa permite añadir. Los dos plurales y el caso de no permitir
+  // ninguno se escriben enteros, sin un cero delante de un sustantivo.
+  'levels.materialLine': 'Como mucho {material}',
+  'levels.materialNone': 'Sin switches ni repetidores',
+  'levels.materialSwitchOne': '1 switch',
+  'levels.materialSwitches': '{count} switches',
+  'levels.materialRepeaterOne': '1 repetidor',
+  'levels.materialRepeaters': '{count} repetidores',
+  // D94: las estrellas siempre llevan texto: el símbolo solo nunca es la respuesta.
+  'levels.starsLabel': '{stars} de 3 estrellas',
+  // D94: el aviso de un proyecto superado dice las estrellas y lo que falta para la siguiente.
+  'levels.doneStars': '¡Nivel superado! Has conseguido {stars}.',
+  'levels.nextStarDesign': 'Para la siguiente estrella, cumple los objetivos de «Buen diseño».',
+  'levels.nextStarMaterial': 'Para la siguiente estrella, no añadas switches ni repetidores de más.',
   // The state of a goal, said out loud: colour alone never reaches a screen reader (S69).
   'levels.goalMet': 'Conseguido',
   // D58: el primer objetivo pendiente es el sitio del alumnado, y se dice con palabras.

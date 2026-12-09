@@ -16,14 +16,14 @@ La WiFi llega hasta donde llega: cada emisor dibuja en el lienzo dos círculos, 
 
 La primera vez que se abre la aplicación aparece una bienvenida que explica qué es Net-Lab en tres pasos y ofrece el primer desafío; se recuerda en el navegador, no vuelve a salir y nunca se abre encima de un enlace de caso. La barra superior deja una sola acción principal, `Desafíos`, con `Deshacer` y `Rehacer` al lado y el resto —`Diccionario de redes`, `Cómo funciona`, `Cargar ejemplo`, `Vaciar laboratorio`, `Abrir caso` y `Compartir caso`— dentro de `Más opciones`, un menú que se abre con Enter o Espacio, se recorre con las flechas y se cierra con Escape. El diccionario reúne en un solo diálogo todas las analogías del panel, con la temática de correos y las ventajas y desventajas de cada banda, cada concepto plegado y en el idioma en pantalla. Los objetivos de cada nivel se leen como pasos numerados, con su palabra visible («Conseguido», «Estás aquí» en el primero que queda, «Pendiente» en el resto) y una línea de qué se practica en ese nivel, tanto en la franja como en su tarjeta.
 
-**Estado:** en construcción sobre una especificación cerrada. Dominio y UI funcionando, con 917 tests en verde.
+**Estado:** en construcción sobre una especificación cerrada. Dominio y UI funcionando, con 958 tests en verde.
 
 ## Uso en el aula
 
 ```
 pnpm install
 pnpm dev        # laboratorio en http://localhost:5173
-pnpm test       # 917 tests: dominio, estado de UI, animación, casos y niveles
+pnpm test       # 958 tests: dominio, estado de UI, animación, casos y niveles
 pnpm build      # estático listo para publicar
 ```
 
@@ -56,6 +56,14 @@ La categoría «Proyectos» son tres desafíos más —«El piso de estudiantes�
 Lo que cambia en un proyecto es que **los equipos del plano no se mueven**: el nodo Internet, el router y todos los equipos que trae el nivel llevan un candado, no se pueden arrastrar ni borrar, y solo se configuran. Lo que añade el alumnado —el switch, el repetidor, los cables— sí se mueve. Por eso la única salida de cada casa es la que la casa pide: en el piso de estudiantes, el cable de la fibra al WAN y unirse a la WiFi; en la casa familiar, cablear el estudio y colocar un repetidor para el dormitorio del fondo, que queda fuera del alcance del router; y en la casa con oficina, un switch, porque los cinco PCs de sobremesa no caben en los cuatro puertos del router, y un repetidor, porque el móvil del jardín tampoco llega. El objetivo es siempre el mismo: que naveguen todos los equipos conectables de la casa.
 
 La paleta gana tres equipos para amueblar las casas, y también sirven en el modo libre: la **Smart TV** y la **consola** (cable o WiFi; la consola es un buen ejemplo de «mejor por cable») y la **impresora** (WiFi o cable, la comparte toda la casa). Los tres tienen un enchufe Ethernet, su radio y su dirección IP, así que se comportan como cualquier cliente: piden su dirección al router, se unen a la WiFi, se diagnostican y se exportan como un equipo más. En el filtro de «Desafíos» las casas llevan su etiqueta «Proyecto» junto a la insignia de dificultad, y el quinto botón, «Proyectos (3)», con un color propio que no es el de ninguna dificultad, deja a la vista solo las tres casas.
+
+### Buen diseño y estrellas
+
+Cada casa se valora de una a tres estrellas, y solo las casas: los diecisiete desafíos clásicos no tienen estrellas ni objetivos de buen diseño. La primera estrella es la de siempre —todo navega—; la segunda pide además los **objetivos de buen diseño**, que se leen en la franja aparte, bajo los obligatorios, con la marca «Opcional»: la consola o la Smart TV por cable, la impresora con una IP fija, la Smart TV por 5 GHz, los equipos renombrados con sentido. La tercera pide no haber añadido switches ni repetidores de más: cada casa dice cuántos admite («Como mucho 1 switch y 1 repetidor», «Sin switches ni repetidores»), y los cables nunca cuentan.
+
+Las estrellas se ven en la franja del nivel como ★★☆ y, al lado, en palabras («2 de 3 estrellas»): nunca son solo un símbolo ni solo un color. Al superar una casa, el aviso dice las estrellas conseguidas y, si son menos de tres, qué falta para la siguiente: cumplir los objetivos de buen diseño o no pasarse de material.
+
+La mejor marca de cada casa se guarda con el resto del progreso, en este navegador: se sube en cuanto el laboratorio gana más estrellas y nunca baja, así que repetir una casa ya resuelta no borra lo conseguido. La tarjeta de cada casa en «Desafíos» muestra esa mejor marca, y las casas que aún no tienen ninguna no muestran estrellas. Un progreso guardado antes de que existieran las estrellas se sigue leyendo tal cual, y una marca inválida se descarta al cargar.
 
 ## Publicación
 

@@ -10,6 +10,7 @@ import {
   parseLevelProgress,
   saveLevelProgress,
   serializeLevelProgress,
+  withBestStars,
   withLastLevel,
   withLevelCompleted,
   type LevelProgress,
@@ -229,5 +230,114 @@ describe('levelProgress: the stored ids are level ids (S66, S72)', () => {
     expect(restored.ultimo).toBe(known[1]);
     expect(restored.superados.every((id) => known.some((knownId) => knownId === id))).toBe(true);
     expect(restored.superados).toHaveLength(2);
+  });
+});
+
+/**
+ * S112 and D94: the best mark of each project is saved next to the ids, with its own optional
+ * field. A progress written before this change still loads, and a mark that is not a project, not
+ * a level or not one of the three stars is dropped — exactly as an unknown id already was.
+ */
+describe('levelProgress: the best stars of a project (S112, D94)', () => {
+  it('stores the best mark of a project and reads it back', () => {
+    const progress: LevelProgress = {
+      superados: ['el-piso-de-estudiantes'],
+      ultimo: 'el-piso-de-estudiantes',
+      mejores: { 'el-piso-de-estudiantes': 2 },
+    };
+    const storage = new MemoryStorage();
+    saveLevelProgress(progress, storage);
+
+    expect(loadLevelProgress(storage)).toEqual(progress);
+    expect(parseLevelProgress(serializeLevelProgress(progress))).toEqual(progress);
+  });
+
+  it('loads a progress written before the field existed', () => {
+    // A browser that stored the walk before D94: no `mejores`, and nothing is invented for it.
+    const restored = parseJson({
+      version: 1,
+      progreso: { superados: ['enchufa-portatil'], ultimo: 'enchufa-portatil' },
+    });
+
+    expect(restored).toEqual({ superados: ['enchufa-portatil'], ultimo: 'enchufa-portatil' });
+    expect(restored?.mejores).toBeUndefined();
+  });
+
+  it('raises the best mark and never lowers it, keeping the rest of the progress', () => {
+    const start = frozen({ superados: ['el-piso-de-estudiantes'], ultimo: 'la-casa-familiar' });
+
+    const one = withBestStars(start, 'la-casa-familiar', 1);
+    expect(one).toEqual({
+      superados: ['el-piso-de-estudiantes'],
+      ultimo: 'la-casa-familiar',
+      mejores: { 'la-casa-familiar': 1 },
+    });
+
+    const three = withBestStars(one, 'la-casa-familiar', 3);
+    expect(three.mejores).toEqual({ 'la-casa-familiar': 3 });
+    expect(withBestStars(three, 'la-casa-familiar', 2)).toEqual(three);
+    expect(withBestStars(three, 'la-casa-familiar', 3)).toEqual(three);
+    // The progress it was given is never touched.
+    expect(start.mejores).toBeUndefined();
+  });
+
+  it('ignores a mark of zero, of a classic level and of a level nobody defines', () => {
+    const start: LevelProgress = { superados: [], ultimo: null };
+
+    expect(withBestStars(start, 'el-piso-de-estudiantes', 0).mejores).toBeUndefined();
+    // The seventeen classic challenges carry no stars at all (D89).
+    expect(withBestStars(start, 'enchufa-portatil', 3).mejores).toBeUndefined();
+    expect(withBestStars(start, 'nivel-inventado', 3).mejores).toBeUndefined();
+  });
+
+  it('keeps the valid marks and drops the invalid ones, entry by entry', () => {
+    const parsed = parseJson({
+      version: 1,
+      progreso: {
+        superados: ['el-piso-de-estudiantes'],
+        ultimo: null,
+        mejores: {
+          'el-piso-de-estudiantes': 2,
+          'la-casa-familiar': 0,
+          'la-casa-con-oficina': 4,
+          'enchufa-portatil': 3,
+          'nivel-inventado': 1,
+        },
+      },
+    });
+
+    expect(parsed?.mejores).toEqual({ 'el-piso-de-estudiantes': 2 });
+  });
+
+  it('drops a mark that is not a number of stars', () => {
+    const parsed = parseJson({
+      version: 1,
+      progreso: {
+        superados: [],
+        ultimo: null,
+        mejores: { 'el-piso-de-estudiantes': 'dos', 'la-casa-familiar': 2.5 },
+      },
+    });
+
+    expect(parsed).toEqual({ superados: [], ultimo: null });
+  });
+
+  it('treats a mejores that is not a record as corrupt, like the other fields', () => {
+    expect(parseJson({ version: 1, progreso: { superados: [], ultimo: null, mejores: 'dos' } })).toBeNull();
+    expect(parseJson({ version: 1, progreso: { superados: [], ultimo: null, mejores: [1] } })).toBeNull();
+    // An empty record is the same as no record at all.
+    expect(parseJson({ version: 1, progreso: { superados: [], ultimo: null, mejores: {} } })).toEqual({
+      superados: [],
+      ultimo: null,
+    });
+  });
+
+  it('keeps the marks when a level is completed or opened again', () => {
+    const withMark = withBestStars(emptyLevelProgress(), 'el-piso-de-estudiantes', 2);
+    const completed = withLevelCompleted(withMark, 'el-piso-de-estudiantes');
+    const visited = withLastLevel(completed, 'la-casa-con-oficina');
+
+    expect(completed.mejores).toEqual({ 'el-piso-de-estudiantes': 2 });
+    expect(visited.mejores).toEqual({ 'el-piso-de-estudiantes': 2 });
   });
 });

@@ -630,7 +630,8 @@ describe('the design goals and the stars of the houses (S111–S113, D92, D93)',
     }
     state = manual(state, 'Printer-1', '192.168.1.50', '192.168.1.1');
     state = run(state, [
-      { type: 'rename-device', id: idOf(state, 'Printer-1'), name: 'Printer-Oficina' },
+      // D93: the English build asks for "Printer-Office", the word of its own language.
+      { type: 'rename-device', id: idOf(state, 'Printer-1'), name: 'Printer-Office' },
     ]);
 
     // The garden phone is out of reach of the router: the house is still unsolved.

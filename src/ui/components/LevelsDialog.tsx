@@ -5,7 +5,8 @@ import { deviceNames } from '../../i18n';
 import { useI18n } from '../../i18n/LanguageProvider';
 import type { UiKey } from '../../i18n/types';
 import { needsReplaceConfirmation } from '../labComparison';
-import type { LevelProgress } from '../levelProgress';
+import { bestStarsOf, type LevelProgress } from '../levelProgress';
+import { StarsMark } from './StarsMark';
 
 export interface LevelsDialogProps {
   open: boolean;
@@ -308,6 +309,9 @@ export function LevelsDialog({ open, lab, progress, onClose, onEnter }: LevelsDi
           const completed = progress.superados.includes(level.id);
           // The last level opened, wherever it is in the suggested order (S66).
           const resume = progress.ultimo === level.id;
+          // D94: the best rating of a project, or nothing at all while it has none. A classic
+          // level has no stars, whatever the stored progress says (D89).
+          const bestStars = bestStarsOf(progress, level.id);
           return (
             <li key={level.id} className="levels__item">
               <button
@@ -322,6 +326,7 @@ export function LevelsDialog({ open, lab, progress, onClose, onEnter }: LevelsDi
                 <span className="level-card__learn">
                   {t('levels.learnLine', { text: t(levelTextKey(level.id, 'learn')) })}
                 </span>
+                {bestStars === null ? null : <StarsMark stars={bestStars} />}
                 <span className={difficultyBadgeClass(level.difficulty)}>
                   {t(difficultyTextKey(level.difficulty))}
                 </span>

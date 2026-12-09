@@ -780,3 +780,38 @@ describe('LevelsDialog: closing (S63)', () => {
     expect(onEnter).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * S112 and D94: a house shows the best mark it has ever earned, with its text, and a house or a
+ * classic level with no mark shows nothing at all.
+ */
+describe('LevelsDialog: the best stars of a project (S112, D94)', () => {
+  it('shows the best mark of a project card, symbol and text', () => {
+    renderDialog(createLab(), {
+      superados: ['la-casa-familiar'],
+      ultimo: 'la-casa-familiar',
+      mejores: { 'la-casa-familiar': 2 },
+    });
+
+    const card = cardOf(ES['levels.la-casa-familiar.title']);
+    const stars = card.querySelector('.stars');
+    expect(stars).not.toBeNull();
+    expect(stars?.textContent).toContain('★★☆');
+    expect(stars?.textContent).toContain(ES['levels.starsLabel'].replace('{stars}', '2'));
+  });
+
+  it('shows no stars where there is no record yet, nor on a classic level', () => {
+    renderDialog(createLab(), {
+      superados: [],
+      ultimo: null,
+      mejores: { 'la-casa-con-oficina': 3 },
+    });
+
+    expect(cardOf(ES['levels.la-casa-con-oficina.title']).querySelector('.stars')).not.toBeNull();
+    expect(cardOf(ES['levels.la-casa-familiar.title']).querySelector('.stars')).toBeNull();
+    expect(cardOf(ES['levels.el-piso-de-estudiantes.title']).querySelector('.stars')).toBeNull();
+    expect(cardOf(ES['levels.enchufa-portatil.title']).querySelector('.stars')).toBeNull();
+    // And no card of a classic level ever wears one, whatever the progress says (D89).
+    expect(within(cardOf(ES['levels.enchufa-portatil.title'])).queryByText(/★/)).toBeNull();
+  });
+});
