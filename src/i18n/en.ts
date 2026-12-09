@@ -234,7 +234,7 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // S102, D81 and D88: the filter of the selector. The three words are the ones of the badge;
   // «All» is the neutral button, the one pressed when the dialog opens, and «Projects» the one
   // that shows the three houses of S109.
-  'levels.filterLabel': 'Filter the challenges',
+  'levels.filterLabel': 'Filter by difficulty',
   'levels.filterAll': 'All',
   'levels.filterProjects': 'Projects',
   // D88: the tag of a project card, next to its difficulty.

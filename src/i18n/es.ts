@@ -244,7 +244,7 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // S102, D81 y D88: el filtro del selector. Las tres palabras son las de la insignia; «Todos»
   // es el botón neutro, el que empieza pulsado al abrir el diálogo, y «Proyectos» el que muestra
   // las tres casas de S109.
-  'levels.filterLabel': 'Filtrar los desafíos',
+  'levels.filterLabel': 'Filtrar por dificultad',
   'levels.filterAll': 'Todos',
   'levels.filterProjects': 'Proyectos',
   // D88: la etiqueta de una tarjeta de proyecto, al lado de su dificultad.
