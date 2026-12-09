@@ -110,6 +110,12 @@ function NetLab() {
   /** Device being dragged on the canvas: the palette turns into the trash zone (S11). */
   const [draggingId, setDraggingId] = useState<string | null>(null);
   /**
+   * D100: how many labs have been put on screen. The canvas reads it to go back to «Ajustar»
+   * whenever it changes — a level, the example, an import, an emptied lab — and to keep the
+   * scale the student chose on undo and redo, which walk the same lab.
+   */
+  const [zoomResetKey, setZoomResetKey] = useState(0);
+  /**
    * The reveal gate of the socratic diagnosis (S76, S79). It is created once per session and
    * lives only in memory: the classroom computers are frozen, so nothing here is stored (D38).
    */
@@ -171,7 +177,16 @@ function NetLab() {
 
     dispatch({ type: 'load', lab: startup.data.lab });
     setCaseMeta(startup.data.meta);
+    resetCanvasZoom();
   }, []);
+
+  /**
+   * D100: every door that puts a new lab on screen tells the canvas, which goes back to
+   * «Ajustar». Undo and redo are not doors: they walk the history of the lab on screen.
+   */
+  function resetCanvasZoom(): void {
+    setZoomResetKey((count) => count + 1);
+  }
 
   const endTravel = useCallback(() => setTravel(null), []);
 
@@ -264,6 +279,7 @@ function NetLab() {
     clearLab();
     setTravel(null);
     leaveLevel();
+    resetCanvasZoom();
   }
 
   /** Loads the preconfigured example of S24, asking first when that would throw work away. */
@@ -273,6 +289,7 @@ function NetLab() {
     dispatch({ type: 'load', lab: createExampleLab(deviceNames(lang)) });
     setTravel(null);
     leaveLevel();
+    resetCanvasZoom();
   }
 
   /**
@@ -302,6 +319,7 @@ function NetLab() {
     setLevelsOpen(false);
     setCaseMeta(null);
     remember(withLastLevel(progress, level.id));
+    resetCanvasZoom();
   }
 
   /** Marks a level as completed the first time the panel reports it (S69). */
@@ -459,6 +477,7 @@ function NetLab() {
           setCaseMeta(data.meta);
           // The case of the file is what the student works on now, not the level (S70).
           leaveLevel();
+          resetCanvasZoom();
         }}
       />
 
@@ -501,6 +520,7 @@ function NetLab() {
           onDeviceDragChange={setDraggingId}
           lockedIds={lockedIds}
           floorPlan={floorPlan}
+          resetZoomKey={zoomResetKey}
         />
         <div className="app__panel" inert={busy}>
           <DevicePanel

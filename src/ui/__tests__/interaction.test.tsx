@@ -12,6 +12,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
 import { startWithWelcomeSeen } from './storageSetup';
+import { installCanvasLayout, restoreCanvasLayout } from './canvasFrame';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -24,7 +25,9 @@ interface Point {
  * jsdom gaps
  *
  * jsdom has no layout, so the pointer path of the canvas cannot run at all without the
- * fakes below: no pointer capture, no SVG screen matrix, and no hit testing.
+ * fakes below: no pointer capture, no hit testing, and no geometry for the canvas — the
+ * frame of `canvasFrame` reports the 1240×800 box of a plan at 100 %, which is the identity
+ * between the point of the pointer and the point of the canvas.
  * ---------------------------------------------------------------------------------- */
 
 /** What `document.elementFromPoint` answers: jsdom never paints, so the test decides. */
@@ -52,18 +55,9 @@ beforeAll(() => {
   install(Element.prototype, 'releasePointerCapture', () => {});
   install(Element.prototype, 'hasPointerCapture', () => false);
 
-  // The SVG coordinate pair used by the canvas. A browser scales the viewBox, so the real
-  // implementation maps client coordinates through the inverse screen matrix; jsdom has no
-  // matrix, so the identity is the honest fake: the point the component filled in from the
-  // event's clientX/clientY comes back unchanged and lands on the same canvas coordinate.
-  install(SVGSVGElement.prototype, 'createSVGPoint', () => ({
-    x: 0,
-    y: 0,
-    matrixTransform(this: Point): Point {
-      return { x: this.x, y: this.y };
-    },
-  }));
-  install(SVGSVGElement.prototype, 'getScreenCTM', () => ({ inverse: () => ({}) }));
+  // The box of the canvas at 100 %: the point the component read from the event comes back
+  // unchanged and lands on the same canvas coordinate (D99).
+  installCanvasLayout();
 
   install(document, 'elementFromPoint', () => elementUnderPointer);
   install(window, 'confirm', confirmSpy);
@@ -72,6 +66,7 @@ beforeAll(() => {
 afterAll(() => {
   for (const restore of undo.reverse()) restore();
   undo.length = 0;
+  restoreCanvasLayout();
 });
 
 beforeEach(() => {

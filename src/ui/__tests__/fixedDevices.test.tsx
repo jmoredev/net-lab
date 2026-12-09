@@ -29,6 +29,7 @@ import { LabCanvas } from '../components/LabCanvas';
 import { labReducer, labStateWith } from '../labReducer';
 import { makeQuizGate } from '../quiz';
 import { startWithWelcomeSeen } from './storageSetup';
+import { installCanvasLayout, restoreCanvasLayout } from './canvasFrame';
 
 interface Point {
   x: number;
@@ -36,7 +37,7 @@ interface Point {
 }
 
 /* ------------------------------------------------------------------------------------
- * jsdom gaps: no pointer capture, no SVG screen matrix
+ * jsdom gaps: no pointer capture, no layout of the canvas
  * ---------------------------------------------------------------------------------- */
 
 const undo: (() => void)[] = [];
@@ -56,20 +57,14 @@ beforeAll(() => {
   install(Element.prototype, 'setPointerCapture', () => {});
   install(Element.prototype, 'releasePointerCapture', () => {});
   install(Element.prototype, 'hasPointerCapture', () => false);
-  // The identity matrix: the point the component read from the event is the canvas point.
-  install(SVGSVGElement.prototype, 'createSVGPoint', () => ({
-    x: 0,
-    y: 0,
-    matrixTransform(this: Point): Point {
-      return { x: this.x, y: this.y };
-    },
-  }));
-  install(SVGSVGElement.prototype, 'getScreenCTM', () => ({ inverse: () => ({}) }));
+  // The box of a plan at 100 %: the point of the pointer is the point of the canvas (D99).
+  installCanvasLayout();
 });
 
 afterAll(() => {
   for (const restore of undo.reverse()) restore();
   undo.length = 0;
+  restoreCanvasLayout();
 });
 
 beforeEach(() => {
@@ -119,6 +114,7 @@ function Harness({ lab, lockedIds }: { lab: Lab; lockedIds: readonly string[] })
         onTravelEnd={() => {}}
         onDeviceDragChange={() => {}}
         lockedIds={lockedIds}
+        resetZoomKey={0}
       />
       <div className="app__panel">
         <DevicePanel
