@@ -170,11 +170,20 @@ export const CAPABILITIES: Record<DeviceKind, Capabilities> = {
 };
 
 /**
- * The names a device kind is born with, in one language (D44). The domain never reads a
+ * The words a device kind is born with, in one language (D44). The domain never reads a
  * dictionary: whoever creates a device says how its kind is called, and the catalogue is the
  * only place that knows the words (`deviceNames(lang)` in `src/i18n`).
+ *
+ * One of these words is not a kind: `office` is the noun a project compounds onto the name of a
+ * printer so that the goal reads its own language — «Impresora-Oficina» in Spanish, "Printer-Office"
+ * in English (D93). It travels here because this is the bundle of words `levelsIn(names)` already
+ * receives, so the domain still spells names without reading a catalogue and the levels of each
+ * language keep their own cache entry (D44).
  */
-export type DeviceNames = Record<DeviceKind, string>;
+export type DeviceNames = Record<DeviceKind, string> & {
+  /** D93: the office a project names a device after, in this language. */
+  office: string;
+};
 
 /**
  * Every word a default name may start with, per kind and in any language the app speaks (D44).
@@ -213,6 +222,9 @@ export const DEFAULT_DEVICE_NAMES: DeviceNames = {
   console: CAPABILITIES.console.label,
   printer: CAPABILITIES.printer.label,
   internet: CAPABILITIES.internet.label,
+  // D93: the one word of this bundle that is not a kind, spelled by the English catalogue in
+  // the app and left here for the domain suite, which has no language at hand (D44).
+  office: 'Office',
 };
 
 /**

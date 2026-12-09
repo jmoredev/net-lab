@@ -24,6 +24,7 @@ import { addDevice as addToLab, createLab } from '../../domain/lab';
 import { ES } from '../../i18n/es';
 import { saveLab } from '../storage';
 import { startWithWelcomeSeen } from './storageSetup';
+import { installCanvasLayout, restoreCanvasLayout } from './canvasFrame';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -33,7 +34,7 @@ interface Point {
 }
 
 /* ------------------------------------------------------------------------------------
- * jsdom gaps: no pointer capture, no SVG screen matrix, no hit testing
+ * jsdom gaps: no pointer capture, no layout of the canvas, no hit testing
  * ---------------------------------------------------------------------------------- */
 
 const undo: (() => void)[] = [];
@@ -53,19 +54,14 @@ beforeAll(() => {
   install(Element.prototype, 'setPointerCapture', () => {});
   install(Element.prototype, 'releasePointerCapture', () => {});
   install(Element.prototype, 'hasPointerCapture', () => false);
-  install(SVGSVGElement.prototype, 'createSVGPoint', () => ({
-    x: 0,
-    y: 0,
-    matrixTransform(this: Point): Point {
-      return { x: this.x, y: this.y };
-    },
-  }));
-  install(SVGSVGElement.prototype, 'getScreenCTM', () => ({ inverse: () => ({}) }));
+  // The box of a plan at 100 %: a point of the screen is the same point of the canvas (D99).
+  installCanvasLayout();
 });
 
 afterAll(() => {
   for (const restore of undo.reverse()) restore();
   undo.length = 0;
+  restoreCanvasLayout();
 });
 
 beforeEach(() => {
@@ -136,7 +132,7 @@ function portView(name: string): PortView {
   return { group, dot, hit, label, at: canvasPointOf(hit) };
 }
 
-/** A pointer step at explicit screen coordinates; the fake matrix keeps them as they are. */
+/** A pointer step at explicit screen coordinates; at 100 % of the scale they are the canvas ones. */
 function pointer(step: 'pointerDown' | 'pointerMove' | 'pointerUp', target: Element, at: Point): void {
   fireEvent[step](target, {
     clientX: at.x,

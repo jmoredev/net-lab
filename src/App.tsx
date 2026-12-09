@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
 import { computeStatus } from './domain/diagnostics';
 import { createExampleLab } from './domain/example';
 import { getDevice } from './domain/lab';
-import { levelsIn, lockedDeviceIds, type Level } from './domain/levels';
+import { levelsIn, lockedDeviceIds, type Level, type Stars } from './domain/levels';
 import { findHops } from './domain/path';
 import { LanguageProvider, useI18n } from './i18n/LanguageProvider';
 import { deviceNames, resolveStoredMessage } from './i18n';
@@ -26,6 +26,7 @@ import { needsReplaceConfirmation } from './ui/labComparison';
 import {
   loadLevelProgress,
   saveLevelProgress,
+  withBestStars,
   withLastLevel,
   withLevelCompleted,
   type LevelProgress,
@@ -109,6 +110,12 @@ function NetLab() {
   /** Device being dragged on the canvas: the palette turns into the trash zone (S11). */
   const [draggingId, setDraggingId] = useState<string | null>(null);
   /**
+   * D100: how many labs have been put on screen. The canvas reads it to go back to «Ajustar»
+   * whenever it changes — a level, the example, an import, an emptied lab — and to keep the
+   * scale the student chose on undo and redo, which walk the same lab.
+   */
+  const [zoomResetKey, setZoomResetKey] = useState(0);
+  /**
    * The reveal gate of the socratic diagnosis (S76, S79). It is created once per session and
    * lives only in memory: the classroom computers are frozen, so nothing here is stored (D38).
    */
@@ -170,7 +177,16 @@ function NetLab() {
 
     dispatch({ type: 'load', lab: startup.data.lab });
     setCaseMeta(startup.data.meta);
+    resetCanvasZoom();
   }, []);
+
+  /**
+   * D100: every door that puts a new lab on screen tells the canvas, which goes back to
+   * «Ajustar». Undo and redo are not doors: they walk the history of the lab on screen.
+   */
+  function resetCanvasZoom(): void {
+    setZoomResetKey((count) => count + 1);
+  }
 
   const endTravel = useCallback(() => setTravel(null), []);
 
@@ -263,6 +279,7 @@ function NetLab() {
     clearLab();
     setTravel(null);
     leaveLevel();
+    resetCanvasZoom();
   }
 
   /** Loads the preconfigured example of S24, asking first when that would throw work away. */
@@ -272,6 +289,7 @@ function NetLab() {
     dispatch({ type: 'load', lab: createExampleLab(deviceNames(lang)) });
     setTravel(null);
     leaveLevel();
+    resetCanvasZoom();
   }
 
   /**
@@ -301,11 +319,20 @@ function NetLab() {
     setLevelsOpen(false);
     setCaseMeta(null);
     remember(withLastLevel(progress, level.id));
+    resetCanvasZoom();
   }
 
   /** Marks a level as completed the first time the panel reports it (S69). */
   function completeLevel(levelId: string): void {
     remember(withLevelCompleted(progress, levelId));
+  }
+
+  /**
+   * Keeps the best rating a project has ever earned (S112, D94). The panel reports it when the lab
+   * on screen beats the stored mark, and only for the houses: a classic level has no stars (D89).
+   */
+  function recordBestStars(levelId: string, stars: Stars): void {
+    remember(withBestStars(progress, levelId, stars));
   }
 
   /**
@@ -424,6 +451,7 @@ function NetLab() {
           onNext={followingLevel === null ? null : () => enterLevel(followingLevel)}
           onBackToLevels={() => setLevelsOpen(true)}
           onCompleted={completeLevel}
+          onStars={recordBestStars}
         />
       )}
 
@@ -449,6 +477,7 @@ function NetLab() {
           setCaseMeta(data.meta);
           // The case of the file is what the student works on now, not the level (S70).
           leaveLevel();
+          resetCanvasZoom();
         }}
       />
 
@@ -491,6 +520,7 @@ function NetLab() {
           onDeviceDragChange={setDraggingId}
           lockedIds={lockedIds}
           floorPlan={floorPlan}
+          resetZoomKey={zoomResetKey}
         />
         <div className="app__panel" inert={busy}>
           <DevicePanel

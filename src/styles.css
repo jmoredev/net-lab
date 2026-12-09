@@ -447,7 +447,12 @@ body {
 
 /* Canvas */
 
+/* D97: the zone is the frame of the plan. It holds the caption, the scrollable viewport and the
+   small group of the zoom, which floats in its bottom right corner — hence the positioning
+   context — and never scrolls away with the plan. D98: nothing on the plan is text to select, so
+   a drag over the canvas never paints the caption of a device blue instead of moving anything. */
 .canvas-zone {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -456,6 +461,8 @@ body {
   min-height: 0;
   padding: 12px;
   overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .canvas-zone__caption {
@@ -465,19 +472,120 @@ body {
   color: var(--text-muted);
 }
 
-.canvas {
-  display: block;
+/* S118 and D98: the viewport of the plan. When the scaled canvas does not fit, this scrolls it
+   with its native bars, the wheel and the touchpad, like the lateral panel. The border lives
+   here and not on the drawing, so the box the canvas reports is exactly its scaled size. */
+.canvas-zone__viewport {
   flex: 1 1 auto;
-  width: 100%;
+  display: flex;
+  min-width: 0;
   min-height: 0;
-  height: 100%;
+  overflow: auto;
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+}
+
+/* D98: the cursor promises a drag only while the hand is on (L8: with it off, dragging the
+   background is the cable gesture of the course); while the plan follows the pointer, it says so
+   with the closed hand. */
+.canvas-zone__viewport--hand {
+  cursor: grab;
+}
+
+.canvas-zone__viewport--panning {
+  cursor: grabbing;
+}
+
+/* D98: with the hand on, nothing inside the plan offers another cursor — a device, a socket and
+   a cable all scroll the plan with the open hand, which closes while it drags. */
+.canvas-zone__viewport--hand .canvas * {
+  cursor: inherit;
+}
+
+/* D96: the size of the drawing is its scale, in CSS pixels, written inline; at 100 % one unit of
+   the canvas is one pixel. touch-action stays off the browser's gestures so a device, a cable and
+   the plan of D98 are all dragged with the same pointer path. */
+/* A plan smaller than its frame sits in the middle; the auto margins collapse to zero once it
+   overflows, so scrolling still reaches every edge. */
+.canvas {
+  display: block;
+  flex: none;
+  margin: auto;
   touch-action: none;
 }
 
 .canvas__background {
   fill: var(--surface);
+}
+
+/* D97: the small group of the zoom, in the corner of the zone and above the plan. */
+.canvas-zoom {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 3px rgb(27 31 38 / 14%);
+}
+
+/* The click target of S90 in a group that stays out of the way of the plan. */
+.canvas-zoom__button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 10px;
+  font: inherit;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  cursor: pointer;
+}
+
+.canvas-zoom__button:hover:not(:disabled) {
+  background: var(--bg);
+}
+
+.canvas-zoom__button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.canvas-zoom__button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* D98: the hand of the group, pressed or not. The state is never colour alone — the button
+   carries `aria-pressed` — but the pressed hand does show itself as engaged. */
+.canvas-zoom__icon {
+  display: block;
+  pointer-events: none;
+}
+
+.canvas-zoom__button[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--bg);
+}
+
+.canvas-zoom__percent {
+  margin: 0;
+  min-width: 52px;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/* D98: the empty message is a drawing, not a target: the press under it is a press on the
+   background, so an empty lab is dragged with the hand like any other. */
+.canvas__empty {
+  pointer-events: none;
 }
 
 .canvas__empty text {
@@ -1694,22 +1802,30 @@ body {
 }
 
 /* The live goals of the level on screen (S69): a band above the editor, like the case brief,
-   so the panel describes the lab without taking room from the canvas it describes. */
+   so the panel describes the lab without taking room from the canvas it describes.
+   D95: the band is compact — 6 px above and below the one-row header — because every line it
+   does not take is a line of canvas, and the whole band folds to that header on request. It
+   neither grows nor shrinks on its own: it keeps the height of what it holds, and the body of
+   the app, which is the flexible item, takes every pixel that is left (S114). */
 .goals {
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
   gap: 4px;
-  padding: 10px 20px;
+  padding: 6px 20px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   border-left: 3px solid var(--accent);
 }
 
-.goals__heading {
+/* D95: one row — title, tier, «Proyecto», progress, stars and the two folds. It wraps only when
+   the window is too narrow for the row, never to leave the right half of a wide window empty. */
+.goals__header {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
 }
 
 .goals__title {
@@ -1717,21 +1833,102 @@ body {
   font-size: 1rem;
 }
 
+/* D95: how many mandatory goals are done («2/4 objetivos»), a chip of the header and not a
+   heading of its own: the count says what the four chips below are.
+   D88: the tag of a house, next to the tier it declares and never instead of it, with the same
+   shape as the badge and its own colour. */
+.goals__progress {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.goals__project {
+  padding: 1px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--level-project);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+
+/* The two folds of D95, pushed to the right end of the row. They are deliberately smaller than
+   the 40 px buttons of the bar and of the device panel: the panel of the level is a band, and
+   its height is the canvas' (S114). */
+.goals__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.goals__toggle {
+  min-height: 32px;
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 120ms ease;
+}
+
+.goals__toggle:hover {
+  border-color: var(--accent);
+}
+
+.goals__toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* D95: what «Plegar» folds away. The wrapper is always here — the button that controls it always
+   names it — and a child that holds nothing is hidden, so a folded panel leaves one row. The
+   banner of a completed level and its two ways out are deliberately outside this wrapper: folding
+   the brief and the chips never hides the answer to the level (R3-001). */
+.goals__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.goals__body:empty,
+.goals__disclosure:empty {
+  display: none;
+}
+
+/* The brief and the line of what the level practises (S71, D58), behind «Ver enunciado». They
+   use the whole width, so a two-line brief does not become a four-line column on the left. */
+.goals__disclosure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .goals__brief {
   margin: 0;
-  max-width: 90ch;
 }
 
 /* D58: the line of what the level practises, under its brief and in the same band. */
 .goals__learn {
   margin: 0;
-  max-width: 90ch;
   font-size: 0.875rem;
   color: var(--text-muted);
 }
 
+/* The area of the chips: the mandatory goals and, in a project, «Buen diseño» with the material
+   line. Each zone wraps across the whole width (D95). */
+.goals__area {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .goals__subtitle {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 1rem;
   font-weight: 600;
   text-transform: none;
@@ -1740,22 +1937,23 @@ body {
 }
 
 /* The goals are numbered steps, side by side as the artboard draws them (D58): the dot holds
-   the number, the line the sentence, and the word of the state the colour of the step. */
+   the number, the chip the sentence, and the word of the state the colour of the step.
+   D95: one step is one chip of a single line, so four goals share a row and the row uses the
+   whole width of the window. */
 .goals__list {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .goals__item {
-  display: grid;
-  grid-template-columns: 26px auto;
+  display: inline-flex;
   align-items: center;
-  gap: 0 8px;
-  padding: 6px 12px 6px 8px;
+  gap: 6px;
+  padding: 3px 10px 3px 4px;
   font-size: 0.9375rem;
   line-height: 1.25;
   border: 1px solid var(--border);
@@ -1763,12 +1961,12 @@ body {
 }
 
 .goals__step {
-  grid-row: span 2;
   display: grid;
+  flex: 0 0 auto;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  font-size: 0.8125rem;
+  width: 18px;
+  height: 18px;
+  font-size: 0.6875rem;
   font-weight: 700;
   color: var(--text-muted);
   border: 2px solid var(--border);
@@ -1816,7 +2014,7 @@ body {
 }
 
 .goals__banner {
-  margin: 6px 0 0;
+  margin: 0;
   font-weight: 600;
   color: var(--state-online);
 }
@@ -1826,10 +2024,82 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 4px;
 }
 
 .goals__finished {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* D94: the goals of «buen diseño» of a project, apart from the mandatory ones and marked
+   optional, with the material a house allows. D95: the title, the optional mark, the chips and
+   the material line share one wrapping row, so the zone uses the width the mandatory chips
+   leave and reads as a section instead of a fourth column of text. */
+.goals__design {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.goals__design-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+}
+
+/* The optional mark of the section: a chip like the badges, in the muted colour of a hint. */
+.goals__optional {
+  padding: 1px 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  border: 1px solid currentColor;
+  border-radius: 999px;
+}
+
+/* A design goal carries no number: it is not a step of the walk (S111), so its chip starts at
+   the same padding on both sides. */
+.goals__item--design {
+  padding-left: 10px;
+}
+
+.goals__material {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+/* The stars of a project (D94): the three symbols and the same answer in words, always
+   together. The symbols are decorative — the sentence is what a screen reader reads — and the
+   gold only reinforces the shape, never replaces it. */
+.stars {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.stars__symbols {
+  font-size: 1rem;
+  letter-spacing: 1px;
+  color: var(--level-medium);
+}
+
+.stars__text {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* The best mark of a house in its card of the selector (D94), under its line of what it
+   practises. */
+.level-card .stars__symbols {
+  font-size: 0.9375rem;
+}
+
+/* What is left for the next star, under the banner of a completed project (D94). */
+.goals__next-star {
   margin: 0;
   font-size: 0.875rem;
   color: var(--text-muted);

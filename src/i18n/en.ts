@@ -88,6 +88,8 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'kind.internet': 'Internet',
   // D67: the label of the kind and the word its devices are born with are not the same.
   'name.repeater': 'Repeater',
+  // D93: the word a project compounds the office printer's name with: "Printer-Office".
+  'name.office': 'Office',
 
   // Canvas
   'canvas.zone': 'Canvas',
@@ -114,6 +116,16 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.portOccupied': 'Occupied by {device}',
   // D84: the accessible name of the padlock of a device the level fixed.
   'canvas.fixed': 'Fixed',
+  // Zoom and panning of the canvas (D97, D96): the group in the corner, its three actions and
+  // the percentage it announces without interrupting.
+  'canvas.zoomGroup': 'Canvas zoom',
+  'canvas.zoomOut': 'Zoom out',
+  'canvas.zoomIn': 'Zoom in',
+  'canvas.zoomFit': 'Fit',
+  'canvas.zoomFitLabel': 'Fit to space',
+  'canvas.zoomPercent': '{percent}%',
+  // D98: the accessible name of the hand button, which turns a drag into a scroll.
+  'canvas.pan': 'Pan the plan',
 
   // The rooms of the floor plan of a project (D85): catalogue keys, never literals.
   'room.entrada': 'Hall',
@@ -253,12 +265,41 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.goalBandIs': '{name} browses on {band}',
   // D82: the goal that asks which emitter gives a device its WiFi.
   'levels.goalWifiVia': '{name} browses on the WiFi of {emitter}',
+  // D90: the design goal that asks a device to browse over a cable and not over the WiFi.
+  'levels.goalWiredOnline': '{name} browses over a cable',
+  // S111, S112 and D94: the «Good design» section of a project and its optional mark.
+  'levels.designTitle': 'Good design',
+  'levels.designOptional': 'Optional',
+  // D94: the material a house allows on top of what it hands over, with both plurals and the
+  // case of allowing none of a kind spelled out instead of a bare zero. A house that allows none
+  // of one kind says so instead of leaving it out (R3-001): house 19 allows no switch.
+  'levels.materialLine': 'At most {material}',
+  'levels.materialNone': 'No switches or repeaters',
+  'levels.materialWithoutSwitches': 'No switches and at most {material}',
+  'levels.materialWithoutRepeaters': 'At most {material} and no repeaters',
+  'levels.materialSwitchOne': '1 switch',
+  'levels.materialSwitches': '{count} switches',
+  'levels.materialRepeaterOne': '1 repeater',
+  'levels.materialRepeaters': '{count} repeaters',
+  // D94: the stars always carry text: the symbol alone is never the answer.
+  'levels.starsLabel': '{stars} of 3 stars',
+  // D94: the banner of a completed project says the stars and what is left for the next one.
+  'levels.doneStars': 'Level complete! You have earned {stars}.',
+  'levels.nextStarDesign': 'For the next star, meet the «Good design» goals.',
+  'levels.nextStarMaterial': 'For the next star, do not leave extra switches or repeaters behind.',
   // The state of a goal, said out loud: colour alone never reaches a screen reader (S69).
   'levels.goalMet': 'Done',
   // D58: the first pending goal is where the student stands, and it says so in words.
   'levels.goalNow': 'You are here',
   'levels.goalPending': 'Pending',
   'levels.panelTitle': 'Level goals',
+  // D95: the one-row header says how many mandatory goals are done, and the two buttons fold
+  // the brief and the whole panel down to that row.
+  'levels.progress': '{done}/{total} goals',
+  'levels.showBrief': 'Show brief',
+  'levels.hideBrief': 'Hide brief',
+  'levels.collapse': 'Collapse',
+  'levels.expand': 'Expand',
   // D58: the line of what each level is practised with, for the band and for the card.
   'levels.learnLine': 'What you will practise: {text}',
   'levels.done': 'Level complete!',

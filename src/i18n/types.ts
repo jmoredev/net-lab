@@ -91,6 +91,9 @@ export type UiKey =
   // D67: the word a default name starts with, when it differs from the label of the kind. The
   // repeater is called «Repetidor WiFi» and its devices are born «Repetidor-N».
   | 'name.repeater'
+  // D93: the word a project compounds onto a printer name, so the goal of house 20 reads its own
+  // language («Impresora-Oficina» / "Printer-Office") without the domain reading the catalogue.
+  | 'name.office'
   // Canvas.
   | 'canvas.zone'
   | 'canvas.description'
@@ -115,6 +118,15 @@ export type UiKey =
   | 'canvas.portOccupied'
   // D84: the accessible name of the padlock of a fixed device («Fijo» / "Fixed").
   | 'canvas.fixed'
+  // Zoom and panning of the canvas (D96–D98): the group in the corner, its four actions and
+  // the percentage it announces. The hand is the only way a drag moves the plan (D98).
+  | 'canvas.zoomGroup'
+  | 'canvas.zoomOut'
+  | 'canvas.zoomIn'
+  | 'canvas.zoomFit'
+  | 'canvas.zoomFitLabel'
+  | 'canvas.zoomPercent'
+  | 'canvas.pan'
   // The rooms of the floor plan of a project level (D85): the plan carries the keys and the
   // catalogue writes the words, so no room name is a literal of `src/ui/floorPlans.ts`.
   | 'room.entrada'
@@ -245,11 +257,38 @@ export type UiKey =
   | 'levels.goalBandIs'
   // D82: the goal that asks which emitter serves a device on the WiFi.
   | 'levels.goalWifiVia'
+  // D90: the design goal that asks a device to browse over a cable and not over the WiFi.
+  | 'levels.goalWiredOnline'
+  // S111, S112 and D94: the «Buen diseño» section of a project, the material it allows and the
+  // three stars, with the sentence of what is left for the next one.
+  | 'levels.designTitle'
+  | 'levels.designOptional'
+  | 'levels.materialLine'
+  | 'levels.materialNone'
+  // D94 and R3-001: the sentence of a house that allows none of one kind but some of the other,
+  // «Sin switches y como mucho 1 repetidor» / "No switches and at most 1 repeater".
+  | 'levels.materialWithoutSwitches'
+  | 'levels.materialWithoutRepeaters'
+  | 'levels.materialSwitchOne'
+  | 'levels.materialSwitches'
+  | 'levels.materialRepeaterOne'
+  | 'levels.materialRepeaters'
+  | 'levels.starsLabel'
+  | 'levels.doneStars'
+  | 'levels.nextStarDesign'
+  | 'levels.nextStarMaterial'
   | 'levels.goalMet'
   // The first pending goal is where the student stands, and the band says so in words (D58).
   | 'levels.goalNow'
   | 'levels.goalPending'
   | 'levels.panelTitle'
+  // D95: the one-row header of the panel — how many mandatory goals are done — and the two
+  // buttons that fold the brief and the whole panel to that row.
+  | 'levels.progress'
+  | 'levels.showBrief'
+  | 'levels.hideBrief'
+  | 'levels.collapse'
+  | 'levels.expand'
   // «Qué vas a practicar: …», the line of each level that the band and the card carry (D58).
   | 'levels.learnLine'
   | 'levels.done'

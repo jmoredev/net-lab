@@ -46,7 +46,9 @@ describe('D44: the numbering never repeats across languages', () => {
 
   it('declares every default label the catalogue uses, for every kind and language', () => {
     for (const names of [ESPANOL, INGLES]) {
-      for (const kind of Object.keys(names) as DeviceKind[]) {
+      // The kinds are the ones the domain declares; `DeviceNames` also carries the odd word a
+      // project compounds a name with (`office`, D93), which is not a kind and has no label.
+      for (const kind of Object.keys(DEFAULT_LABELS) as DeviceKind[]) {
         expect(DEFAULT_LABELS[kind]).toContain(names[kind]);
       }
     }

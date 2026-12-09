@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { INTERNET_ID } from '../lab';
-import { LEVEL_IDS, levelsIn, lockedDeviceIds, type Level } from '../levels';
+import { LEVEL_IDS, isProjectLevel, isProjectLevelId, levelsIn, lockedDeviceIds, type Level } from '../levels';
 
 const LEVELS = levelsIn();
 
@@ -37,6 +37,16 @@ describe('the project category (D83)', () => {
     }
     // They are the last three ids of the union, appended after the seventeen of the walk.
     expect(LEVEL_IDS.slice(-3)).toEqual(projects);
+  });
+
+  it('tells a project from a classic challenge in one shared place (D89, R3-003)', () => {
+    // The panel asks about a `Level`; the saved progress and the card ask about an id. Both doors
+    // answer from the same definition, so the two can never disagree about what a project is.
+    const projects = LEVELS.filter((level) => isProjectLevel(level)).map((level) => level.id);
+    expect(projects).toEqual(LEVELS.filter((level) => level.category === 'project').map((each) => each.id));
+    for (const level of LEVELS) {
+      expect(isProjectLevelId(level.id), level.id).toBe(isProjectLevel(level));
+    }
   });
 
   it('does not replace the difficulty: a project declares one too', () => {

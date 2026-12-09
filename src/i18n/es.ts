@@ -93,6 +93,9 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'kind.internet': 'Internet',
   // D67: el nombre del tipo y la palabra con la que nacen sus equipos no son la misma.
   'name.repeater': 'Repetidor',
+  // D93: la palabra con la que un proyecto compone el nombre de la impresora de la oficina:
+  // «Impresora-Oficina». El dominio la recibe con los demás nombres, nunca la lee de aquí.
+  'name.office': 'Oficina',
 
   // Canvas
   'canvas.zone': 'Lienzo',
@@ -121,6 +124,16 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.portOccupied': 'Ocupado por {device}',
   // D84: el nombre accesible del candado de un equipo fijo del plano.
   'canvas.fixed': 'Fijo',
+  // Zoom y desplazamiento del lienzo (D97, D96): el grupo de una esquina, sus tres acciones y
+  // el porcentaje que se anuncia sin interrumpir.
+  'canvas.zoomGroup': 'Zoom del lienzo',
+  'canvas.zoomOut': 'Alejar',
+  'canvas.zoomIn': 'Acercar',
+  'canvas.zoomFit': 'Ajustar',
+  'canvas.zoomFitLabel': 'Ajustar al espacio',
+  'canvas.zoomPercent': '{percent} %',
+  // D98: el nombre accesible del botón de la mano, que convierte el arrastre en desplazamiento.
+  'canvas.pan': 'Mover el plano',
 
   // Las habitaciones del plano de un proyecto (D85): claves del catálogo, no literales.
   'room.entrada': 'Entrada',
@@ -263,12 +276,41 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.goalBandIs': '{name} navega por {band}',
   // D82: el objetivo que pide qué emisor da la WiFi a un equipo.
   'levels.goalWifiVia': '{name} navega por la WiFi de {emitter}',
+  // D90: el objetivo de buen diseño que pide navegar por cable y no por la WiFi.
+  'levels.goalWiredOnline': '{name} navega por cable',
+  // S111, S112 y D94: la sección «Buen diseño» de un proyecto y su marca de opcional.
+  'levels.designTitle': 'Buen diseño',
+  'levels.designOptional': 'Opcional',
+  // D94: el material que una casa permite añadir. Los dos plurales y el caso de no permitir
+  // ninguno se escriben enteros, sin un cero delante de un sustantivo. Una casa que no permite
+  // ninguno de una clase lo dice en vez de callarlo (R3-001): la 19 no admite switches.
+  'levels.materialLine': 'Como mucho {material}',
+  'levels.materialNone': 'Sin switches ni repetidores',
+  'levels.materialWithoutSwitches': 'Sin switches y como mucho {material}',
+  'levels.materialWithoutRepeaters': 'Como mucho {material} y sin repetidores',
+  'levels.materialSwitchOne': '1 switch',
+  'levels.materialSwitches': '{count} switches',
+  'levels.materialRepeaterOne': '1 repetidor',
+  'levels.materialRepeaters': '{count} repetidores',
+  // D94: las estrellas siempre llevan texto: el símbolo solo nunca es la respuesta.
+  'levels.starsLabel': '{stars} de 3 estrellas',
+  // D94: el aviso de un proyecto superado dice las estrellas y lo que falta para la siguiente.
+  'levels.doneStars': '¡Nivel superado! Has conseguido {stars}.',
+  'levels.nextStarDesign': 'Para la siguiente estrella, cumple los objetivos de «Buen diseño».',
+  'levels.nextStarMaterial': 'Para la siguiente estrella, no añadas switches ni repetidores de más.',
   // The state of a goal, said out loud: colour alone never reaches a screen reader (S69).
   'levels.goalMet': 'Conseguido',
   // D58: el primer objetivo pendiente es el sitio del alumnado, y se dice con palabras.
   'levels.goalNow': 'Estás aquí',
   'levels.goalPending': 'Pendiente',
   'levels.panelTitle': 'Objetivos del nivel',
+  // D95: la cabecera de una fila dice cuántos objetivos obligatorios hay hechos, y los dos
+  // botones pliegan el enunciado y el panel entero hasta esa fila.
+  'levels.progress': '{done}/{total} objetivos',
+  'levels.showBrief': 'Ver enunciado',
+  'levels.hideBrief': 'Ocultar enunciado',
+  'levels.collapse': 'Plegar',
+  'levels.expand': 'Desplegar',
   // D58: la línea de qué se practica en cada nivel, para la franja y para la tarjeta.
   'levels.learnLine': 'Qué vas a practicar: {text}',
   'levels.done': '¡Nivel superado!',

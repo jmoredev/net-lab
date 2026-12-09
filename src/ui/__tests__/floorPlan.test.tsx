@@ -62,6 +62,7 @@ function Harness({ plan }: { plan?: FloorPlan }) {
       onDeviceDragChange={() => {}}
       lockedIds={[]}
       floorPlan={plan}
+      resetZoomKey={0}
     />
   );
 }

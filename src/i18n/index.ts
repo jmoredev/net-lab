@@ -54,6 +54,8 @@ const DEVICE_NAMES: Record<Lang, DeviceNames> = {
     console: ES['kind.console'],
     printer: ES['kind.printer'],
     internet: ES['kind.internet'],
+    // D93: the word a project compounds onto a printer's name («Impresora-Oficina»).
+    office: ES['name.office'],
   },
   en: {
     router: EN['kind.router'],
@@ -66,6 +68,8 @@ const DEVICE_NAMES: Record<Lang, DeviceNames> = {
     console: EN['kind.console'],
     printer: EN['kind.printer'],
     internet: EN['kind.internet'],
+    // D93: the word a project compounds onto a printer's name ("Printer-Office").
+    office: EN['name.office'],
   },
 };
 

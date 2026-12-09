@@ -61,12 +61,15 @@ describe('the page at 1366×620 (D62.1)', () => {
     expect(declaration('.panel', 'overflow-y')).toBe('auto');
   });
 
-  it('scrolls only the panel: the shell, the body and the canvas never do', () => {
+  it('scrolls only the panel and the frame of the plan: the shell, the body and the canvas never do', () => {
+    // S118 and D98: the plan gets its own scroll — bars, wheel and touchpad — when the scaled
+    // canvas does not fit, like the lateral panel. Everything else stays clipped.
     const scrolling = selectorsDeclaring('overflow-y', NOT_SCROLLING);
     for (const selector of ['.app', '.app__body', '.canvas-zone', '.canvas', 'html', 'body']) {
       expect(scrolling, selector).not.toContain(selector);
     }
     expect(scrolling).toContain('.panel');
+    expect(declaration('.canvas-zone__viewport', 'overflow')).toBe('auto');
   });
 
   it('keeps the bar in a single row, which cannot push the page sideways', () => {
@@ -106,11 +109,16 @@ describe('the page at 1366×620 (D62.1)', () => {
 describe('the room the canvas takes (D62.2)', () => {
   it('grows with the window instead of the two fixed columns', () => {
     expect(declaration('.canvas-zone', 'flex')).toContain('1 1 auto');
-    expect(declaration('.canvas', 'flex')).toContain('1 1 auto');
-    expect(declaration('.canvas', 'width')).toBe('100%');
+    // D96 and D98: the frame of the plan is the flexible item now, and the drawing inside it
+    // takes its width and height from the scale, in CSS pixels, never from the sheet.
+    expect(declaration('.canvas-zone__viewport', 'flex')).toContain('1 1 auto');
+    expect(propertyOf('.canvas', 'width')).toBeUndefined();
+    expect(propertyOf('.canvas', 'height')).toBeUndefined();
     // A flex item cannot shrink under its content unless it is told it may.
     expect(declaration('.canvas-zone', 'min-width')).toBe('0');
     expect(declaration('.canvas-zone', 'min-height')).toBe('0');
+    expect(declaration('.canvas-zone__viewport', 'min-width')).toBe('0');
+    expect(declaration('.canvas-zone__viewport', 'min-height')).toBe('0');
     expect(declaration('.app__body', 'flex')).toContain('1 1 auto');
   });
 

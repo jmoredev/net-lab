@@ -1,5 +1,7 @@
 import {
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -15,6 +17,16 @@ import { deviceNames } from '../../i18n';
 import { useI18n } from '../../i18n/LanguageProvider';
 import type { Lang, MessageParams, UiKey } from '../../i18n/types';
 import { ROUND_TRIP_MS, pointAlong, roundTripProgress, routePolyline, routeSegments, type Travel } from '../animation';
+import {
+  MIN_ZOOM,
+  canvasSizeAt,
+  clientToCanvas,
+  fitPercent,
+  nextZoomStep,
+  previousZoomStep,
+  roomOfViewport,
+  type ScreenSize,
+} from '../canvasZoom';
 import { deviceLabel, portLabel } from '../format';
 import {
   CANVAS,
@@ -86,6 +98,20 @@ export interface LabCanvasProps {
   lockedIds: readonly string[];
   /** D85: the decorative plan of the level, if its house has one. Nothing at all without it. */
   floorPlan?: FloorPlan;
+  /**
+   * D100: it moves whenever a different lab is put on screen — a level, the example, an
+   * import, an emptied lab — and the canvas then goes back to «Ajustar». Undo and redo walk the
+   * history of the same lab and never touch it, so they do not reset the scale.
+   */
+  resetZoomKey: number;
+}
+
+/** A press that moves the plan while the hand is on (S116, D98). */
+interface PanStart {
+  x: number;
+  y: number;
+  scrollLeft: number;
+  scrollTop: number;
 }
 
 interface Tooltip {
@@ -115,15 +141,32 @@ export function LabCanvas({
   onDeviceDragChange,
   lockedIds,
   floorPlan,
+  resetZoomKey,
 }: LabCanvasProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const dragRef = useRef<{ id: string; offset: Point } | null>(null);
   const cableDragRef = useRef<{ from: PortRef; anchor: Point } | null>(null);
+  const panRef = useRef<PanStart | null>(null);
+  // The click a browser sends after a pan cut short by the hand going off still belongs to that
+  // drag (D98): it is swallowed once, and any new press clears the debt.
+  const swallowClickRef = useRef(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [cableDrag, setCableDrag] = useState<{ from: Point; to: Point } | null>(null);
   /** Port under the pointer or holding the focus: it is ringed and named (D59). */
   const [portHover, setPortHover] = useState<PortRef | null>(null);
   const [marker, setMarker] = useState<Marker | null>(null);
+  /**
+   * D96: the scale of the plan in percent, and whether it follows the room it has («Ajustar»).
+   * It is not part of the lab, it is never stored, and only a new lab sends it back to «Ajustar»
+   * (D100). At 100 % one unit of the canvas is one CSS pixel.
+   */
+  const [zoom, setZoom] = useState({ percent: MIN_ZOOM, fit: true });
+  /** D98: the hand is on, so a drag anywhere on the plan scrolls it and nothing else. */
+  const [hand, setHand] = useState(false);
+  const [panning, setPanning] = useState(false);
+  /** D98: there is something to move only while the scaled plan does not fit in the zone. */
+  const [overflows, setOverflows] = useState(false);
   const { t, lang } = useI18n();
   const { lab } = state;
   const isEmpty = lab.devices.every((device) => device.kind === 'internet');
@@ -200,16 +243,142 @@ export function LabCanvas({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [state.selectedLinkId, busy, dispatch]);
 
-  /** Screen coordinates to canvas coordinates, whatever the SVG is scaled to. */
+  /**
+   * The scale «Ajustar» picks now (D96): the whole canvas in the room of the zone, and never
+   * under the legible minimum of S117. It is also what a newly loaded lab gets (D100).
+   *
+   * R3-001: the room is the one the plan gets once it no longer overflows, not the client box of
+   * a zone that is showing the bars of its own overflow, which is a scrollbar narrower and
+   * shorter and used to cost a whole percent of the scale.
+   */
+  const fitToZone = useCallback(() => {
+    const viewport = viewportRef.current;
+    const room: ScreenSize =
+      viewport === null ? { width: 0, height: 0 } : measureRoom(viewport);
+    const percent = fitPercent(room);
+    // The same room answers the same scale: a zone that is being observed while it settles asks
+    // for no render of its own, and «Ajustar» still takes a chosen scale back to the fit.
+    setZoom((current) =>
+      current.fit && current.percent === percent ? current : { percent, fit: true },
+    );
+  }, []);
+
+  // D100: a new lab — a level, the example, an import, an emptied lab — starts at «Ajustar»,
+  // and D98: it starts with the hand up, like any other state of the visit.
+  useLayoutEffect(() => {
+    fitToZone();
+    setHand(false);
+  }, [fitToZone, resetZoomKey]);
+
+  // D100: while the scale follows the room, any change of that room re-fits; a scale the student
+  // chose stays exactly where it is. R3-001: the room is the one of the zone itself, so it also
+  // follows the level strip folding above the body, which resizes nothing of the window.
+  useLayoutEffect(() => {
+    if (!zoom.fit) return;
+    return observeRoom(viewportRef.current, fitToZone);
+  }, [zoom.fit, fitToZone]);
+
+  // D98: the hand only promises a drag when the scaled plan really does not fit, and it lets go
+  // as soon as the plan fits again — «Ajustar», a smaller scale, and again the room of the zone
+  // changing on its own when a neighbour of the canvas folds away or opens (R3-001).
+  useLayoutEffect(() => {
+    const viewport = viewportRef.current;
+    if (viewport === null) return;
+    const update = () => {
+      setOverflows(
+        viewport.scrollWidth > viewport.clientWidth || viewport.scrollHeight > viewport.clientHeight,
+      );
+    };
+    update();
+    return observeRoom(viewport, update);
+  }, [zoom.percent]);
+
+  useEffect(() => {
+    if (!overflows) setHand(false);
+  }, [overflows]);
+
+  // D98: whatever turns the hand off (Escape, the button, the plan fitting, a new lab) also ends
+  // a pan in progress, so the rest of that press never scrolls without the hand.
+  useEffect(() => {
+    if (hand || panRef.current === null) return;
+    panRef.current = null;
+    swallowClickRef.current = true;
+    setPanning(false);
+  }, [hand]);
+
+  // D98: Escape leaves the hand, as it closes what the keyboard opened.
+  useEffect(() => {
+    if (!hand) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setHand(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [hand]);
+
+  /**
+   * Screen coordinates to canvas coordinates (D99), through the one function of `canvasZoom`:
+   * the box of the SVG carries the scale, the border and the scroll of its zone, so a dragged
+   * device, a dragged cable, a drop from the palette and a hovered socket all land where the
+   * pointer is at any scale and any scroll.
+   */
   function toCanvasPoint(clientX: number, clientY: number): Point {
     const svg = svgRef.current;
-    const matrix = svg?.getScreenCTM();
-    if (!svg || !matrix) return { x: 0, y: 0 };
-    const point = svg.createSVGPoint();
-    point.x = clientX;
-    point.y = clientY;
-    const local = point.matrixTransform(matrix.inverse());
-    return { x: local.x, y: local.y };
+    if (svg === null) return { x: 0, y: 0 };
+    return clientToCanvas(clientX, clientY, svg.getBoundingClientRect());
+  }
+
+  /** A scale the student picked: from then on the zoom no longer follows the room (D96). */
+  function zoomTo(percent: number): void {
+    setZoom({ percent, fit: false });
+  }
+
+  function zoomIn(): void {
+    const next = nextZoomStep(zoom.percent);
+    if (next !== null) zoomTo(next);
+  }
+
+  function zoomOut(): void {
+    const previous = previousZoomStep(zoom.percent);
+    if (previous !== null) zoomTo(previous);
+  }
+
+  /**
+   * A press while the hand is on begins a pan wherever it lands (S116, D98): on the void, on a
+   * device, on a socket or on a cable. With the hand off nothing here runs and every gesture is
+   * the one of the canvas before the zoom: a device drags, a cable starts, a click deselects.
+   */
+  function pressPlan(event: ReactPointerEvent<SVGSVGElement>): void {
+    if (!hand || event.button !== 0) return;
+    const viewport = viewportRef.current;
+    if (viewport === null) return;
+    panRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      scrollLeft: viewport.scrollLeft,
+      scrollTop: viewport.scrollTop,
+    };
+    setPanning(true);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+
+  /** The hand travels: the zone follows the pointer pixel for pixel (D98). */
+  function movePlan(event: ReactPointerEvent<SVGSVGElement>): void {
+    const pan = panRef.current;
+    const viewport = viewportRef.current;
+    if (!hand || pan === null || viewport === null) return;
+    viewport.scrollLeft = pan.scrollLeft - (event.clientX - pan.x);
+    viewport.scrollTop = pan.scrollTop - (event.clientY - pan.y);
+  }
+
+  /** The press ends, or is cancelled: the zone stops following the pointer (D98). */
+  function releasePlan(event: ReactPointerEvent<SVGSVGElement>): void {
+    if (panRef.current === null) return;
+    panRef.current = null;
+    setPanning(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
   }
 
   /**
@@ -241,7 +410,9 @@ export function LabCanvas({
    * travels to the group, so the device is selected and configured as any other.
    */
   function pressDevice(event: ReactPointerEvent<SVGGElement>, device: Device) {
-    if (busy) return;
+    // D98: with the hand on the plan takes the press, so no device is picked up and no cable
+    // starts; the event goes on to the canvas, which scrolls.
+    if (busy || hand) return;
     const anchor = portAt(device, event.clientX, event.clientY);
     if (anchor !== null && portIsFree(lab, device.id, anchor.portId)) {
       cableDragRef.current = {
@@ -343,6 +514,11 @@ export function LabCanvas({
   const caption = travel
     ? t('canvas.sending', { from: nameOf(t, lab, travel.from), to: nameOf(t, lab, travel.to) })
     : '';
+  /** D96: 100 % draws 1240×800 CSS pixels; every other scale is a multiple of that box. */
+  const size = canvasSizeAt(zoom.percent);
+  const percent = Math.round(zoom.percent);
+  const closer = nextZoomStep(zoom.percent);
+  const away = previousZoomStep(zoom.percent);
 
   return (
     <section className="canvas-zone" aria-label={t('canvas.zone')} aria-busy={busy}>
@@ -350,344 +526,452 @@ export function LabCanvas({
       <p className="canvas-zone__caption" aria-live="polite">
         {caption}
       </p>
-      <svg
-        ref={svgRef}
-        className="canvas"
-        viewBox={`0 0 ${CANVAS.width} ${CANVAS.height}`}
-        role="application"
-        aria-label={t('canvas.description')}
-        onDragOver={(event) => {
-          event.preventDefault();
-          event.dataTransfer.dropEffect = 'copy';
-        }}
-        onDrop={handleDrop}
+      {/* D98: the frame of the plan. When the scaled canvas does not fit, this is what scrolls
+          — bars, wheel and touchpad, natively — and the controls of D97 stay outside it, in the
+          corner of the zone, so they never leave the screen. */}
+      <div
+        ref={viewportRef}
+        className={`canvas-zone__viewport${hand ? ' canvas-zone__viewport--hand' : ''}${
+          panning ? ' canvas-zone__viewport--panning' : ''
+        }`}
       >
-        <rect
-          className="canvas__background"
-          x={0}
-          y={0}
-          width={CANVAS.width}
-          height={CANVAS.height}
-          onClick={() => {
-            if (busy) return;
-            dispatch({ type: 'select', id: null });
-            dispatch({ type: 'select-link', linkId: null });
+        <svg
+          ref={svgRef}
+          className="canvas"
+          style={{ width: `${size.width}px`, height: `${size.height}px` }}
+          viewBox={`0 0 ${CANVAS.width} ${CANVAS.height}`}
+          role="application"
+          aria-label={t('canvas.description')}
+          onPointerDownCapture={() => {
+            // A new press, wherever it lands (cables stop its bubbling), owes no click.
+            swallowClickRef.current = false;
           }}
-        />
+          onPointerDown={pressPlan}
+          onPointerMove={movePlan}
+          onPointerUp={releasePlan}
+          onPointerCancel={releasePlan}
+          onClickCapture={(event) => {
+            if (!swallowClickRef.current) return;
+            swallowClickRef.current = false;
+            event.stopPropagation();
+          }}
+          onDragOver={(event) => {
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'copy';
+          }}
+          onDrop={handleDrop}
+        >
+            <rect
+              className="canvas__background"
+              x={0}
+              y={0}
+              width={CANVAS.width}
+              height={CANVAS.height}
+              onClick={() => {
+                // D98: with the hand on a click on the plan is the end of a drag, never a
+                // deselect — and without it, this is the deselect it always was.
+                if (busy || hand) return;
+                dispatch({ type: 'select', id: null });
+                dispatch({ type: 'select-link', linkId: null });
+              }}
+            />
 
-        {/* D85: the decorative plan of a project level, right after the background and before
-            the cables, so everything that matters — cables, circles, devices — stays on top of
-            it. It takes no press and no reader (S106). */}
-        {floorPlan ? <FloorPlanLayer plan={floorPlan} /> : null}
+          {/* D85: the decorative plan of a project level, right after the background and before
+              the cables, so everything that matters — cables, circles, devices — stays on top of
+              it. It takes no press and no reader (S106). */}
+          {floorPlan ? <FloorPlanLayer plan={floorPlan} /> : null}
 
-        {/* Cables first, so a cable never crosses the face of an icon. They run from port
-            to port, with the device centre only as a fallback (S13, S32). */}
-        <g className="cables">
-          {lab.links.map((link) => {
-            const ends = cableEnds(lab, link);
-            if (!ends) return null;
-            const selected = state.selectedLinkId === link.id;
+          {/* Cables first, so a cable never crosses the face of an icon. They run from port
+              to port, with the device centre only as a fallback (S13, S32). */}
+          <g className="cables">
+            {lab.links.map((link) => {
+              const ends = cableEnds(lab, link);
+              if (!ends) return null;
+              const selected = state.selectedLinkId === link.id;
+              return (
+                <g key={link.id}>
+                  <line
+                    className={`cable${selected ? ' cable--selected' : ''}`}
+                    x1={ends.start.x}
+                    y1={ends.start.y}
+                    x2={ends.end.x}
+                    y2={ends.end.y}
+                  />
+                  {/* Wide invisible stroke: picking a 2px cable with the pointer is
+                      otherwise a lottery (S33). */}
+                  <line
+                    className="cable__hit"
+                    x1={ends.start.x}
+                    y1={ends.start.y}
+                    x2={ends.end.x}
+                    y2={ends.end.y}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={t('canvas.cableBetween', {
+                      from: nameOf(t, lab, link.a.deviceId),
+                      to: nameOf(t, lab, link.b.deviceId),
+                    })}
+                    onPointerDown={(event) => {
+                      // D98: with the hand on the press belongs to the plan, so the cable never
+                      // swallows it.
+                      if (hand) return;
+                      event.stopPropagation();
+                    }}
+                    onClick={(event) => {
+                      if (hand) return;
+                      event.stopPropagation();
+                      if (busy) return;
+                      dispatch({ type: 'select-link', linkId: link.id });
+                    }}
+                    onKeyDown={(event) => {
+                      if (event.key !== 'Enter' && event.key !== ' ') return;
+                      event.preventDefault();
+                      if (busy) return;
+                      dispatch({ type: 'select-link', linkId: link.id });
+                    }}
+                  />
+                </g>
+              );
+            })}
+            {cableDrag ? (
+              <line
+                className="cable cable--preview"
+                x1={cableDrag.from.x}
+                y1={cableDrag.from.y}
+                x2={cableDrag.to.x}
+                y2={cableDrag.to.y}
+                pointerEvents="none"
+              />
+            ) : null}
+          </g>
+
+          {/* The route the packet travels, behind the devices so the icons stay readable.
+              One stroke per leg: solid over a cable, dashed over the fictitious WiFi leg (S23). */}
+          {travel && routeLegs ? (
+            <g className="route" pointerEvents="none">
+              {routeLegs.map((leg, index) => (
+                <path
+                  key={`${leg.from.x},${leg.from.y}-${leg.to.x},${leg.to.y}-${index}`}
+                  className={`route__stroke${marker?.returning ? ' route__stroke--return' : ''}`}
+                  d={`M ${leg.from.x} ${leg.from.y} L ${leg.to.x} ${leg.to.y}`}
+                  strokeDasharray={leg.medium === 'wifi' ? WIFI_DASH : undefined}
+                  pointerEvents="none"
+                />
+              ))}
+            </g>
+          ) : null}
+
+          {/* D69: the two circles of every emitter, behind the devices and without taking the
+              pointer. The router draws nothing while its WiFi is off and an unjoined repeater
+              draws nothing, because both are absent from `wifiEmitters` (D67). */}
+          <g className="wifi-coverage" pointerEvents="none" aria-hidden="true">
+            {wifiEmitters(lab).map((emitter) => (
+              <WifiCoverage
+                key={emitter.deviceId}
+                emitterId={emitter.deviceId}
+                centre={{ x: emitter.position.x + DEVICE_SIZE / 2, y: emitter.position.y + DEVICE_SIZE / 2 }}
+              />
+            ))}
+          </g>
+
+          {isEmpty ? (
+            <g className="canvas__empty">
+              <text x={CANVAS.width / 2} y={CANVAS.height / 2 - 8}>
+                {t('canvas.emptyTitle')}
+              </text>
+              <text x={CANVAS.width / 2} y={CANVAS.height / 2 + 18}>
+                {t('canvas.emptyHint')}
+              </text>
+            </g>
+          ) : null}
+
+          {lab.devices.map((device) => {
+            const position = renderPosition(device);
+            const status = statuses[device.id];
+            const selected = state.selectedId === device.id;
+            const offline = Boolean(status?.reason);
+            const online = status?.hasInternet === true;
+            const wifiState = wifiStateOf(lab, device);
+            const anchors = portAnchors(device);
+            const local = anchors.map((anchor) => ({
+              ...anchor,
+              local: { x: anchor.point.x - position.x, y: anchor.point.y - position.y },
+            }));
+            const captionY = DEVICE_SIZE + CAPTION_GAP;
+            const overPort = portHover?.deviceId === device.id;
+            const locked = lockedIds.includes(device.id);
             return (
-              <g key={link.id}>
-                <line
-                  className={`cable${selected ? ' cable--selected' : ''}`}
-                  x1={ends.start.x}
-                  y1={ends.start.y}
-                  x2={ends.end.x}
-                  y2={ends.end.y}
+              <g
+                key={device.id}
+                className={`device${draggingId === device.id ? ' device--dragging' : ''}${overPort ? ' device--over-port' : ''}${locked ? ' device--fixed' : ''}`}
+                transform={`translate(${position.x} ${position.y})`}
+                data-device-id={device.id}
+                // D60: the name of the device carries its state, so colour is never the answer.
+                // A group, and not a button, because the sockets inside it are buttons of their
+                // own and a button may not hold another one.
+                role="group"
+                aria-label={deviceAriaLabel(t, device, online)}
+                onPointerDown={(event) => pressDevice(event, device)}
+                onPointerMove={(event) => movePointer(event, device)}
+                onPointerUp={(event) => releasePointer(event)}
+                onPointerCancel={(event) => releasePointer(event, true)}
+                onPointerEnter={(event) => {
+                  dispatch({ type: 'hover', id: device.id });
+                  setPortHover(portHoverAt(device, event.clientX, event.clientY));
+                }}
+                onPointerLeave={() => {
+                  dispatch({ type: 'hover', id: null });
+                  setPortHover(null);
+                }}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  // D98: with the hand on a press on a device is the start of a scroll, so it
+                  // neither picks the device nor changes the selection.
+                  if (busy || hand) return;
+                  dispatch({ type: 'select', id: device.id });
+                }}
+              >
+                {selected ? (
+                  <rect
+                    className="device__selection"
+                    x={-SELECTION_INSET}
+                    y={-SELECTION_INSET}
+                    width={DEVICE_SIZE + SELECTION_INSET * 2}
+                    height={DEVICE_SIZE + SELECTION_INSET * 2}
+                    rx={16}
+                  />
+                ) : null}
+                <rect
+                  className={`device__box${offline ? ' device__box--offline' : ''}`}
+                  width={DEVICE_SIZE}
+                  height={DEVICE_SIZE}
+                  rx={12}
                 />
-                {/* Wide invisible stroke: picking a 2px cable with the pointer is
-                    otherwise a lottery (S33). */}
-                <line
-                  className="cable__hit"
-                  x1={ends.start.x}
-                  y1={ends.start.y}
-                  x2={ends.end.x}
-                  y2={ends.end.y}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={t('canvas.cableBetween', {
-                    from: nameOf(t, lab, link.a.deviceId),
-                    to: nameOf(t, lab, link.b.deviceId),
-                  })}
-                  onPointerDown={(event) => event.stopPropagation()}
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    if (busy) return;
-                    dispatch({ type: 'select-link', linkId: link.id });
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter' && event.key !== ' ') return;
-                    event.preventDefault();
-                    if (busy) return;
-                    dispatch({ type: 'select-link', linkId: link.id });
-                  }}
-                />
+                <g transform={`translate(${(DEVICE_SIZE - GLYPH_SIZE) / 2} ${(DEVICE_SIZE - GLYPH_SIZE) / 2 - 4})`}>
+                  <DeviceGlyph kind={device.kind} size={GLYPH_SIZE} />
+                </g>
+                {wifiState ? <WifiMark state={wifiState} /> : null}
+                {/* D84: the padlock of a fixed device, next to its icon. */}
+                {locked ? <FixedMark /> : null}
+                <text
+                  className="device__caption"
+                  x={DEVICE_SIZE / 2}
+                  y={captionY}
+                  textAnchor="middle"
+                  fontSize={DEVICE_CAPTION_FONT}
+                >
+                  {deviceLabel(lang, device, status)}
+                </text>
+
+                {/* D60: the state of the device in words, symbol and word together. The Internet
+                    node is the exception: it has no state to announce. */}
+                {device.kind === 'internet' ? null : (
+                  <text
+                    className={`device__tag device__tag--${online ? 'online' : 'offline'}`}
+                    x={DEVICE_SIZE / 2}
+                    y={captionY + STATUS_TAG_GAP}
+                    textAnchor="middle"
+                    fontSize={STATUS_TAG_FONT}
+                    fontWeight={600}
+                  >
+                    {t(online ? 'canvas.tagOnline' : 'canvas.tagOffline')}
+                  </text>
+                )}
+
+                {/* Ports on the border of the box, each with its name (S32). */}
+                {local.map((anchor) => {
+                  const free = portIsFree(lab, device.id, anchor.portId);
+                  const label = portLabelPlacement(anchor.side);
+                  // Resolved from the catalogue: the geometry only places the dot, it does not name it.
+                  const portName = portLabel(lang, device, anchor.portId);
+                  const active = portHover?.deviceId === device.id && portHover.portId === anchor.portId;
+                  return (
+                    <g key={anchor.portId}>
+                      {/* The ring of D59, under the dot so the dot itself stays readable. */}
+                      {active ? (
+                        <circle
+                          className="port__ring"
+                          cx={anchor.local.x}
+                          cy={anchor.local.y}
+                          r={PORT_RADIUS + PORT_RING_GAP}
+                          aria-hidden="true"
+                        />
+                      ) : null}
+                      <circle
+                        className={`port ${free ? 'port--free' : 'port--used'}${active ? ' port--active' : ''}`}
+                        cx={anchor.local.x}
+                        cy={anchor.local.y}
+                        r={PORT_RADIUS}
+                        aria-hidden="true"
+                      />
+                      {/* The invisible hit zone of D59 and the keyboard door to its label. The
+                          press itself is resolved by distance on the device group, so two
+                          neighbouring rings never fight over the same point. */}
+                      <circle
+                        className="port__hit"
+                        cx={anchor.local.x}
+                        cy={anchor.local.y}
+                        r={PORT_HIT_RADIUS}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={t('canvas.portLabel', { device: device.name, port: portName })}
+                        onFocus={() => setPortHover({ deviceId: device.id, portId: anchor.portId })}
+                        onBlur={() => setPortHover(null)}
+                      >
+                        <title>{portName}</title>
+                      </circle>
+                      <text
+                        className="port__label"
+                        x={anchor.local.x + label.dx}
+                        y={anchor.local.y + label.dy}
+                        textAnchor={label.anchor}
+                        fontSize={PORT_LABEL_FONT}
+                      >
+                        {anchor.label}
+                      </text>
+                    </g>
+                  );
+                })}
               </g>
             );
           })}
-          {cableDrag ? (
-            <line
-              className="cable cable--preview"
-              x1={cableDrag.from.x}
-              y1={cableDrag.from.y}
-              x2={cableDrag.to.x}
-              y2={cableDrag.to.y}
+
+          {/* Delete badge of the selected cable, above everything else (S33). */}
+          {badge && selectedLink ? (
+            <g
+              className="cable__badge"
+              transform={`translate(${badge.x} ${badge.y})`}
+              role="button"
+              aria-label={t('canvas.deleteCable')}
+              onClick={(event) => {
+                event.stopPropagation();
+                if (busy || hand) return;
+                dispatch({ type: 'disconnect-cable', linkId: selectedLink.id });
+              }}
+            >
+              <circle r={DELETE_BADGE_RADIUS} />
+              <text textAnchor="middle" y={4}>
+                ×
+              </text>
+            </g>
+          ) : null}
+
+          {marker ? (
+            <circle
+              className={`packet${marker.returning ? ' packet--return' : ''}`}
+              cx={marker.point.x}
+              cy={marker.point.y}
+              r={PACKET_RADIUS}
               pointerEvents="none"
             />
           ) : null}
-        </g>
 
-        {/* The route the packet travels, behind the devices so the icons stay readable.
-            One stroke per leg: solid over a cable, dashed over the fictitious WiFi leg (S23). */}
-        {travel && routeLegs ? (
-          <g className="route" pointerEvents="none">
-            {routeLegs.map((leg, index) => (
-              <path
-                key={`${leg.from.x},${leg.from.y}-${leg.to.x},${leg.to.y}-${index}`}
-                className={`route__stroke${marker?.returning ? ' route__stroke--return' : ''}`}
-                d={`M ${leg.from.x} ${leg.from.y} L ${leg.to.x} ${leg.to.y}`}
-                strokeDasharray={leg.medium === 'wifi' ? WIFI_DASH : undefined}
-                pointerEvents="none"
-              />
-            ))}
-          </g>
-        ) : null}
-
-        {/* D69: the two circles of every emitter, behind the devices and without taking the
-            pointer. The router draws nothing while its WiFi is off and an unjoined repeater
-            draws nothing, because both are absent from `wifiEmitters` (D67). */}
-        <g className="wifi-coverage" pointerEvents="none" aria-hidden="true">
-          {wifiEmitters(lab).map((emitter) => (
-            <WifiCoverage
-              key={emitter.deviceId}
-              emitterId={emitter.deviceId}
-              centre={{ x: emitter.position.x + DEVICE_SIZE / 2, y: emitter.position.y + DEVICE_SIZE / 2 }}
-            />
-          ))}
-        </g>
-
-        {isEmpty ? (
-          <g className="canvas__empty">
-            <text x={CANVAS.width / 2} y={CANVAS.height / 2 - 8}>
-              {t('canvas.emptyTitle')}
-            </text>
-            <text x={CANVAS.width / 2} y={CANVAS.height / 2 + 18}>
-              {t('canvas.emptyHint')}
-            </text>
-          </g>
-        ) : null}
-
-        {lab.devices.map((device) => {
-          const position = renderPosition(device);
-          const status = statuses[device.id];
-          const selected = state.selectedId === device.id;
-          const offline = Boolean(status?.reason);
-          const online = status?.hasInternet === true;
-          const wifiState = wifiStateOf(lab, device);
-          const anchors = portAnchors(device);
-          const local = anchors.map((anchor) => ({
-            ...anchor,
-            local: { x: anchor.point.x - position.x, y: anchor.point.y - position.y },
-          }));
-          const captionY = DEVICE_SIZE + CAPTION_GAP;
-          const overPort = portHover?.deviceId === device.id;
-          const locked = lockedIds.includes(device.id);
-          return (
-            <g
-              key={device.id}
-              className={`device${draggingId === device.id ? ' device--dragging' : ''}${overPort ? ' device--over-port' : ''}${locked ? ' device--fixed' : ''}`}
-              transform={`translate(${position.x} ${position.y})`}
-              data-device-id={device.id}
-              // D60: the name of the device carries its state, so colour is never the answer.
-              // A group, and not a button, because the sockets inside it are buttons of their
-              // own and a button may not hold another one.
-              role="group"
-              aria-label={deviceAriaLabel(t, device, online)}
-              onPointerDown={(event) => pressDevice(event, device)}
-              onPointerMove={(event) => movePointer(event, device)}
-              onPointerUp={(event) => releasePointer(event)}
-              onPointerCancel={(event) => releasePointer(event, true)}
-              onPointerEnter={(event) => {
-                dispatch({ type: 'hover', id: device.id });
-                setPortHover(portHoverAt(device, event.clientX, event.clientY));
-              }}
-              onPointerLeave={() => {
-                dispatch({ type: 'hover', id: null });
-                setPortHover(null);
-              }}
-              onClick={(event) => {
-                event.stopPropagation();
-                if (busy) return;
-                dispatch({ type: 'select', id: device.id });
-              }}
-            >
-              {selected ? (
-                <rect
-                  className="device__selection"
-                  x={-SELECTION_INSET}
-                  y={-SELECTION_INSET}
-                  width={DEVICE_SIZE + SELECTION_INSET * 2}
-                  height={DEVICE_SIZE + SELECTION_INSET * 2}
-                  rx={16}
-                />
-              ) : null}
-              <rect
-                className={`device__box${offline ? ' device__box--offline' : ''}`}
-                width={DEVICE_SIZE}
-                height={DEVICE_SIZE}
-                rx={12}
-              />
-              <g transform={`translate(${(DEVICE_SIZE - GLYPH_SIZE) / 2} ${(DEVICE_SIZE - GLYPH_SIZE) / 2 - 4})`}>
-                <DeviceGlyph kind={device.kind} size={GLYPH_SIZE} />
-              </g>
-              {wifiState ? <WifiMark state={wifiState} /> : null}
-              {/* D84: the padlock of a fixed device, next to its icon. */}
-              {locked ? <FixedMark /> : null}
-              <text
-                className="device__caption"
-                x={DEVICE_SIZE / 2}
-                y={captionY}
-                textAnchor="middle"
-                fontSize={DEVICE_CAPTION_FONT}
-              >
-                {deviceLabel(lang, device, status)}
-              </text>
-
-              {/* D60: the state of the device in words, symbol and word together. The Internet
-                  node is the exception: it has no state to announce. */}
-              {device.kind === 'internet' ? null : (
+          {tooltip ? (
+            <g className="tooltip" transform={`translate(${tooltip.x} ${tooltip.y})`} pointerEvents="none">
+              <rect width={tooltip.width} height={tooltip.height} rx={8} />
+              {tooltip.lines.map((line, index) => (
                 <text
-                  className={`device__tag device__tag--${online ? 'online' : 'offline'}`}
-                  x={DEVICE_SIZE / 2}
-                  y={captionY + STATUS_TAG_GAP}
-                  textAnchor="middle"
-                  fontSize={STATUS_TAG_FONT}
-                  fontWeight={600}
+                  key={`${line.text}-${index}`}
+                  className={`tooltip__line tooltip__line--${line.tone}`}
+                  x={TOOLTIP_PADDING}
+                  y={TOOLTIP_PADDING + TOOLTIP_LINE_HEIGHT * (index + 1) - 3}
                 >
-                  {t(online ? 'canvas.tagOnline' : 'canvas.tagOffline')}
+                  {line.text}
                 </text>
-              )}
-
-              {/* Ports on the border of the box, each with its name (S32). */}
-              {local.map((anchor) => {
-                const free = portIsFree(lab, device.id, anchor.portId);
-                const label = portLabelPlacement(anchor.side);
-                // Resolved from the catalogue: the geometry only places the dot, it does not name it.
-                const portName = portLabel(lang, device, anchor.portId);
-                const active = portHover?.deviceId === device.id && portHover.portId === anchor.portId;
-                return (
-                  <g key={anchor.portId}>
-                    {/* The ring of D59, under the dot so the dot itself stays readable. */}
-                    {active ? (
-                      <circle
-                        className="port__ring"
-                        cx={anchor.local.x}
-                        cy={anchor.local.y}
-                        r={PORT_RADIUS + PORT_RING_GAP}
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                    <circle
-                      className={`port ${free ? 'port--free' : 'port--used'}${active ? ' port--active' : ''}`}
-                      cx={anchor.local.x}
-                      cy={anchor.local.y}
-                      r={PORT_RADIUS}
-                      aria-hidden="true"
-                    />
-                    {/* The invisible hit zone of D59 and the keyboard door to its label. The
-                        press itself is resolved by distance on the device group, so two
-                        neighbouring rings never fight over the same point. */}
-                    <circle
-                      className="port__hit"
-                      cx={anchor.local.x}
-                      cy={anchor.local.y}
-                      r={PORT_HIT_RADIUS}
-                      role="button"
-                      tabIndex={0}
-                      aria-label={t('canvas.portLabel', { device: device.name, port: portName })}
-                      onFocus={() => setPortHover({ deviceId: device.id, portId: anchor.portId })}
-                      onBlur={() => setPortHover(null)}
-                    >
-                      <title>{portName}</title>
-                    </circle>
-                    <text
-                      className="port__label"
-                      x={anchor.local.x + label.dx}
-                      y={anchor.local.y + label.dy}
-                      textAnchor={label.anchor}
-                      fontSize={PORT_LABEL_FONT}
-                    >
-                      {anchor.label}
-                    </text>
-                  </g>
-                );
-              })}
+              ))}
             </g>
-          );
-        })}
+          ) : null}
 
-        {/* Delete badge of the selected cable, above everything else (S33). */}
-        {badge && selectedLink ? (
-          <g
-            className="cable__badge"
-            transform={`translate(${badge.x} ${badge.y})`}
-            role="button"
-            aria-label={t('canvas.deleteCable')}
-            onClick={(event) => {
-              event.stopPropagation();
-              if (busy) return;
-              dispatch({ type: 'disconnect-cable', linkId: selectedLink.id });
-            }}
-          >
-            <circle r={DELETE_BADGE_RADIUS} />
-            <text textAnchor="middle" y={4}>
-              ×
-            </text>
-          </g>
-        ) : null}
-
-        {marker ? (
-          <circle
-            className={`packet${marker.returning ? ' packet--return' : ''}`}
-            cx={marker.point.x}
-            cy={marker.point.y}
-            r={PACKET_RADIUS}
-            pointerEvents="none"
-          />
-        ) : null}
-
-        {tooltip ? (
-          <g className="tooltip" transform={`translate(${tooltip.x} ${tooltip.y})`} pointerEvents="none">
-            <rect width={tooltip.width} height={tooltip.height} rx={8} />
-            {tooltip.lines.map((line, index) => (
-              <text
-                key={`${line.text}-${index}`}
-                className={`tooltip__line tooltip__line--${line.tone}`}
-                x={TOOLTIP_PADDING}
-                y={TOOLTIP_PADDING + TOOLTIP_LINE_HEIGHT * (index + 1) - 3}
-              >
-                {line.text}
+          {/* The floating label of a port (D59): «LAN 3 · libre» or «Ocupado por Portátil-1». */}
+          {portTip ? (
+            <g
+              className="tooltip tooltip--port"
+              transform={`translate(${portTip.x} ${portTip.y})`}
+              pointerEvents="none"
+            >
+              <rect width={portTip.width} height={portTip.height} rx={8} />
+              <text className="tooltip__line tooltip__line--plain" x={TOOLTIP_PADDING} y={TOOLTIP_PADDING + 8}>
+                {portTip.text}
               </text>
-            ))}
-          </g>
-        ) : null}
+            </g>
+          ) : null}
+        </svg>
+      </div>
 
-        {/* The floating label of a port (D59): «LAN 3 · libre» or «Ocupado por Portátil-1». */}
-        {portTip ? (
-          <g
-            className="tooltip tooltip--port"
-            transform={`translate(${portTip.x} ${portTip.y})`}
-            pointerEvents="none"
-          >
-            <rect width={portTip.width} height={portTip.height} rx={8} />
-            <text className="tooltip__line tooltip__line--plain" x={TOOLTIP_PADDING} y={TOOLTIP_PADDING + 8}>
-              {portTip.text}
-            </text>
-          </g>
-        ) : null}
-      </svg>
+      {/* D97: the small group of the zoom, in the corner of the zone and above the plan. Real
+          buttons, each with its accessible name, and the percentage announced without
+          interrupting. */}
+      <div className="canvas-zoom" role="group" aria-label={t('canvas.zoomGroup')}>
+        <button
+          type="button"
+          className="canvas-zoom__button"
+          aria-label={t('canvas.zoomOut')}
+          disabled={away === null}
+          onClick={zoomOut}
+        >
+          <span aria-hidden="true">−</span>
+        </button>
+        <p className="canvas-zoom__percent" aria-live="polite">
+          {t('canvas.zoomPercent', { percent })}
+        </p>
+        <button
+          type="button"
+          className="canvas-zoom__button"
+          aria-label={t('canvas.zoomIn')}
+          disabled={closer === null}
+          onClick={zoomIn}
+        >
+          <span aria-hidden="true">+</span>
+        </button>
+        <button
+          type="button"
+          className="canvas-zoom__button canvas-zoom__button--fit"
+          aria-label={t('canvas.zoomFitLabel')}
+          onClick={fitToZone}
+        >
+          {t('canvas.zoomFit')}
+        </button>
+        {/* D98: the hand turns a drag into a scroll. It is only offered while there is something
+            to move, and it holds its state in `aria-pressed`, never in colour alone. */}
+        <button
+          type="button"
+          className="canvas-zoom__button canvas-zoom__button--hand"
+          aria-label={t('canvas.pan')}
+          aria-pressed={hand}
+          disabled={!overflows}
+          onClick={() => setHand((on) => !on)}
+        >
+          <HandIcon />
+        </button>
+      </div>
     </section>
+  );
+}
+
+/**
+ * The hand of D98, drawn rather than written: the button says «Mover el plano» in its accessible
+ * name, so the drawing needs neither a word nor a reader.
+ */
+function HandIcon() {
+  return (
+    <svg
+      className="canvas-zoom__icon"
+      viewBox="0 0 24 24"
+      width={20}
+      height={20}
+      aria-hidden="true"
+      focusable="false"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.6}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M7 12.5V8.5a1.5 1.5 0 0 1 3 0V12" />
+      <path d="M10 11.5V6.5a1.5 1.5 0 0 1 3 0V12" />
+      <path d="M13 11.5V7.5a1.5 1.5 0 0 1 3 0V12" />
+      <path d="M16 12V9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1.4a6 6 0 0 1-6-6v-2.6a1.5 1.5 0 0 1 3 0V14" />
+    </svg>
   );
 }
 
@@ -886,6 +1170,50 @@ function isOverTrash(clientX: number, clientY: number): boolean {
 
 function nameOf(t: Translate, lab: Lab, deviceId: string): string {
   return getDevice(lab, deviceId)?.name ?? t('canvas.unknownDevice');
+}
+
+/**
+ * Calls `onRoom` whenever the room of the canvas zone changes (R3-001).
+ *
+ * The zone is observed itself instead of the window, because the layout of the page changes the
+ * room without any window event: the level panel spans the whole width above the body, so folding
+ * it or opening its brief resizes the canvas with the window untouched. `ResizeObserver` is the
+ * browser's own answer to that; the `resize` of the window stays as the fallback of an
+ * environment that has none, such as jsdom. A zone that is not on screen yet is no exception:
+ * every other change of the room comes with a window that resized too.
+ */
+function observeRoom(viewport: HTMLElement | null, onRoom: () => void): () => void {
+  if (viewport !== null && typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(() => onRoom());
+    // The border box is the room «Ajustar» measures (R3-001): the bars of the scroll, which only
+    // shrink the content box, are no reason to re-fit and cannot make the observer loop.
+    observer.observe(viewport, { box: 'border-box' });
+    return () => observer.disconnect();
+  }
+  window.addEventListener('resize', onRoom);
+  return () => window.removeEventListener('resize', onRoom);
+}
+
+/**
+ * The room the plan gets inside its zone once it stops overflowing (R3-001), read from the
+ * viewport itself: its border box and its border, which no scrollbar moves, instead of a client
+ * box the bars of S118 shrink while «Ajustar» is being asked. jsdom applies no sheet, so the
+ * border it reports is empty and the offset box is the room.
+ */
+function measureRoom(viewport: HTMLElement): ScreenSize {
+  const style = typeof window.getComputedStyle === 'function' ? window.getComputedStyle(viewport) : null;
+  const px = (value: string | null | undefined): number => {
+    const number = Number.parseFloat(value ?? '');
+    return Number.isFinite(number) ? number : 0;
+  };
+  return roomOfViewport({
+    client: { width: viewport.clientWidth, height: viewport.clientHeight },
+    offset: { width: viewport.offsetWidth, height: viewport.offsetHeight },
+    border: {
+      width: px(style?.borderLeftWidth) + px(style?.borderRightWidth),
+      height: px(style?.borderTopWidth) + px(style?.borderBottomWidth),
+    },
+  });
 }
 
 /** Some students ask their system for less motion; then the route shows without the marker. */
