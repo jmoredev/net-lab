@@ -56,8 +56,8 @@ Que las paredes resten alcance a la WiFi (S106: otro PR, más adelante). Objetos
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 — Plano cenital decorativo por desafío y equipos fijos con candado | S104, S106, S108, D83–D85 | worker (worktree) | — |
-| T2 — Equipos nuevos: Smart TV, consola e impresora | S107, D86 | worker (worktree) | — |
+| T1 — Plano cenital decorativo por desafío y equipos fijos con candado | S104, S106, S108, D83–D85 | worker (worktree) | 2426245 |
+| T2 — Equipos nuevos: Smart TV, consola e impresora | S107, D86 | worker (worktree) | e37456f |
 | T3 — Las casas como desafíos y la categoría «Proyectos» en el filtro, README | S104, S105, S108, S109, D87, D88 | — | — |
 
 ## Log
@@ -69,3 +69,5 @@ Que las paredes resten alcance a la WiFi (S106: otro PR, más adelante). Objetos
 **L3 — Autorización (usuario, verbatim).** «adelante», a esta propuesta: crear el documento de la feature, proponer las casas concretas antes de programar y empezar por la entrega 1 (plano y equipos fijos) en una rama nueva.
 
 **L4 — Las casas (usuario).** «Sí, las tres (Recomendado)» a la propuesta de S109.
+
+**L5 — T1 y T2 hechas.** Dos workers en paralelo, cada uno en su worktree, integrados con cherry-pick: T2 `e37456f` (tipos `tv`, `console` y `printer`; dos fixtures usaban `printer` como tipo desconocido y ahora usan `toaster`) y T1 `2426245` (`category`, `lockedDeviceIds`, candado, nota en el panel, sin borrar ni arrastrar un fijo, `FloorPlanLayer` y `floorPlanOf` todavía vacío). Integrado: 886 tests, `tsc` limpio. Pendiente para T3: llenar `floorPlanOf` y relajar el test que lo fija a `undefined`.
