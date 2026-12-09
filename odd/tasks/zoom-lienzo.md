@@ -8,7 +8,7 @@ Estado: el usuario aprobó S115–S118 (L1–L3). D96–D100 son decisiones del 
 
 **S115 — La petición.** «Igualmente se debería de poner un botón qe permita aumentar o disminuir el zoom por el canvas y permitir moverte por el canvas de alguna forma... Crees que también puede estar bien que si el canvas no entra simplemente tenga scroll como el lateral?»
 
-**S116 — Moverse.** Elegido: «Arrastrar el fondo vacío» («Como un mapa. Pulsar sin arrastrar sigue deseleccionando.»). No se eligieron «Barras de scroll» ni «Ctrl + rueda y pellizco para el zoom» como opciones de esa pregunta; las barras se aclaran en S118.
+**S116 — Moverse (reescrita en L8).** Primera elección: «Arrastrar el fondo vacío». Al probarlo, el usuario la retiró (L8): «el clic y arrastre lo que hace es seleccionar el texto, no mover el canvas. Pero esque además el clic y arrastre valía para conectar cables ethernet (se me habñia olvidado) por lo que esa funcionalidad se pisa, hay que ver otra forma de movernos por en canvas con el ratón». Nueva elección: «Botón «Mano» en los controles (Recomendado)». Descripción aceptada: «Un botón junto al zoom: mientras está activo, arrastrar mueve el plano; desactivado, todo funciona como siempre (cables, equipos). Visible y fácil de explicar en clase.»
 
 **S117 — Tamaño mínimo.** «Sí: mínimo legible y scroll (Recomendado)». Descripción aceptada: «Al entrar se ajusta, pero nunca por debajo de un tamaño en el que se lean los nombres; si no entra, scroll.»
 
@@ -24,10 +24,16 @@ Estado: el usuario aprobó S115–S118 (L1–L3). D96–D100 son decisiones del 
 
 **D97 — Los controles.** Un grupo pequeño en una esquina de la zona del lienzo, encima del plano pero sin tapar equipos al 100 %: «−» («Alejar» / "Zoom out"), el porcentaje actual como texto (anunciado con `aria-live="polite"`), «+» («Acercar» / "Zoom in") y «Ajustar» («Ajustar al espacio» / "Fit to space"). Son botones de verdad, accesibles con el teclado y con nombre accesible.
 
-**D98 — Desplazarse (S116, S118).**
-- La zona del lienzo tiene `overflow: auto`: cuando el plano escalado no cabe, aparecen las barras, y la rueda del ratón y el touchpad lo desplazan de forma nativa.
-- Arrastrar el **fondo vacío** (el `canvas__background` o el plano decorativo, nunca un equipo, un puerto, un cable ni un control) desplaza el plano como un mapa. Un umbral de unos 4 px separa el arrastre del clic: pulsar sin arrastrar sigue deseleccionando, como hoy.
-- El cursor indica que se puede agarrar (`grab` / `grabbing`) solo cuando hay algo que desplazar.
+**D98 — Desplazarse (reescrita en L8).**
+- La zona del lienzo tiene `overflow: auto`: cuando el plano escalado no cabe, aparecen las barras, y la rueda del ratón y el touchpad lo desplazan de forma nativa (S118).
+- **Arrastrar el fondo ya no desplaza nada.** Sin la mano, todos los gestos del puntero funcionan exactamente como antes de esta rama: arrastrar equipos, tirar cables desde un puerto y pulsar el fondo para deseleccionar.
+- **Botón «Mano»** en el grupo de zoom, con `aria-pressed` y nombre accesible «Mover el plano» / "Pan the plan".
+  - Activo: arrastrar en cualquier punto del plano, también sobre equipos, puertos o cables, solo lo desplaza. No mueve equipos, no empieza cables y no cambia la selección.
+  - El cursor es `grab` / `grabbing`.
+  - Se desactiva al pulsarlo otra vez o con Escape.
+  - Solo está habilitado cuando hay algo que desplazar. Si el plano deja de desbordar (por ejemplo, con «Ajustar»), se apaga solo.
+  - Vuelve a apagarse al cargar un laboratorio nuevo, como la escala (D100).
+- Arrastrar sobre el lienzo nunca selecciona texto: `user-select: none` en la zona del lienzo.
 
 **D99 — Las coordenadas.** Arrastrar equipos, tirar cables (también por clics), soltar desde la paleta, los tooltips y los marcadores tienen que caer exactamente donde está el puntero con cualquier escala y cualquier desplazamiento. Toda conversión entre el puntero y el lienzo pasa por una sola función, probada con escalas y desplazamientos distintos.
 
@@ -42,6 +48,7 @@ Zoom con la rueda o con pellizco. Guardar la escala. Minimapa. Paredes (es otro 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
 | T1 — Escala, controles de zoom, mínimo legible, scroll y arrastrar el fondo, con las coordenadas correctas | S115–S118, D96–D100 | worker | d322b5f, 71f1d04 |
+| T3 — Quitar el arrastre del fondo, botón «Mano», sin selección de texto y los avisos de L7 | S116, S118, D96, D98 | worker | — |
 | T2 — Comprobación en navegador (ego-browser, 1482×745) | S115–S118 | inline | 71f1d04 |
 
 ## Log
@@ -76,3 +83,7 @@ Zoom con la rueda o con pellizco. Guardar la escala. Minimapa. Paredes (es otro 
 - R3-001: «Ajustar» mide sin contar la barra de scroll mientras el plano desborda, así que puede quedarse un 1 % corto.
 - R3-002: una pulsación que sale del plano antes del umbral y vuelve a entrar con el botón pulsado da un salto.
 - R2-001: el fake de layout de `canvasPointerOffset.test.tsx` duplica el de `canvasFrame.ts`; habría que dejar que `canvasFrame` acepte un origen.
+
+**L8 — Fallo encontrado al probar (usuario, verbatim).** «Hay un fallo enorme, el clic y arrastre lo que hace es seleccionar el texto, no mover el canvas. Pero esque además el clic y arrastre valía para conectar cables ethernet (se me habñia olvidado) por lo que esa funcionalidad se pisa, hay que ver otra forma de movernos por en canvas con el ratón». Elección: «Botón «Mano» en los controles (Recomendado)».
+- Causa de la selección de texto: el lienzo no tenía `user-select: none`. En una ventana donde el plano casi cabe no hay nada que desplazar, así que solo quedaba la selección.
+- Se reescriben S116 y D98. T3 incluye además los avisos de L7: R3-001 («Ajustar» sin contar la barra de scroll), R3-002 (desaparece al quitar el arrastre del fondo) y R2-001 (`canvasFrame` acepta un origen y \`canvasPointerOffset\` lo reutiliza).
