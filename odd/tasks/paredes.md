@@ -83,3 +83,12 @@ Paredes en el modo libre o en los desafíos clásicos. Dibujar o editar paredes.
 **L1 — Arranque (usuario).** Tras mergear #24–#27: «Merge hecho». Antes había elegido el orden «Mergeas #24→#25→#26 y luego las paredes (Recomendado)».
 
 **L2 — Cuestionario (usuario).** Paredes: «Distinto por banda (Recomendado)». Cobertura: «La zona real, recortada por las paredes (Recomendado)». Dónde: «Solo en los proyectos (Recomendado)». Ramas viejas: «Sí, locales y remotas (Recomendado)» (borradas, comprobando antes que todo estaba en `main`).
+
+**L3 — T1 hecha (c7f794f).** 1067 tests, `tsc` y build OK.
+- Verificador independiente (ítems 1 y 3): **pass con notas**.
+  - Sin paredes, cero diferencias con la base: 120 laboratorios × 60 posiciones, y los 20 niveles con estados mutados.
+  - Un laboratorio o un caso de antes se vuelven a escribir byte a byte iguales, y las paredes inválidas no cargan nada.
+  - Nota: `reachAlong` es conservador. Con una pared justo pasado el alcance, dibuja menos de lo que cubre la comprobación por punto. Se corrige en T2 para que coincidan exactamente.
+- Revisión nativa escalada (`review-f0ba0680eebb48a2`, riesgo, legibilidad y fiabilidad): **aprobada y reconocida**. Avisos que no bloquean, para T2:
+  - R2-001 y R2-002: comentarios de `wallsCoverage.test.ts` con coordenadas equivocadas.
+  - R2-003: `labComparison` compara las paredes sin normalizar su orden.
