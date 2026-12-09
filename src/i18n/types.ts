@@ -219,6 +219,8 @@ export type UiKey =
   | 'levels.namesJoin'
   // D77: the goal that asks for a WiFi band, with the band word the catalogue already has.
   | 'levels.goalBandIs'
+  // D82: the goal that asks which emitter serves a device on the WiFi.
+  | 'levels.goalWifiVia'
   | 'levels.goalMet'
   // The first pending goal is where the student stands, and the band says so in words (D58).
   | 'levels.goalNow'

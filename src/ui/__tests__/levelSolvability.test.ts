@@ -244,6 +244,19 @@ describe('every level is still solvable through the new controls (D50, D52)', ()
     expect(completed(state, 'la-wifi-apagada')).toBe(true);
   });
 
+  it('12 — is not solved by cabling the laptop instead of joining it again (D76, D82)', () => {
+    let state = start('la-wifi-apagada');
+    const laptopId = idOf(state, 'Laptop-1');
+
+    state = run(state, [{ type: 'set-wifi', id: idOf(state, 'Router'), enabled: true }]);
+    state = cable(state, 'Laptop-1', 'Router');
+    state = join(state, 'Smartphone-1');
+
+    // The laptop navigates through the cable, and the level is still red: it asked for the WiFi.
+    expect(computeStatus(lab(state))[laptopId]?.hasInternet).toBe(true);
+    expect(completed(state, 'la-wifi-apagada')).toBe(false);
+  });
+
   it('13 — the laptop walks in from 2,4 GHz to 5 GHz (D77)', () => {
     let state = start('mas-rapido-en-5ghz');
 
@@ -285,6 +298,18 @@ describe('every level is still solvable through the new controls (D50, D52)', ()
     const routerNear = run(first, [{ type: 'move-device', id: routerId, position: { x: 900, y: 560 } }]);
     expect(computeStatus(lab(routerNear))[phoneId]?.hasInternet).toBe(true);
     expect(completed(routerNear, 'el-repetidor-mal-puesto')).toBe(false);
+  });
+
+  it('15 — is not solved by a second repeater that leaves the misplaced one where it was (D78, D82)', () => {
+    const first = start('el-repetidor-mal-puesto');
+    const phoneId = idOf(first, 'Smartphone-1');
+
+    // A new repeater on the spot that works serves the phone, but the level asked to move the one
+    // that was already there.
+    const state = run(first, [{ type: 'add-device', kind: 'repeater', position: { x: 610, y: 380 } }]);
+    expect(lab(state).devices.filter((device) => device.kind === 'repeater')).toHaveLength(2);
+    expect(computeStatus(lab(state))[phoneId]?.hasInternet).toBe(true);
+    expect(completed(state, 'el-repetidor-mal-puesto')).toBe(false);
   });
 
   it('16 — the range widens and the manual address moves into the network (D79)', () => {

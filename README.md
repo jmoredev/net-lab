@@ -23,7 +23,7 @@ La primera vez que se abre la aplicación aparece una bienvenida que explica qu�
 ```
 pnpm install
 pnpm dev        # laboratorio en http://localhost:5173
-pnpm test       # 840 tests: dominio, estado de UI, animación, casos y niveles
+pnpm test       # 857 tests: dominio, estado de UI, animación, casos y niveles
 pnpm build      # estático listo para publicar
 ```
 

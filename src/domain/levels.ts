@@ -40,6 +40,10 @@ import { DEFAULT_DEVICE_NAMES, type DeviceKind, type DeviceNames, type Point } f
  * it starts — on the slow band. The band is derived from the positions by `wifiLinkFor`, the same
  * answer the panel and the circles read (D65), so this goal needs neither a new model field nor a
  * new mutation either.
+ *
+ * `wifi-via` is the eighth, added by D82 after the native review of levels 12 and 15: it asks who
+ * serves a device on the WiFi, again through `wifiLinkFor`. Level 12 names the router, so a cable
+ * is not an answer, and level 15 names the repeater it already has, so a second one is not either.
  */
 export type Goal =
   | { kind: 'online'; deviceId: string }
@@ -48,7 +52,8 @@ export type Goal =
   | { kind: 'router-network'; lanIp: string; dhcpStart: number; dhcpEnd: number }
   | { kind: 'device-named'; deviceId: string; name: string }
   | { kind: 'stays-put'; devices: readonly StaysPutDevice[] }
-  | { kind: 'band-is'; deviceId: string; band: WifiBand };
+  | { kind: 'band-is'; deviceId: string; band: WifiBand }
+  | { kind: 'wifi-via'; deviceId: string; emitterId: string };
 
 /**
  * One device a `stays-put` goal holds in place: which device, and the point the level wrote into
@@ -155,6 +160,13 @@ function isGoalMet(
   // D77: the band is the one `wifiLinkFor` derives from the positions right now, and it only
   // counts while the device really navigates: a link on a device with no way out is not a band.
   if (goal.kind === 'band-is') return status.hasInternet && wifiLinkFor(lab, device)?.band === goal.band;
+  // D82: the same link, read for the emitter that serves it instead of its band. `wifiLinkFor` only
+  // reads coverage, so the device also has to be joined: a cabled laptop in range is not on the WiFi.
+  if (goal.kind === 'wifi-via') {
+    return (
+      status.hasInternet && device.wifiAssociated && wifiLinkFor(lab, device)?.emitterId === goal.emitterId
+    );
+  }
   // The address has to be exactly the one asked for, put in by hand, and it has to work.
   return (
     status.hasInternet &&
@@ -232,10 +244,9 @@ const AT = {
   farPhone: { x: 860, y: 560 },
   // D75 and D77: the laptop of level 13 starts 354 units from the router — 84 above the 270 of
   // 5 GHz and 96 below the 450 of 2,4 GHz — so it navigates on the slow band. Dragged to
-  // `slowLaptopCloser` it stands 213 units away, 57 inside the small circle, and the goal turns
-  // green with no other action.
+  // { x: 700, y: 320 } — the point the solvability test drags it to — it stands 213 units away,
+  // 57 inside the small circle, and the goal turns green with no other action.
   slowLaptop: { x: 820, y: 400 },
-  slowLaptopCloser: { x: 700, y: 320 },
   // D75 and D78: level 15, the misplaced repeater. The router sits at the left of the classroom
   // and the phone at the back — 616 units away, out of the 450 circle and inside the 900 that one
   // repeater bridges — while the repeater stands at the right edge, 580 from the router and
@@ -694,7 +705,11 @@ function buildLevels(names: DeviceNames): Level[] {
       order: 12,
       difficulty: 'easy',
       startLab: LAB_12,
-      goals: [online(LAB_12, born('laptop', 1)), online(LAB_12, born('phone', 1))],
+      // D82: through the WiFi of the router, so cabling the laptop does not count as joining it.
+      goals: [
+        { kind: 'wifi-via', deviceId: idOf(LAB_12, born('laptop', 1)), emitterId: idOf(LAB_12, names.router) },
+        { kind: 'wifi-via', deviceId: idOf(LAB_12, born('phone', 1)), emitterId: idOf(LAB_12, names.router) },
+      ],
     },
     // D77: the laptop already navigates; what it does not do is use the fast band. The router may
     // not move, so the only way is to walk the laptop in.
@@ -728,7 +743,12 @@ function buildLevels(names: DeviceNames): Level[] {
       difficulty: 'medium',
       startLab: LAB_15,
       goals: [
-        online(LAB_15, born('phone', 1)),
+        // D82: through the repeater the level already has, so adding a second one is not the answer.
+        {
+          kind: 'wifi-via',
+          deviceId: idOf(LAB_15, born('phone', 1)),
+          emitterId: idOf(LAB_15, born('repeater', 1)),
+        },
         {
           kind: 'stays-put',
           devices: [

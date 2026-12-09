@@ -39,6 +39,8 @@ Los 17 desafíos quedan numerados del 1 al 17, sin cambiar el número de los que
 
 **D81 — El filtro.** Es un grupo de cuatro botones exclusivos encima de la lista: «Todos», «Fácil», «Medio», «Difícil» ("All", "Easy", "Medium", "Hard"). Cada uno lleva el color de su dificultad y su número de desafíos, por ejemplo «Fácil (6)». Es accesible: grupo con nombre y `aria-pressed` en el botón activo. Al abrir el diálogo empieza en «Todos» y no se guarda. Filtrar solo oculta tarjetas: la numeración, el progreso y «Siguiente nivel» no cambian.
 
+**D82 — Objetivo nuevo `wifi-via`, tras la revisión nativa.** `{ kind: 'wifi-via'; deviceId; emitterId }` se cumple cuando el equipo navega, está unido a la WiFi y `wifiLinkFor` dice que lo sirve ese emisor. Texto: «{name} navega por la WiFi de {emitter}» / "{name} browses on the WiFi of {emitter}". El 12 lo usa con el router para el portátil y el móvil, así que cablear el portátil ya no gana (R3-002). El 15 lo usa con el repetidor que ya está, así que poner un segundo repetidor ya no gana (R3-001).
+
 ## No objetivos
 
 Más tipos de equipos. Editor de desafíos para el docente (propuesta 5). Filtros por tema o por superado.
@@ -49,6 +51,7 @@ Más tipos de equipos. Editor de desafíos para el docente (propuesta 5). Filtro
 | --- | --- | --- | --- |
 | T1 — Desafíos 12–17, objetivo `band-is`, textos es/en, resolubilidad y currículo | S100, S101, S103, D75–D80 | worker | c3d3d8c |
 | T2 — Filtro por dificultad en el diálogo de Desafíos y README | S102, D81 | worker | 5f11001 |
+| T3 — Avisos de la revisión nativa: objetivo `wifi-via` en el 12 y el 15, punto sin uso, `switch` repetido, README | S103, D76, D78, D82 | inline | ver L7 |
 
 ## Log
 
@@ -64,3 +67,5 @@ Merge realizado»
 **L5 — T2 hecha (5f11001).** Filtro de cuatro botones exclusivos con su número de desafíos y los colores de dificultad; empieza en «Todos» cada vez y no se guarda. 854 tests, `tsc` limpio, build OK.
 
 **L6 — Visto bueno (usuario, verbatim).** Probado en local; sobre las dos desviaciones (el 12 pide volver a conectar los equipos y el 14 dice «ninguno navega»): «Si, me sirven». Se hace push de `feat/mas-desafios` y PR contra `main`.
+
+**L7 — Revisión nativa y arreglo de sus avisos.** La revisión (`review-9020fa32540b4f26`, legibilidad y fiabilidad) quedó aprobada, con cinco avisos que no bloquean: R3-001 (el 15 se gana con un segundo repetidor), R3-002 (el 12 se gana cableando el portátil), R3-003 (el README decía 840 tests), R2-001 (`AT.slowLaptopCloser` sin uso) y R2-002 (`filterTextKey` repetía `difficultyTextKey`). El usuario eligió «Arreglar todo y después el PR (Recomendado)». Se arreglaron con D82; hay dos tests de resolubilidad que fallaban antes del arreglo (RED observado). 857 tests, `tsc` limpio.

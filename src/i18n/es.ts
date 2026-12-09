@@ -234,6 +234,8 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.namesJoin': '{names} y {next}',
   // D77: el objetivo que pide una banda de la WiFi, con la palabra que el catálogo ya tiene.
   'levels.goalBandIs': '{name} navega por {band}',
+  // D82: el objetivo que pide qué emisor da la WiFi a un equipo.
+  'levels.goalWifiVia': '{name} navega por la WiFi de {emitter}',
   // The state of a goal, said out loud: colour alone never reaches a screen reader (S69).
   'levels.goalMet': 'Conseguido',
   // D58: el primer objetivo pendiente es el sitio del alumnado, y se dice con palabras.

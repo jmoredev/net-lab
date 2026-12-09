@@ -157,16 +157,8 @@ const FILTERS: LevelFilter[] = ['all', 'easy', 'medium', 'hard'];
 
 /** The accessible name of the filter group and the word of its four buttons (S102, D81). */
 function filterTextKey(filter: LevelFilter): UiKey {
-  switch (filter) {
-    case 'all':
-      return 'levels.filterAll';
-    case 'easy':
-      return 'levels.difficultyEasy';
-    case 'medium':
-      return 'levels.difficultyMedium';
-    case 'hard':
-      return 'levels.difficultyHard';
-  }
+  // The three tiers read the same word as their badge, so only «Todos» needs its own key.
+  return filter === 'all' ? 'levels.filterAll' : difficultyTextKey(filter);
 }
 
 /**

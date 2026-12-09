@@ -11,8 +11,8 @@ import { levelTextKey, difficultyBadgeClass, difficultyTextKey } from './LevelsD
  *
  * Every kind resolves its own template: the two connectivity goals and the exact address name a
  * device, the router goal names a network and its range, the naming goal says the current name and
- * the one the level asks for, `stays-put` names every device it holds in place and `band-is` names
- * the device and the band. A goal whose device is gone falls back to the unknown-device word, so a
+ * the one the level asks for, `stays-put` names every device it holds in place, `band-is` names
+ * the device and the band, and `wifi-via` names the device and the emitter that serves it. A goal whose device is gone falls back to the unknown-device word, so a
  * broken level reads as a sentence and never as a crash.
  */
 function goalSentence(
@@ -51,6 +51,9 @@ function goalSentence(
         name: nameOf(goal.deviceId),
         band: t(goal.band === '5' ? 'band.5' : 'band.24'),
       });
+    case 'wifi-via':
+      // D82: both ends are devices, so both read their name as it is right now.
+      return t('levels.goalWifiVia', { name: nameOf(goal.deviceId), emitter: nameOf(goal.emitterId) });
   }
 }
 

@@ -190,6 +190,23 @@ describe('the band goal (D77)', () => {
 
     expect(evaluateGoals(lab, [{ kind: 'band-is', deviceId: 'no-such-device', band: '5' }])[0].met).toBe(false);
   });
+
+  // D82: `wifi-via` asks who serves the device, not on which band.
+  it('wifi-via is met only through the emitter it names, and only while the device navigates', () => {
+    const lab = near();
+    const laptopId = idOf(lab, 'Laptop-1');
+    const routerId = idOf(lab, 'Router');
+
+    expect(evaluateGoals(lab, [{ kind: 'wifi-via', deviceId: laptopId, emitterId: routerId }])[0].met).toBe(true);
+    expect(evaluateGoals(lab, [{ kind: 'wifi-via', deviceId: laptopId, emitterId: 'other' }])[0].met).toBe(false);
+
+    const radioOff = unwrap(setWifiEnabled(lab, laptopId, false));
+    expect(evaluateGoals(radioOff, [{ kind: 'wifi-via', deviceId: laptopId, emitterId: routerId }])[0].met).toBe(false);
+    // In range of the router but no longer joined: coverage alone is not the WiFi.
+    const left = unwrap(connectWifi(lab, laptopId, false));
+    expect(evaluateGoals(left, [{ kind: 'wifi-via', deviceId: laptopId, emitterId: routerId }])[0].met).toBe(false);
+    expect(evaluateGoals(lab, [{ kind: 'wifi-via', deviceId: 'no-such-device', emitterId: routerId }])[0].met).toBe(false);
+  });
 });
 
 describe('isLevelComplete', () => {
