@@ -73,9 +73,9 @@ Paredes en el modo libre o en los desafíos clásicos. Dibujar o editar paredes.
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 — Dominio: `walls` en el laboratorio, validación, guardado y casos, el modelo de D103 en toda la cobertura y `reachAlong` | S120, S122, D101–D104 | worker | — |
-| T2 — Interfaz: paredes y zona recortada en el lienzo, «a través de N paredes» en el panel, la «?» de las bandas | S120, S121, D105, D106 | worker | — |
-| T3 — Las casas 18–20 con paredes, recolocadas y resolubles, README | S119, S122, D107, D108 | worker | — |
+| T1 — Dominio: `walls` en el laboratorio, validación, guardado y casos, el modelo de D103 en toda la cobertura y `reachAlong` | S120, S122, D101–D104 | worker | c7f794f |
+| T2 — Interfaz: paredes y zona recortada en el lienzo, «a través de N paredes» en el panel, la «?» de las bandas | S120, S121, D105, D106 | worker (worktree) | 20b2c47 |
+| T3 — Las casas 18–20 con paredes, recolocadas y resolubles, README | S119, S122, D107, D108 | worker (worktree) | 0d42972 |
 | T4 — Comprobación en navegador (ego-browser) | S119–S122 | inline | — |
 
 ## Log
@@ -92,3 +92,15 @@ Paredes en el modo libre o en los desafíos clásicos. Dibujar o editar paredes.
 - Revisión nativa escalada (`review-f0ba0680eebb48a2`, riesgo, legibilidad y fiabilidad): **aprobada y reconocida**. Avisos que no bloquean, para T2:
   - R2-001 y R2-002: comentarios de `wallsCoverage.test.ts` con coordenadas equivocadas.
   - R2-003: `labComparison` compara las paredes sin normalizar su orden.
+
+**L4 — T2 y T3 hechas en paralelo (worktrees) e integradas sin conflictos.**
+- **T2 (20b2c47).**
+  - `reachAlong` ahora es exacto: coincide con la comprobación por punto, comprobado con muestreo denso.
+  - Polígono de 180 rayos por emisor y banda cuando hay paredes; las paredes se dibujan como líneas sólidas.
+  - El panel dice «, a través de N paredes», y la «?» de las bandas da la pérdida por pared.
+  - Avisos de T1 arreglados: R2-001 y R2-002 (comentarios) y R2-003 (`canonicalWalls`, sin depender del orden).
+- **T3 (0d42972).** Casas con 10 a 16 paredes cada una, puertas como huecos, y planos rehechos como los espacios entre paredes. Las posiciones que prueban cada lección (distancia y paredes cruzadas):
+  - 18: TV a 300 con 1 pared (2,4 GHz) y móvil a 252 con 2 paredes.
+  - 19: el móvil, a 422, queda fuera **por la pared** del salón; el repetidor va en (500, 410).
+  - 20: la impresora pasa de 5 GHz a 2,4 GHz por la pared de la oficina; el móvil del jardín está a 525; repetidor en (700, 430).
+  - Cada casa tiene un test que demuestra que las paredes importan.
