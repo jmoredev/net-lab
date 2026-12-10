@@ -1,0 +1,111 @@
+# Net-Lab — Paso de cables por tomas de pared
+
+Especificación v1.0, rama `feat/paso-de-cables`, desde `main` en `5934384`.
+Alcance: en los proyectos, un cable entre equipos de habitaciones distintas solo se puede tender si las dos habitaciones tienen una toma de pared. En ese caso, el cable entra por una toma y sale por la otra, y el tramo oculto se dibuja discontinuo y translúcido. Si no hay tomas, se rechaza el cable y el alumno tiene que conectarse por WiFi.
+Estado: el usuario aprobó S127–S131 (L1–L2). D117–D126 son decisiones del orquestador.
+
+## Specs
+
+**S127 — La petición.** Literal del usuario:
+- «Un equipo con entrada/salida de ethernet no se puede conectar con otro que se encuentra en otra habitación si en lla pared no hay una entrada/salida de cable para poder pasar el cable a la otra habitación (como pasa en la realidad que se pasan los cables por las canaletas internas de las paredes)»
+- «Si un equipo no se puede conectar a otro por cable entonces se fuerza a que el alumno lo deba de conectar por wifi.»
+
+**S128 — El recorrido del cable.** Literal del usuario:
+- «Al conectar un equipo con otro, si hay canaleta disponible, el cable va a la canaleta de lla habitaciópn y sale por la otra canaleta hasta el equipo que conecta»
+- «La parte del cable que se queda "oculta" (que va por la pared,techo o suelo, es indiferente) se pintará con línea discontía y con transparencia»
+
+**S129 — Cómo se conectan las tomas.** «Todas con todas (Recomendado)». Descripción aceptada: «Si dos habitaciones tienen toma, se puede pasar un cable entre ellas. Es como el cableado de una casa real que llega a un cuadro común, y lo más fácil de entender.» Vista previa aceptada:
+
+```
+Salón [toma] ─ ─ ─ ┐
+                 ├─ ─ [toma] Estudio
+Oficina [toma] ─ ┘
+Dormitorio (sin toma) → solo WiFi
+```
+
+**S130 — Quién pone las tomas y cuántos cables caben.**
+- Quién las pone: «Vienen puestas en cada casa (Recomendado)». Descripción aceptada: «Las coloco yo al diseñar cada proyecto. El alumno las ve y decide: cable si hay toma y, si no, WiFi.»
+- Capacidad: «Sin límite (Recomendado)». Descripción aceptada: «Por una toma pasan todos los cables que hagan falta. La regla se entiende sola: sin toma no hay cable.»
+
+**S131 — Las casas que ya existen.** «Tomas donde hacen falta, y alguna sin toma (Recomendado)». Descripción aceptada: «Pongo tomas para que sus soluciones por cable sigan funcionando, y dejo sin toma alguna habitación con equipos de cable, para que la regla se note.»
+
+## Decisiones
+
+**D117 — Las habitaciones y las tomas viajan con el laboratorio.** Se sigue el patrón de las paredes (D101):
+- `Lab` gana dos campos **opcionales**:
+  - `rooms?: Room[]`, con `Room = { id, rect }` en unidades del lienzo.
+  - `sockets?: WallSocket[]`, con `WallSocket = { id, roomId, x, y }`. El punto está sobre una pared de su habitación.
+- Solo los tienen los proyectos (casas 18–22). Los desafíos clásicos 1–17 y el laboratorio libre no los tienen, así que la regla no se aplica y todo queda exactamente igual.
+- Los ids de habitaciones y tomas son de los datos del nivel y no usan `lab.seq`.
+- El dominio no importa `src/ui/floorPlans.ts`. Un test comprueba que las habitaciones de cada casa (id y rectángulo) coinciden con las del plano.
+
+**D118 — Formato guardado, compatible.**
+- `labSchema` lee y valida `rooms` y `sockets` antes de los enlaces, con límites (`MAX_ROOMS`, `MAX_SOCKETS`), coordenadas finitas dentro del lienzo, ids únicos y un `roomId` existente.
+- Un laboratorio sin esos campos se lee y se vuelve a escribir byte a byte igual. Un campo inválido no carga nada, como con las paredes.
+- Lo mismo en los casos (`case.ts`, con campos opcionales del payload y rutas de error) y en `labComparison.ts` (orden canónico).
+- Deshacer y rehacer los conservan sin hacer nada, porque guardan el `Lab` entero.
+
+**D119 — La habitación de un punto.** Hay una función de dominio que devuelve la habitación que contiene un punto: para un equipo, el centro de su caja.
+- El nodo Internet está fuera de la regla: la fibra entra a la casa por su cuenta, así que el cable WAN del router a Internet siempre se permite.
+- Fuera de todas las habitaciones cuenta como un espacio más sin toma.
+
+**D120 — La regla (S127, S129, S130).** `connectCable` rechaza un cable entre dos equipos de habitaciones distintas si alguna de las dos no tiene toma.
+- Código de validación nuevo, `cable-no-socket`. Texto en español de España: «No se puede pasar el cable de {from} a {to}: {room} no tiene toma de pared. Conéctalo por WiFi.», con la frase equivalente en inglés.
+- Se ve igual que los demás rechazos: en el aviso del lienzo y en el bloque de conexiones del panel.
+- El orden de los rechazos de antes no cambia; el nuevo va al final.
+- Las tomas no tienen límite de cables.
+
+**D121 — Mover un equipo cableado.** `moveDevice` rechaza, con el mismo código, mover un equipo a otra habitación si alguno de sus cables se queda sin camino. Así nunca existe un cable imposible.
+
+**D122 — El recorrido (S128).** Una función de dominio da los puntos del cable:
+- Misma habitación, o sin habitaciones: puerto → puerto, como hoy.
+- Habitaciones distintas: puerto A → toma de A → toma de B → puerto B. En cada habitación se usa la toma más cercana al equipo, y el desempate es determinista.
+- El tramo de toma a toma es el oculto.
+
+**D123 — Cómo se dibuja (S128).**
+- Las tomas se dibujan como una placa pequeña sobre la pared.
+- Los tramos visibles del cable siguen siendo líneas sólidas. El tramo oculto es discontinuo y translúcido (`stroke-dasharray` y `opacity` en CSS).
+- La zona de clic, la selección, el botón de borrar (en el punto medio del recorrido), la vista previa al arrastrar y la animación del paquete (S23) siguen el recorrido completo.
+
+**D124 — Las casas (S131).** En cada casa hay tomas donde su solución actual por cable cruza de habitación:
+- 18: el salón y el recibidor (la TV por cable).
+- 19: el salón y el estudio.
+- 20: el recibidor del switch, el salón y las habitaciones de los ordenadores.
+
+Al menos una habitación con un equipo que podría ir por cable (una TV, consola o portátil) se queda sin toma, y ese equipo solo puede conectarse por WiFi. Ninguna habitación sin toma guarda un equipo que solo vaya por cable (un ordenador) y que haga falta para superar el nivel. Cada casa sigue siendo resoluble, con sus 3 estrellas, y un test demuestra que en ella el cable sin toma se rechaza.
+
+**D125 — Riesgo.** Hay dos cambios de alto riesgo:
+- El formato guardado (ítem 1).
+- `connectCable` y `moveDevice`, que comparten todos los niveles (ítem 3).
+
+T1 se hace en un commit propio, con verificador independiente y revisión nativa escalada.
+
+**D126 — Ruta.**
+- T1, el dominio, primero, con un worker.
+- Después, T2 (la interfaz) y T3 (las casas) en paralelo, cada una con un worker en su worktree dentro de `.worktrees/` (no dentro de `.git`, para que carguen los tests de jsdom). Las dos tocan ficheros distintos; el README solo lo toca T3.
+- T4, la comprobación en el navegador, con el verificador.
+
+## Tasks
+
+| ID | Specs | Ruta | Commit |
+| --- | --- | --- | --- |
+| T1 — Dominio: `rooms` y `sockets`, validación, guardado, casos y comparación; habitación de un punto; regla en `connectCable` y `moveDevice`; recorrido del cable; mensajes es/en | S127–S130, D117–D122, D125 | worker + verificador + revisión | — |
+| T2 — Interfaz: tomas en el lienzo, cable en polilínea con el tramo oculto discontinuo y translúcido, clic y borrado, vista previa, animación del paquete y rechazo en el panel | S128, D122, D123 | worker (worktree) | — |
+| T3 — Casas 18–22: habitaciones y tomas, test de coincidencia con el plano, soluciones y estrellas, una habitación sin toma por casa, README | S129–S131, D117, D124 | worker (worktree) | — |
+| T4 — Comprobación en el navegador | S127–S131 | verificador | — |
+
+## Log
+
+**L1 — Petición original del usuario.** «PR mergeada, ahora quiero añadir una nueva funcionalidad grande y es el paso de cables. Un equipo con entrada/salida de ethernet no se puede conectar con otro que se encuentra en otra habitación si en lla pared no hay una entrada/salida de cable para poder pasar el cable a la otra habitación (como pasa en la realidad que se pasan los cables por las canaletas internas de las paredes) Si un equipo no se puede conectar a otro por cable entonces se fuerza a que el alumno lo deba de conectar por wifi.
+Al conectar un equipo con otro, si hay canaleta disponible, el cable va a la canaleta de lla habitaciópn y sale por la otra canaleta hasta el equipo que conecta
+La parte del cable que se queda "oculta" (que va por la pared,techo o suelo, es indiferente) se pintará con línea discontía y con transparencia»
+
+**L2 — Respuestas a las preguntas de diseño.** Las cuatro fueron la opción recomendada: «Todas con todas (Recomendado)», «Vienen puestas en cada casa (Recomendado)», «Sin límite (Recomendado)» y «Tomas donde hacen falta, y alguna sin toma (Recomendado)».
+
+**L3 — Mapa del explorador.**
+- Hoy las habitaciones solo existen en la interfaz (`floorPlans.ts`).
+- `wallsBetween` no sirve para saber si dos equipos están en habitaciones distintas, porque un cable puede pasar por el hueco de una puerta: en la casa 18, la TV y el router cruzan 0 paredes y están en habitaciones distintas. Hace falta saber qué habitación contiene cada punto.
+- `connectCable` está en `lab.ts:179` y el reductor tiene `connect-cable`.
+- Los cables se dibujan en `LabCanvas.tsx` 627–686 (`cableEnds` en 1256) y la animación usa `routeSegments` (`animation.ts:50`).
+- Para guardar se sigue el patrón de las paredes (`labSchema`, `case.ts`, `labComparison.ts`).
+- Hay soluciones por cable que cruzan de habitación en las casas 18 (la TV, como objetivo de diseño), 19 (PC-1 y PC-2 al router) y 20 (el switch y los cinco ordenadores). Las casas 21 y 22 cablean dentro del salón.
