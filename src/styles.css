@@ -474,14 +474,16 @@ body {
 
 /* S118 and D98: the viewport of the plan. When the scaled canvas does not fit, this scrolls it
    with its native bars, the wheel and the touchpad, like the lateral panel. The border lives
-   here and not on the drawing, so the box the canvas reports is exactly its scaled size. */
+   here and not on the drawing, so the box the canvas reports is exactly its scaled size. Its
+   background is the one of the canvas, so a plan zoomed out smaller than its frame shows no
+   edge where the white sheet ends. */
 .canvas-zone__viewport {
   flex: 1 1 auto;
   display: flex;
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  background: var(--bg);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
@@ -507,11 +509,14 @@ body {
    the canvas is one pixel. touch-action stays off the browser's gestures so a device, a cable and
    the plan of D98 are all dragged with the same pointer path. */
 /* A plan smaller than its frame sits in the middle; the auto margins collapse to zero once it
-   overflows, so scrolling still reaches every edge. */
+   overflows, so scrolling still reaches every edge. overflow stays visible so a WiFi coverage
+   that reaches past the edge of the canvas keeps its shape over the frame instead of being cut
+   off at the edge of the drawing; the frame itself still clips it. */
 .canvas {
   display: block;
   flex: none;
   margin: auto;
+  overflow: visible;
   touch-action: none;
 }
 

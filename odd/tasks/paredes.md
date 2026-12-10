@@ -110,3 +110,8 @@ Paredes en el modo libre o en los desafíos clásicos. Dibujar o editar paredes.
 - La casa 19 dibuja 14 paredes y 2 polígonos de cobertura (uno por banda), sin círculos.
 - Al unir la impresora, el panel dice «Conectado por 2,4 GHz al Router, a través de 1 pared».
 - Las capturas de ego-browser fallaron tres veces, así que el aspecto lo revisa el usuario.
+
+**L6 — Fallo del zoom que encontró el usuario.** «He visto un fallo y es que cuando quitas zoom, el fondo blanco del canvas se corta y hay se ven las señales wifi cortadas»
+- Causa: al alejar el zoom, el lienzo queda más chico que su marco. El marco tenía el fondo gris de la página, y el SVG recortaba la cobertura que pasa del borde: en la casa 19, la de 2,4 GHz llega a y = −80.
+- Arreglo (`src/styles.css`): el marco usa el blanco del lienzo y el SVG lleva `overflow: visible`, así que solo recorta el marco.
+- Comprobado en el navegador (casa 19 al 60 %) y con los 1099 tests. El usuario lo vio y le gusta cómo queda.
