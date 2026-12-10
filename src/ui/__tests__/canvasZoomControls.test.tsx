@@ -23,6 +23,7 @@ import {
   restoreCanvasLayout,
   setCanvasZone,
 } from './canvasFrame';
+import { createFakes, installPointerFakes } from './domFakes';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -35,34 +36,19 @@ interface Point {
  * jsdom gaps: no pointer capture, no hit testing and no layout
  * ---------------------------------------------------------------------------------- */
 
-const undo: (() => void)[] = [];
-
-function install(owner: object, key: string, value: unknown): void {
-  const record = owner as Record<string, unknown>;
-  const hadOwn = Object.prototype.hasOwnProperty.call(record, key);
-  const previous = record[key];
-  record[key] = value;
-  undo.push(() => {
-    if (hadOwn) record[key] = previous;
-    else delete record[key];
-  });
-}
+const fakes = createFakes();
 
 const confirmSpy = vi.fn(() => true);
 
 beforeAll(() => {
   installCanvasLayout();
-  install(Element.prototype, 'setPointerCapture', () => {});
-  install(Element.prototype, 'releasePointerCapture', () => {});
-  install(Element.prototype, 'hasPointerCapture', () => false);
   // Nothing of the canvas is dropped on the palette: no device is deleted by a release.
-  install(document, 'elementFromPoint', () => document.body);
-  install(window, 'confirm', confirmSpy);
+  installPointerFakes(fakes, { elementFromPoint: () => document.body });
+  fakes.install(window, 'confirm', confirmSpy);
 });
 
 afterAll(() => {
-  for (const restore of undo.reverse()) restore();
-  undo.length = 0;
+  fakes.restore();
   restoreCanvasLayout();
 });
 

@@ -17,6 +17,7 @@
  */
 import type { Point } from '../../domain/types';
 import { CANVAS } from '../geometry';
+import { createFakes } from './domFakes';
 
 /** A size in CSS pixels. */
 export interface ScreenSize {
@@ -38,17 +39,10 @@ const VIEWPORT_CLASS = 'canvas-zone__viewport';
 export const SCROLLBAR_SIZE = 15;
 
 let zone: ScreenSize = { width: CANVAS.width, height: CANVAS.height };
-const restores: (() => void)[] = [];
+const fakes = createFakes();
 let installed = false;
-
-function define(owner: object, key: string, descriptor: PropertyDescriptor): void {
-  const previous = Object.getOwnPropertyDescriptor(owner, key);
-  Object.defineProperty(owner, key, { configurable: true, ...descriptor });
-  restores.push(() => {
-    if (previous === undefined) delete (owner as Record<string, unknown>)[key];
-    else Object.defineProperty(owner, key, previous);
-  });
-}
+/** The descriptor form of `domFakes`, which needs no bound `this`. */
+const define = fakes.define;
 
 function isViewport(element: Element): boolean {
   return element.classList.contains(VIEWPORT_CLASS);
@@ -177,8 +171,7 @@ export function setCanvasOrigin(next: { left: number; top: number }): void {
 
 /** Puts the prototypes back, for the `afterAll` of a test file. */
 export function restoreCanvasLayout(): void {
-  for (const restore of restores.reverse()) restore();
-  restores.length = 0;
+  fakes.restore();
   installed = false;
   zone = { width: CANVAS.width, height: CANVAS.height };
   origin = { left: 0, top: 0 };

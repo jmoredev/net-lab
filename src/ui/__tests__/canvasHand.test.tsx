@@ -28,6 +28,7 @@ import {
   restoreCanvasLayout,
   setCanvasZone,
 } from './canvasFrame';
+import { createFakes, installPointerFakes } from './domFakes';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -36,30 +37,15 @@ interface Point {
   y: number;
 }
 
-const undo: (() => void)[] = [];
-
-function install(owner: object, key: string, value: unknown): void {
-  const record = owner as Record<string, unknown>;
-  const hadOwn = Object.prototype.hasOwnProperty.call(record, key);
-  const previous = record[key];
-  record[key] = value;
-  undo.push(() => {
-    if (hadOwn) record[key] = previous;
-    else delete record[key];
-  });
-}
+const fakes = createFakes();
 
 beforeAll(() => {
   installCanvasLayout();
-  install(Element.prototype, 'setPointerCapture', () => {});
-  install(Element.prototype, 'releasePointerCapture', () => {});
-  install(Element.prototype, 'hasPointerCapture', () => false);
-  install(document, 'elementFromPoint', () => document.body);
+  installPointerFakes(fakes, { elementFromPoint: () => document.body });
 });
 
 afterAll(() => {
-  for (const restore of undo.reverse()) restore();
-  undo.length = 0;
+  fakes.restore();
   restoreCanvasLayout();
 });
 
