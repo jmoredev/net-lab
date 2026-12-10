@@ -112,3 +112,9 @@ Quedan como refactor pendiente:
 - R2-003: el fake de jsdom está duplicado en varios archivos de test.
 
 **L12 — Visto bueno (usuario, verbatim).** «Perfecto, me gusta más así». Se hace push de `feat/zoom-lienzo` y PR apilado sobre el #25.
+
+**L13 — Refactor pendiente de L11, hecho en `refactor/zoom-y-panel`.**
+- R2-001: la regla de la mano vive en un solo sitio de `LabCanvas.tsx`. Son dos predicados derivados, `editingPaused` (ocupado o con la mano) y `handIsOn` (solo la mano), con un comentario que da la regla y las cinco excepciones deliberadas. Los guardas se reescriben sin cambiar el orden de `stopPropagation` y `return`. Se descartaron, a propósito, un listener en fase de captura y `pointer-events` en CSS: cambiarían el hover y el orden de los eventos.
+- R2-003: `src/ui/__tests__/domFakes.ts` reúne `install`/`define`/`restore` y los fakes de captura del puntero y `elementFromPoint`. Sustituye las siete copias de seis tests y de `canvasFrame.ts`.
+- El test pendiente, «un enunciado abierto que se conserva al plegar», ya existía: `levelPanelCompact.test.tsx:205`, que lo afirma en :232-233. No se duplicó.
+- 1120 tests, la misma cifra que antes; `tsc` limpio.
