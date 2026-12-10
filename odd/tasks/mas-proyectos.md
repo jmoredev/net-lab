@@ -63,10 +63,10 @@ Cada lección de D111 y D112 tiene su test propio. El README (sección «Proyect
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 — La casa de los abuelos (nivel 21) con plano, textos, tests y README | S123, S125, S126, D109–D111, D113–D115 | worker (worktree) | — |
-| T2 — El piso compartido grande (nivel 22) con plano, textos, tests y README | S123, S125, S126, D109, D110, D112–D115 | worker (worktree) | — |
-| T3 — Integrar T1 y T2: orden 22, recuentos, «Proyectos (5)», README y suite completa | S124, D109, D116 | inline | — |
-| T4 — Comprobación en el navegador (ego-browser) | S123–S126 | inline | — |
+| T1 — La casa de los abuelos (nivel 21) con plano, textos, tests y README | S123, S125, S126, D109–D111, D113–D115 | worker (worktree) | cb26689, cf4b413 |
+| T2 — El piso compartido grande (nivel 22) con plano, textos, tests y README | S123, S125, S126, D109, D110, D112–D115 | worker (worktree) | 473549b (portada en T3) |
+| T3 — Integrar T1 y T2: orden 22, recuentos, «Proyectos (5)», README y suite completa | S124, D109, D116 | worker (ver L6) | 473549b |
+| T4 — Comprobación en el navegador (ego-browser) | S123–S126 | verificador + inline | cf4b413 (arreglos) |
 
 ## Log
 
@@ -86,3 +86,32 @@ Cada lección de D111 y D112 tiene su test propio. El README (sección «Proyect
 - Cobertura: 2,4 GHz llega a 450 y 5 GHz a 270, con una pérdida por pared de 0,2 y 0,35. Los repetidores no se encadenan.
 - Lienzo de 1240×800, equipos de 88, el nodo de Internet en (1090, 40), `MAX_DEVICES` 20 y `MAX_WALLS` 64.
 - Tests afectados: los de D115, más `curriculum.test.ts:88-94` (`toHaveLength(20)`) y `projectLevels.test.ts` (`slice(-3)`).
+
+**L5 — T1 y T2 hechas en paralelo (worktrees).**
+- **T1, casa de los abuelos (`cb26689`).** 16 paredes y el router en el extremo izquierdo.
+  - El portátil del dormitorio del fondo queda fuera por las paredes: sin ellas estaría cubierto.
+  - El móvil del mismo dormitorio queda fuera por la distancia.
+  - El repetidor va en la cocina. Si se pone al fondo, no se une al router; si se pone junto al router, no llega a los equipos del fondo.
+  - Límite de material: `repeater: 1` y `switch: 0`.
+  - Nota sobre D111: con un alcance de 450, un equipo pegado al otro extremo de la casa (1192 de ancho) siempre quedaría fuera por la distancia. Por eso el equipo de la lección está en el dormitorio que cierra la fila de habitaciones.
+- **T2, piso compartido (`5f86479`, en `wt/piso`).** 12 equipos.
+  - En el salón hay 5 ordenadores y el router tiene 4 puertos libres, así que hace falta el switch.
+  - La consola del dormitorio 1 solo llega por 2,4 GHz por una pared.
+  - No hace falta repetidor: `switch: 1` y `repeater: 0`.
+- En los worktrees, metidos dentro de `.git`, los tests de jsdom no cargan porque vite bloquea la ruta (`server.fs.deny`). En la rama principal cargan sin problema.
+
+**L6 — T3, integración.**
+- Un `git merge` de `wt/piso` dio 42 conflictos en 14 ficheros y se abortó.
+- Un worker portó a mano el piso compartido como nivel 22 (`473549b`).
+- Recuentos finales: 22 niveles; 7 fáciles, 9 medios y 6 difíciles; «Proyectos (5)».
+- Resultado: `tsc` limpio y 1117 tests en verde.
+
+**L7 — T4, navegador.**
+- Verificador: S123 a S126 se cumplen. Los niveles 21 y 22 aparecen, cada uno con sus 16 u 11 paredes, sus 2 polígonos de cobertura, los equipos con candado y su límite de material. Sin errores en consola, también al 60 %.
+- Avisos que se arreglaron en `cf4b413`:
+  - El texto del router de la casa 21 se salía del lienzo por la izquierda. El router pasa a (80, 216) y el ordenador a (48, 120). La lección sigue igual: el portátil está a 370 con 2 paredes (alcance 288), el móvil a 561, y el repetidor de la cocina se une a 250 y cubre a 120 y a 314.
+  - Había dos habitaciones llamadas «Dormitorio». La vacía ahora es el «Cuarto de invitados» (`room.invitados`).
+  - Test nuevo, `projectHousesLayout.test.ts`: los textos de todas las casas caben en el lienzo y la casa 21 tiene un solo dormitorio.
+- Comprobado de nuevo en el navegador: ningún texto se sale y ningún texto pisa al de otro equipo.
+- Resultado: 86 ficheros y 1120 tests en verde.
+- Aviso previo, no arreglado: el nombre de una habitación puede quedar debajo del icono de un equipo. Ya pasaba en las casas 19 y 20.
