@@ -9,14 +9,15 @@ import type { UiKey } from '../i18n/types';
  * simulation: it changes no coverage, it is not part of the `Lab`, it is not saved and it does not
  * travel in a case, so `labSchema`, `case.ts` and storage stay as they are.
  *
- * The rooms are the spaces between the walls the lab carries (D107): the walls of the houses live in
- * `src/domain/levels.ts`, they weaken the WiFi per band (D103) and the canvas draws them over this
- * layer (D105). A room of a plan is therefore exactly one of those spaces, which is why the
- * rectangles below share their edges with the segments of `FLAT_WALLS`, `FAMILY_WALLS`,
- * `OFFICE_WALLS` and `GRANDPARENTS_WALLS`: a door is a gap in a wall, never a room of its own.
+ * The rooms are the spaces between the walls the lab carries (D107): the walls of the five houses
+ * live in `src/domain/levels.ts`, they weaken the WiFi per band (D103) and the canvas draws them
+ * over this layer (D105). A room of a plan is therefore exactly one of those spaces, which is why
+ * the rectangles below share their edges with the segments of `FLAT_WALLS`, `FAMILY_WALLS`,
+ * `OFFICE_WALLS`, `GRANDPARENTS_WALLS` and `SHARED_FLAT_WALLS`: a door is a gap in a wall, never a
+ * room of its own.
  *
- * The houses of S109 and D109 are the only levels with a plan; a level without one draws no layer
- * at all, which is what leaves the seventeen classic challenges exactly as they were.
+ * The five houses of S109 and D109 are the only levels with a plan; a level without one draws no
+ * layer at all, which is what leaves the seventeen classic challenges exactly as they were.
  */
 
 /** A rectangle of the canvas, in the viewBox units every other layer of the canvas uses. */
@@ -57,7 +58,7 @@ export interface FloorPlan {
 }
 
 /**
- * The plans, by level (D85, S109, D107). Only the three houses of «Proyectos» have one; the
+ * The plans, by level (D85, S109, D107, D109). Only the five houses of «Proyectos» have one; the
  * seventeen classic challenges keep drawing a bare canvas exactly as before, and `floorPlanOf`
  * answers `undefined` for all of them.
  *
@@ -195,6 +196,33 @@ const FLOOR_PLANS: Readonly<Partial<Record<LevelId, FloorPlan>>> = {
       // The utility room: the long counter and its table.
       { kind: 'counter', rect: { x: 660, y: 560, width: 300, height: 70 } },
       { kind: 'table', rect: { x: 1020, y: 620, width: 120, height: 80 } },
+    ],
+  },
+  // 22 «El piso compartido grande» (D109, D112): the big living room on the left, with the five
+  // computers of the flatmates, the smart TV and the shared printer, the kitchen below it and the
+  // three bedrooms in the right column, each one with its bed. The router stands in the living
+  // room and the switch the lesson asks for is dropped next to it.
+  'el-piso-compartido': {
+    rooms: [
+      { id: 'living', name: 'room.salon', rect: { x: 260, y: 200, width: 500, height: 360 } },
+      { id: 'kitchen', name: 'room.cocina', rect: { x: 260, y: 560, width: 500, height: 140 } },
+      { id: 'bedroom-front', name: 'room.dormitorio', rect: { x: 760, y: 200, width: 260, height: 180 } },
+      { id: 'bedroom-middle', name: 'room.dormitorio', rect: { x: 760, y: 380, width: 260, height: 140 } },
+      { id: 'bedroom-back', name: 'room.dormitorio', rect: { x: 760, y: 520, width: 260, height: 180 } },
+    ],
+    furniture: [
+      // The living room: the long desk of the five computers, the sofa facing the smart TV and the
+      // low table of the flatmates.
+      { kind: 'desk', rect: { x: 270, y: 312, width: 344, height: 24 } },
+      { kind: 'sofa', rect: { x: 270, y: 470, width: 180, height: 60 } },
+      { kind: 'table', rect: { x: 470, y: 470, width: 100, height: 70 } },
+      // The kitchen: the wall counter and the table.
+      { kind: 'counter', rect: { x: 270, y: 570, width: 300, height: 50 } },
+      { kind: 'table', rect: { x: 600, y: 580, width: 120, height: 70 } },
+      // A bed in each of the three bedrooms.
+      { kind: 'bed', rect: { x: 880, y: 210, width: 120, height: 150 } },
+      { kind: 'bed', rect: { x: 880, y: 390, width: 120, height: 120 } },
+      { kind: 'bed', rect: { x: 880, y: 530, width: 120, height: 80 } },
     ],
   },
 };

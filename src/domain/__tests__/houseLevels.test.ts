@@ -1,20 +1,21 @@
 /**
  * D87, S109, D107 and D109: the houses of «Proyectos».
  *
- * The flat of students, the family house, the house with an office and the house of the
- * grandparents are levels like any other — a plain `Lab` and a list of goals — but they hand over a
- * whole house: the devices are fixed, so the only thing a student may do is configure them (D84).
- * They start plugged into nothing: the router has no WAN cable, its WiFi is on and every client
- * carries its radio on and no join.
+ * The flat of students, the family house, the house with an office, the house of the grandparents
+ * and the big shared flat are levels like any other — a plain `Lab` and a list of goals — but they
+ * hand over a whole house: the devices are fixed, so the only thing a student may do is configure
+ * them (D84). They start plugged into nothing: the router has no WAN cable, its WiFi is on and
+ * every client carries its radio on and no join.
  *
  * The layouts are the lesson of each house, so this file pins the numbers the coverage claims rest
  * on, now with the walls of the plan (D107, S122): every client of the flat inside the reach of
  * the router with no material at all; the back bedroom of the family house out of it and inside
  * the reach of one repeater; the five desktops of the house with an office asking for more sockets
- * than the router has, with the garden phone out of reach; and the long house of the grandparents,
+ * than the router has, with the garden phone out of reach; the long house of the grandparents,
  * whose bedroom laptop is out of the WiFi because of the walls and not because of the distance
- * (D111). Each house also proves that its walls are not a drawing: the same lab without them
- * answers something else.
+ * (D111); and the big shared flat, with five computers against four sockets and a bedroom console
+ * the walls leave on 2,4 GHz (D112). Each house also proves that its walls are not a drawing: the
+ * same lab without them answers something else.
  */
 import { describe, expect, it } from 'vitest';
 import { WIFI_RANGE, isCovered, repeaterUplink, wallsBetween, wifiLinkFor } from '../coverage';
@@ -42,12 +43,17 @@ import {
 /** The levels as the domain builds them with no language at hand, which is English (D44). */
 const LEVELS = levelsIn();
 
-/** The houses of S109 and D109, in the order they were appended. */
+/**
+ * The five houses of «Proyectos», in the order they were appended: the three of S109, the house of
+ * the grandparents of T1 and the big shared flat of S125 and D109 — the twenty-first and the
+ * twenty-second levels (D116).
+ */
 const HOUSES = [
   'el-piso-de-estudiantes',
   'la-casa-familiar',
   'la-casa-con-oficina',
   'la-casa-de-los-abuelos',
+  'el-piso-compartido',
 ] as const;
 
 /** The seventeen classic challenges are not houses: they are named here to be excluded. */
@@ -97,11 +103,13 @@ function wallsOf(lab: Lab) {
 describe('the houses are project levels (D83, D87, S109, D109)', () => {
   it('appends them after the seventeen classic challenges, with the difficulty of S109 and D109', () => {
     expect(HOUSES.map((id) => house(id).id)).toEqual([...HOUSES]);
-    expect(HOUSES.map((id) => house(id).order)).toEqual([18, 19, 20, 21]);
+    // D109: the two new houses are the twenty-first and the twenty-second, both medium (D116).
+    expect(HOUSES.map((id) => house(id).order)).toEqual([18, 19, 20, 21, 22]);
     expect(HOUSES.map((id) => house(id).difficulty)).toEqual([
       'easy',
       'medium',
       'hard',
+      'medium',
       'medium',
     ]);
 
@@ -507,6 +515,133 @@ describe('the layout of the grandparents house (D109, D111)', () => {
     expect(repeaterUplink(next, repeater)).not.toBeNull();
     expect(isCovered(next, named(next, 'Laptop-1').position)).toBe(false);
     expect(isCovered(next, named(next, 'Smartphone-1').position)).toBe(false);
+  });
+});
+
+/**
+ * D112: the lesson of the big shared flat. A flat with a living room and three bedrooms, ten
+ * devices and more cables in the living room than the router has sockets — so a switch — with the
+ * bedrooms on the WiFi and no repeater at all.
+ */
+describe('the layout of the big shared flat (D112)', () => {
+  it('hands over at least ten devices, the router among them, and fits the cap with the switch', () => {
+    const level = house('el-piso-compartido');
+    const placed = level.startLab.devices.filter((device) => device.kind !== 'internet');
+
+    expect(placed.length).toBeGreaterThanOrEqual(10);
+    expect(placed.filter((device) => device.kind === 'router')).toHaveLength(1);
+    // D112: the switch the lesson needs is the only material the house allows, and the flat still
+    // fits the cap of D29 with it.
+    expect(level.materialLimit).toEqual({ switch: 1, repeater: 0 });
+    expect(placed.length + 1).toBeLessThanOrEqual(MAX_DEVICES);
+  });
+
+  it('needs a switch: more wifi-less devices than LAN sockets in the router (D112)', () => {
+    const start = house('el-piso-compartido').startLab;
+    const lanPorts = CAPABILITIES.router.ports.filter((port) => port.startsWith('lan'));
+    const cabled = clientsOf(start).filter((device) => !CAPABILITIES[device.kind].wifi);
+
+    expect(lanPorts).toHaveLength(4);
+    // Five computers with no radio in the living room: four sockets are not enough.
+    expect(cabled.map((device) => device.kind)).toEqual(['desktop', 'desktop', 'desktop', 'desktop', 'desktop']);
+    expect(cabled.length).toBeGreaterThan(lanPorts.length);
+
+    // The switch of the lesson multiplies the sockets and the five desktops browse at once.
+    const routerId = start.router?.deviceId ?? '';
+    let lab = unwrap(
+      connectCable(
+        start,
+        { deviceId: routerId, portId: 'wan' },
+        { deviceId: INTERNET_ID, portId: 'wan' },
+      ),
+    );
+    const switched = unwrap(addDevice(lab, 'switch', { x: 620, y: 340 }));
+    const switchId = switched.devices[switched.devices.length - 1].id;
+    lab = unwrap(
+      connectCable(
+        switched,
+        { deviceId: switchId, portId: 'p1' },
+        { deviceId: routerId, portId: 'lan1' },
+      ),
+    );
+    for (const [index, desktop] of cabled.entries()) {
+      lab = unwrap(
+        connectCable(
+          lab,
+          { deviceId: desktop.id, portId: 'eth' },
+          { deviceId: switchId, portId: `p${index + 2}` },
+        ),
+      );
+    }
+    const statuses = computeStatus(lab);
+    for (const desktop of cabled) expect(statuses[desktop.id]?.hasInternet, desktop.name).toBe(true);
+  });
+
+  it('leaves the fifth desktop without a socket while there is no switch (D112)', () => {
+    const level = house('el-piso-compartido');
+    const start = level.startLab;
+    const desktops = clientsOf(start).filter((device) => device.kind === 'desktop');
+    const routerId = start.router?.deviceId ?? '';
+
+    let lab = unwrap(
+      connectCable(
+        start,
+        { deviceId: routerId, portId: 'wan' },
+        { deviceId: INTERNET_ID, portId: 'wan' },
+      ),
+    );
+    // The four LAN sockets of the router, one desktop each: that is all the router has.
+    for (const [index, desktop] of desktops.slice(0, 4).entries()) {
+      lab = unwrap(
+        connectCable(
+          lab,
+          { deviceId: desktop.id, portId: 'eth' },
+          { deviceId: routerId, portId: `lan${index + 1}` },
+        ),
+      );
+    }
+    expect(computeStatus(lab)[desktops[4].id]?.hasInternet).toBe(false);
+
+    // The fifth cable has nowhere to go: the socket is taken, so nothing changes.
+    const refused = connectCable(
+      lab,
+      { deviceId: desktops[4].id, portId: 'eth' },
+      { deviceId: routerId, portId: 'lan1' },
+    );
+    expect(refused.ok).toBe(false);
+    // And the level is still red: the fifth computer cannot browse, switch or no switch.
+    expect(isLevelComplete(evaluateGoals(lab, level.goals))).toBe(false);
+  });
+
+  it('connects the bedrooms over the wifi of the router, with no repeater at all (D112)', () => {
+    const level = house('el-piso-compartido');
+    const start = level.startLab;
+
+    // Every device of the flat is inside the reach of the router with the walls of its plan: the
+    // lesson needs no repeater, which is why the house allows none.
+    for (const client of clientsOf(start)) {
+      expect(isCovered(start, client.position), client.name).toBe(true);
+    }
+    // The bedrooms are the WiFi part of the lesson: a console, two laptops and a phone.
+    for (const name of ['Console-1', 'Laptop-1', 'Laptop-2', 'Smartphone-1']) {
+      const device = named(start, name);
+      expect(CAPABILITIES[device.kind].wifi, name).toBe(true);
+    }
+    expect(level.materialLimit?.repeater).toBe(0);
+  });
+
+  it('leaves one bedroom device on 2,4 GHz because of the wall it crosses (D103, D112)', () => {
+    const start = house('el-piso-compartido').startLab;
+    const consoleDevice = named(start, 'Console-1');
+    const router = routerOf(start);
+
+    // Inside the small circle by distance, and behind the wall of its bedroom: 5 GHz does not
+    // arrive, 2,4 GHz does. Without the walls the same console would take the fast band.
+    expect(away(consoleDevice.position, router.position)).toBeLessThanOrEqual(WIFI_RANGE['5']);
+    expect(wallsBetween(router.position, consoleDevice.position, wallsOf(start))).toBe(1);
+    expect(wifiLinkFor(start, consoleDevice)?.band).toBe('2.4');
+    expect(wifiLinkFor(wallless(start), consoleDevice)?.band).toBe('5');
+    expect(isCovered(start, consoleDevice.position)).toBe(true);
   });
 });
 

@@ -396,6 +396,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.la-casa-de-los-abuelos.title': 'La casa de los abuelos',
   'levels.la-casa-de-los-abuelos.brief':
     'La casa es larga y la fibra entra por el salón, en un extremo, donde está el router con la Smart TV y el ordenador de sobremesa. Las paredes restan alcance a la WiFi: cada una se lleva un 20 % del 2,4 GHz y un 35 % del 5 GHz, y solo las puertas dejan pasar la señal sin coste. El dormitorio del fondo se queda sin red: el portátil está dentro del alcance del router y lo pierde por las paredes que hay por medio, y el móvil, por la distancia. Los equipos del plano no se mueven: solo se configuran. Lleva la red al dormitorio con un repetidor bien puesto y decide qué va por cable: el ordenador no tiene radio y la Smart TV va mejor por cable.',
+  // D109 y D112: el piso grande, con un switch para el salón y la WiFi para los cuartos.
+  'levels.el-piso-compartido.title': 'El piso compartido grande',
+  'levels.el-piso-compartido.brief':
+    'Un piso con un salón, una cocina y tres dormitorios, y doce equipos: en el salón, el router, cinco ordenadores de sobremesa, la Smart TV y la impresora compartida; en los dormitorios, una consola, dos portátiles y un móvil. La fibra llega al salón, pero no hay nada enchufado. Los cuatro puertos del router no dan para los cinco ordenadores, así que hace falta un switch; los dormitorios van por WiFi, y las paredes dejan la consola del primer cuarto en 2,4 GHz, que es la banda que mejor las atraviesa. Los equipos del plano no se mueven: solo se configuran. Monta la red de todo el piso.',
 
   // D58: qué se practica en cada nivel, redactado a partir de su consigna y sus objetivos.
   'levels.enchufa-portatil.learn':
@@ -442,6 +446,8 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
     'Que se acaban los puertos y un switch los multiplica, y a planificar toda la red de una casa.',
   'levels.la-casa-de-los-abuelos.learn':
     'Que las paredes quitan la WiFi aunque la distancia llegue, y a colocar el repetidor a mitad de la casa.',
+  'levels.el-piso-compartido.learn':
+    'Que los puertos se acaban y un switch los multiplica, y a repartir cable y WiFi por las habitaciones de un piso.',
 
   // D57: el diccionario del menú, con todas las analogías del panel.
   'dictionary.title': 'Diccionario de redes',

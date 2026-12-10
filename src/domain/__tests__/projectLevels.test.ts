@@ -2,10 +2,10 @@
  * D83 and D84: the `category` of a level and the devices a project level fixes in place.
  *
  * The field is optional, so the seventeen classic challenges declare nothing and keep behaving
- * exactly as they did, while the three houses of «Proyectos» (S109) declare it and take the lock
- * from it. The lock is derived from the level — every device of its `startLab`, the Internet node
- * and the router included — and never stored in the lab, so nothing of the save format and of the
- * case payload changes.
+ * exactly as they did, while the five houses of «Proyectos» (S109, D109) declare it and take the
+ * lock from it. The lock is derived from the level — every device of its `startLab`, the Internet
+ * node and the router included — and never stored in the lab, so nothing of the save format and of
+ * the case payload changes.
  */
 import { describe, expect, it } from 'vitest';
 import { INTERNET_ID } from '../lab';
@@ -20,13 +20,14 @@ function levelOf(id: string): Level {
 }
 
 describe('the project category (D83)', () => {
-  it('is declared by the houses and by no classic challenge', () => {
+  it('is declared by the five houses and by no classic challenge', () => {
     const projects = LEVELS.filter((level) => level.category === 'project').map((level) => level.id);
     expect(projects).toEqual([
       'el-piso-de-estudiantes',
       'la-casa-familiar',
       'la-casa-con-oficina',
       'la-casa-de-los-abuelos',
+      'el-piso-compartido',
     ]);
     // The seventeen challenges before the houses keep behaving exactly as they did (D83, D87).
     for (const level of LEVELS.filter((level) => level.category !== 'project')) {
@@ -36,8 +37,8 @@ describe('the project category (D83)', () => {
     for (const level of LEVELS.filter((level) => level.category === 'project')) {
       expect(level.order, level.id).toBeGreaterThanOrEqual(18);
     }
-    // They are the last four ids of the union, appended after the seventeen of the walk.
-    expect(LEVEL_IDS.slice(-4)).toEqual(projects);
+    // They are the last five ids of the union, appended after the seventeen of the walk (D109).
+    expect(LEVEL_IDS.slice(-5)).toEqual(projects);
   });
 
   it('tells a project from a classic challenge in one shared place (D89, R3-003)', () => {

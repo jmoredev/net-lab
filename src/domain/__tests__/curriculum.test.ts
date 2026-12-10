@@ -88,11 +88,11 @@ function level(id: string): Level {
 }
 
 describe('the levels (S72, S74, D71)', () => {
-  it('has twenty-one levels with unique ids and orders one to twenty-one', () => {
-    expect(LEVELS).toHaveLength(21);
-    expect(new Set(LEVELS.map((entry) => entry.id)).size).toBe(21);
+  it('has twenty-two levels with unique ids and orders one to twenty-two (S72, D109)', () => {
+    expect(LEVELS).toHaveLength(22);
+    expect(new Set(LEVELS.map((entry) => entry.id)).size).toBe(22);
     expect(LEVELS.map((entry) => entry.order)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
     ]);
   });
 
@@ -588,6 +588,8 @@ describe('the declared difficulty (S75)', () => {
     ['la-casa-familiar', 'medium'],
     ['la-casa-con-oficina', 'hard'],
     ['la-casa-de-los-abuelos', 'medium'],
+    // D109: the big shared flat, medium like the family house (D112).
+    ['el-piso-compartido', 'medium'],
   ];
 
   it('gives every level one of the three difficulties', () => {

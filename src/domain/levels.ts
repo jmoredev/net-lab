@@ -76,7 +76,8 @@ export interface StaysPutDevice {
 
 /**
  * The ids of the levels, in the order they were added: the eight of S72, the two of S74, the one
- * of D71, the six of D75, the three houses of D87 and the house of the grandparents of D109.
+ * of D71, the six of D75, the three houses of D87, the house of the grandparents and the big shared
+ * flat of D109.
  *
  * This tuple is the source of `LevelId`, and `Level.id` is typed with that union, so a level
  * whose id is not here does not compile. The selector's id→catalogue-key table is typed over
@@ -113,9 +114,16 @@ export const LEVEL_IDS = [
   // D109: the fourth house, the one of S125 with many walls and the router at one end. It is
   // appended after the three of S109, which keep their id and their number.
   'la-casa-de-los-abuelos',
+  // D109 and D112: the fifth house, the big shared flat of S125, appended after the house of the
+  // grandparents, which keeps its id and its number. The two new houses are the twenty-first and
+  // the twenty-second levels (D116).
+  'el-piso-compartido',
 ] as const;
 
-/** The twenty-one ids a level can have (S72, S74, D71, D75, D87, D109), as a union the compiler checks. */
+/**
+ * The twenty-two ids a level can have (S72, S74, D71, D75, D87, D109), as a union the compiler
+ * checks.
+ */
 export type LevelId = (typeof LEVEL_IDS)[number];
 
 /** Whether that string is the id of a level: an id nobody defines is not progress (S66). */
@@ -482,6 +490,29 @@ const AT = {
   grandparentsLaptop: { x: 450, y: 220 },
   grandparentsPhone: { x: 640, y: 180 },
   grandparentsRepeater: { x: 330, y: 230 },
+  // 22 «El piso compartido grande» (D109, D112). A living room with the fibre, five computers of
+  // the flatmates in two rows — 240 to 416 units from the router and with no radio at all, so
+  // they go by cable — the smart TV (251) and the shared printer (156) next to the router, and
+  // three bedrooms on the right, all of them on the WiFi. The four sockets of the router are not
+  // enough for the five computers, so the switch of the lesson is the answer, and no repeater is
+  // needed: every client of the flat is inside the reach of the router with the walls of
+  // `SHARED_FLAT_WALLS`. The console of the first bedroom is 256 away — inside the 270 of 5 GHz
+  // by distance — and behind the wall of its bedroom, so only 2,4 GHz arrives: the device the
+  // walls change (D103). The laptop of the middle bedroom stands 163 away behind a solid piece of
+  // the same wall and keeps 5 GHz; the laptop and the phone of the third bedroom pay for one wall
+  // each, at 189 and 313, and stay on 2,4 GHz.
+  sharedFlatRouter: { x: 620, y: 460 },
+  sharedFlatDesktopFirst: { x: 280, y: 220 },
+  sharedFlatDesktopSecond: { x: 400, y: 220 },
+  sharedFlatDesktopThird: { x: 520, y: 220 },
+  sharedFlatDesktopFourth: { x: 620, y: 220 },
+  sharedFlatDesktopFifth: { x: 280, y: 340 },
+  sharedFlatTv: { x: 400, y: 340 },
+  sharedFlatPrinter: { x: 520, y: 340 },
+  sharedFlatConsole: { x: 780, y: 260 },
+  sharedFlatLaptopFirst: { x: 780, y: 430 },
+  sharedFlatLaptopSecond: { x: 780, y: 560 },
+  sharedFlatPhone: { x: 900, y: 600 },
 } satisfies Record<string, Point>;
 
 /**
@@ -598,6 +629,35 @@ const GRANDPARENTS_WALLS: Wall[] = [
   { x1: 760, y1: 104, x2: 760, y2: 360 },
   // The wall between the two rooms of the bottom row.
   { x1: 620, y1: 520, x2: 620, y2: 776 },
+];
+
+/**
+ * The walls of the big shared flat (D109, D112): the outer walls, the wall of the kitchen and the
+ * walls of the three bedrooms, each with the door that lets the signal through.
+ *
+ * The living room is the big room on the left, with the fibre, the five computers, the smart TV and
+ * the printer; the kitchen waits below it and the three bedrooms share the right column. The three
+ * bedrooms open onto the living room, and their doors are cut where the doors of the plan are, so
+ * the signal of every bedroom crosses exactly one wall — the one that leaves the console on
+ * 2,4 GHz — and the doors never have to be crossed twice.
+ */
+const SHARED_FLAT_WALLS: Wall[] = [
+  // The outer walls of the flat.
+  { x1: 260, y1: 200, x2: 1020, y2: 200 },
+  { x1: 260, y1: 700, x2: 1020, y2: 700 },
+  { x1: 260, y1: 200, x2: 260, y2: 700 },
+  { x1: 1020, y1: 200, x2: 1020, y2: 700 },
+  // The wall between the living room and the kitchen, with its door in the middle.
+  { x1: 260, y1: 560, x2: 400, y2: 560 },
+  { x1: 490, y1: 560, x2: 760, y2: 560 },
+  // The two walls between the bedrooms of the right column, with no door: each bedroom opens onto
+  // the living room, never onto another bedroom.
+  { x1: 760, y1: 380, x2: 1020, y2: 380 },
+  { x1: 760, y1: 520, x2: 1020, y2: 520 },
+  // The wall of the living room, cut where the three bedroom doors are.
+  { x1: 760, y1: 200, x2: 760, y2: 300 },
+  { x1: 760, y1: 380, x2: 760, y2: 440 },
+  { x1: 760, y1: 520, x2: 760, y2: 620 },
 ];
 
 /** A copy of the walls of a house, so every start lab owns the ones it carries (D101). */
@@ -950,8 +1010,32 @@ function grandparentsHouse(names: DeviceNames): Lab {
 }
 
 /**
+ * Level 22 (D109, D112): the big shared flat. The router shares the living room with the five
+ * computers of the flatmates — no radio at all, so five cables — the smart TV and the shared
+ * printer, while the three bedrooms hold a console, two laptops and a phone and live on the WiFi.
+ * The four LAN sockets of the router cannot feed five computers, so a switch is the answer of the
+ * living room; the bedrooms join the router, the console of the first one on 2,4 GHz because of the
+ * wall it crosses; and no device of the flat needs a repeater, which is why the house allows none.
+ */
+function sharedFlat(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.sharedFlatRouter, names);
+  const firstDesktop = add('desktop', router.lab, AT.sharedFlatDesktopFirst, names);
+  const secondDesktop = add('desktop', firstDesktop.lab, AT.sharedFlatDesktopSecond, names);
+  const thirdDesktop = add('desktop', secondDesktop.lab, AT.sharedFlatDesktopThird, names);
+  const fourthDesktop = add('desktop', thirdDesktop.lab, AT.sharedFlatDesktopFourth, names);
+  const fifthDesktop = add('desktop', fourthDesktop.lab, AT.sharedFlatDesktopFifth, names);
+  const tv = add('tv', fifthDesktop.lab, AT.sharedFlatTv, names);
+  const printer = add('printer', tv.lab, AT.sharedFlatPrinter, names);
+  const consoleDevice = add('console', printer.lab, AT.sharedFlatConsole, names);
+  const firstLaptop = add('laptop', consoleDevice.lab, AT.sharedFlatLaptopFirst, names);
+  const secondLaptop = add('laptop', firstLaptop.lab, AT.sharedFlatLaptopSecond, names);
+  const lab = add('phone', secondLaptop.lab, AT.sharedFlatPhone, names).lab;
+  return { ...lab, walls: wallsOfHouse(SHARED_FLAT_WALLS) };
+}
+
+/**
  * Every start lab and every goal of one language, built once and cached per language (D44):
- * `deviceNames('es')` and `deviceNames('en')` are stable objects, so the twenty-one levels of the
+ * `deviceNames('es')` and `deviceNames('en')` are stable objects, so the twenty-two levels of the
  * language on screen are built the first time they are asked for and reused afterwards.
  */
 const CACHE = new WeakMap<DeviceNames, Level[]>();
@@ -1007,6 +1091,7 @@ function buildLevels(names: DeviceNames): Level[] {
   const LAB_19 = familyHouse(names);
   const LAB_20 = houseWithOffice(names);
   const LAB_21 = grandparentsHouse(names);
+  const LAB_22 = sharedFlat(names);
 
   return [
     { id: 'enchufa-portatil', order: 1, difficulty: 'easy', startLab: LAB_1, goals: [online(LAB_1, born('laptop', 1))] },
@@ -1336,6 +1421,38 @@ function buildLevels(names: DeviceNames): Level[] {
         },
       ],
       materialLimit: { switch: 0, repeater: 1 },
+    },
+    // D109 and D112: the big shared flat, appended after the house of the grandparents. Many rooms
+    // and many devices: a switch for the living room, the WiFi for the bedrooms and no repeater.
+    {
+      id: 'el-piso-compartido',
+      order: 22,
+      difficulty: 'medium',
+      category: 'project',
+      startLab: LAB_22,
+      goals: [
+        online(LAB_22, born('tv', 1)),
+        online(LAB_22, born('console', 1)),
+        online(LAB_22, born('printer', 1)),
+        online(LAB_22, born('desktop', 1)),
+        online(LAB_22, born('desktop', 2)),
+        online(LAB_22, born('desktop', 3)),
+        online(LAB_22, born('desktop', 4)),
+        online(LAB_22, born('desktop', 5)),
+        online(LAB_22, born('laptop', 1)),
+        online(LAB_22, born('laptop', 2)),
+        online(LAB_22, born('phone', 1)),
+      ],
+      // D113: the smart TV of the living room by cable — it stands next to the router, so the cable
+      // is a choice and not a trick — the near bedroom on the fast band, which is the band its wall
+      // still allows, and the shared printer with an address of its own. The cap is the one switch
+      // the lesson needs and no repeater, because no device of the flat needs one (D112).
+      designGoals: [
+        { kind: 'wired-online', deviceId: idOf(LAB_22, born('tv', 1)) },
+        { kind: 'band-is', deviceId: idOf(LAB_22, born('laptop', 1)), band: '5' },
+        { kind: 'manual-online', deviceId: idOf(LAB_22, born('printer', 1)) },
+      ],
+      materialLimit: { switch: 1, repeater: 0 },
     },
   ];
 }

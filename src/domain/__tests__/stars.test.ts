@@ -27,11 +27,13 @@ import type { DeviceKind, Point } from '../types';
 /** The levels as the domain builds them with no language at hand, which is English (D44). */
 const LEVELS = levelsIn();
 
+/** The five houses of «Proyectos», in the order they were appended (S109, D109). */
 const HOUSES = [
   'el-piso-de-estudiantes',
   'la-casa-familiar',
   'la-casa-con-oficina',
   'la-casa-de-los-abuelos',
+  'el-piso-compartido',
 ] as const;
 
 function level(id: Level['id']): Level {
@@ -324,8 +326,8 @@ describe('the design goals and the material limit of a level (D89, D91)', () => 
     }
   });
 
-  it('gives the houses the design goals and the limit of D93 and D111', () => {
-    const [flat, family, office, grandparents] = HOUSES.map((id) => level(id));
+  it('gives the five houses the design goals and the limit of D93, D111 and D112', () => {
+    const [flat, family, office, grandparents, shared] = HOUSES.map((id) => level(id));
 
     expect(flat.designGoals?.map((goal) => goal.kind)).toEqual([
       'wired-online',
@@ -366,6 +368,16 @@ describe('the design goals and the material limit of a level (D89, D91)', () => 
       'Laptop-Marta',
     ]);
     expect(grandparents.materialLimit).toEqual({ switch: 0, repeater: 1 });
+
+    // D112 and D113: the big shared flat asks the living room for a cable on the switch, the near
+    // bedroom for the fast band and the shared printer for an address of its own, and allows the
+    // one switch its lesson needs and no repeater at all.
+    expect(shared.designGoals?.map((goal) => goal.kind)).toEqual([
+      'wired-online',
+      'band-is',
+      'manual-online',
+    ]);
+    expect(shared.materialLimit).toEqual({ switch: 1, repeater: 0 });
   });
 
   it('reads the design goals of the flat in the language the level is built in', () => {
