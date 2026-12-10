@@ -137,6 +137,12 @@ export type UiKey =
   | 'room.oficina'
   | 'room.bano'
   | 'room.jardin'
+  // D109: the corridor of the long house of the grandparents and its utility room.
+  | 'room.pasillo'
+  | 'room.galeria'
+  // T4 of S125: the empty room of the bottom row of the same house, which used to share the word
+  // «Dormitorio» with the bedroom of the lesson and sent students to the wrong room.
+  | 'room.invitados'
   // The two bands of the WiFi, named once and read by the labels of the circles (D69) and by
   // the rows that say on which band a client or a repeater reached the network (D65, D67).
   | 'band.24'
@@ -241,7 +247,7 @@ export type UiKey =
   | 'levels.difficultyMedium'
   | 'levels.difficultyHard'
   // S102, D81 and D88: the name of the group that filters the grid, the neutral «Todos» and the
-  // fifth button of «Proyectos», which shows the three houses of S109.
+  // fifth button of «Proyectos», which shows the houses of S109 and D109.
   | 'levels.filterLabel'
   | 'levels.filterAll'
   | 'levels.filterProjects'
@@ -336,13 +342,19 @@ export type UiKey =
   | 'levels.se-acabaron-las-direcciones.brief'
   | 'levels.la-casa-con-tres-averias.title'
   | 'levels.la-casa-con-tres-averias.brief'
-  // D87 and S109: the three houses of «Proyectos», appended after the seventeen.
+  // D87 and S109: the three houses of «Proyectos», appended after the seventeen, and D109: the
+  // fourth one, the house of the grandparents, and the fifth, the big shared flat.
   | 'levels.el-piso-de-estudiantes.title'
   | 'levels.el-piso-de-estudiantes.brief'
   | 'levels.la-casa-familiar.title'
   | 'levels.la-casa-familiar.brief'
   | 'levels.la-casa-con-oficina.title'
   | 'levels.la-casa-con-oficina.brief'
+  | 'levels.la-casa-de-los-abuelos.title'
+  | 'levels.la-casa-de-los-abuelos.brief'
+  // D109 and D112: the big shared flat, the fifth house of «Proyectos».
+  | 'levels.el-piso-compartido.title'
+  | 'levels.el-piso-compartido.brief'
   // One line of «what you will practise» per level, in both languages (D58).
   | 'levels.enchufa-portatil.learn'
   | 'levels.falta-cable-internet.learn'
@@ -361,10 +373,13 @@ export type UiKey =
   | 'levels.el-repetidor-mal-puesto.learn'
   | 'levels.se-acabaron-las-direcciones.learn'
   | 'levels.la-casa-con-tres-averias.learn'
-  // D87 and S109: what the three houses of «Proyectos» are practised with.
+  // D87, S109 and D109: what each house of «Proyectos» is practised with.
   | 'levels.el-piso-de-estudiantes.learn'
   | 'levels.la-casa-familiar.learn'
   | 'levels.la-casa-con-oficina.learn'
+  | 'levels.la-casa-de-los-abuelos.learn'
+  // D109 and D112: what the big shared flat is practised with.
+  | 'levels.el-piso-compartido.learn'
   // The dictionary of the menu (D57): the title of the dialog and of its option.
   | 'dictionary.title'
   // The two lists an analogy may carry (D73), in the dictionary and in the «?» of the panel.

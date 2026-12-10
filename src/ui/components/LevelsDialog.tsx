@@ -127,11 +127,21 @@ const LEVEL_TEXT_KEYS: Record<LevelId, { title: UiKey; brief: UiKey; learn: UiKe
     brief: 'levels.la-casa-con-oficina.brief',
     learn: 'levels.la-casa-con-oficina.learn',
   },
+  'la-casa-de-los-abuelos': {
+    title: 'levels.la-casa-de-los-abuelos.title',
+    brief: 'levels.la-casa-de-los-abuelos.brief',
+    learn: 'levels.la-casa-de-los-abuelos.learn',
+  },
+  'el-piso-compartido': {
+    title: 'levels.el-piso-compartido.title',
+    brief: 'levels.el-piso-compartido.brief',
+    learn: 'levels.el-piso-compartido.learn',
+  },
 };
 
 /**
  * The catalogue key of a level's title or brief (S71), read from the typed table above. This is
- * the single seam between `LEVELS` and the dictionaries, and both catalogues carry all seventeen
+ * the single seam between `LEVELS` and the dictionaries, and both catalogues carry all twenty-two
  * ids.
  */
 export function levelTextKey(id: LevelId, part: 'title' | 'brief' | 'learn'): UiKey {
@@ -203,10 +213,10 @@ function filterButtonClass(filter: LevelFilter): string {
 }
 
 /**
- * The level selector (S67, S68): the twenty levels of S72, S74, D71, D75 and D87 as a grid ordered
- * by `order`, with the difficulty each level declares (S75), the «Proyecto» tag of the houses of
- * S109 (D88), the completed badge and the «seguir por aquí» mark of the stored progress, and no
- * lock of any kind — the order is a suggestion, never a requirement.
+ * The level selector (S67, S68): the twenty-two levels of S72, S74, D71, D75, D87 and D109 as a
+ * grid ordered by `order`, with the difficulty each level declares (S75), the «Proyecto» tag of
+ * the houses of S109 and D109 (D88), the completed badge and the «seguir por aquí» mark of the
+ * stored progress, and no lock of any kind — the order is a suggestion, never a requirement.
  *
  * Built on the native `<dialog>` exactly like `ImportDialog` and `ExportDialog`: `showModal()`
  * when the element has it and the `open` attribute as the fallback for a DOM that does not
@@ -219,9 +229,10 @@ function filterButtonClass(filter: LevelFilter): string {
  *
  * Above the grid, the filter of S102, D81 and D88: five exclusive buttons, each with its word and
  * the number of levels it shows, that only hide cards. The three tiers filter over the whole
- * catalogue — the houses declare a tier too — and «Proyectos» shows the three houses of S109. The
- * numbering, the marks of the progress and entering a level are the ones of the data, so
- * filtering changes nothing else. It starts on «Todos» on every open and it is never stored (D81).
+ * catalogue — the houses declare a tier too — and «Proyectos» shows the five houses of S109 and
+ * D109. The numbering, the marks of the progress and entering a level are the ones of the data,
+ * so filtering changes nothing else. It starts on «Todos» on every open and it is never stored
+ * (D81).
  */
 export function LevelsDialog({ open, lab, progress, onClose, onEnter }: LevelsDialogProps) {
   const { t, lang } = useI18n();

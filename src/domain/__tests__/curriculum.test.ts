@@ -53,6 +53,9 @@ const OUT_OF_COVERAGE_DEVICES: Readonly<Record<string, readonly string[]>> = {
   'la-casa-con-tres-averias': ['Smartphone-1'],
   'la-casa-familiar': ['Laptop-1', 'Smartphone-1'],
   'la-casa-con-oficina': ['Smartphone-2'],
+  // D111: the far bedroom of the long house. The laptop is out because of the walls — inside the
+  // 2,4 GHz radius and behind the wall of the living room — and the phone by its distance too.
+  'la-casa-de-los-abuelos': ['Laptop-1', 'Smartphone-1'],
 };
 
 /** The one device of a kind a level puts on the canvas. */
@@ -85,11 +88,11 @@ function level(id: string): Level {
 }
 
 describe('the levels (S72, S74, D71)', () => {
-  it('has twenty levels with unique ids and orders one to twenty', () => {
-    expect(LEVELS).toHaveLength(20);
-    expect(new Set(LEVELS.map((entry) => entry.id)).size).toBe(20);
+  it('has twenty-two levels with unique ids and orders one to twenty-two (S72, D109)', () => {
+    expect(LEVELS).toHaveLength(22);
+    expect(new Set(LEVELS.map((entry) => entry.id)).size).toBe(22);
     expect(LEVELS.map((entry) => entry.order)).toEqual([
-      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
+      1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
     ]);
   });
 
@@ -580,10 +583,13 @@ describe('the declared difficulty (S75)', () => {
     ['el-repetidor-mal-puesto', 'medium'],
     ['se-acabaron-las-direcciones', 'hard'],
     ['la-casa-con-tres-averias', 'hard'],
-    // D87 and S109: the three houses of «Proyectos», appended after the seventeen.
+    // D87, S109 and D109: the houses of «Proyectos», appended after the seventeen.
     ['el-piso-de-estudiantes', 'easy'],
     ['la-casa-familiar', 'medium'],
     ['la-casa-con-oficina', 'hard'],
+    ['la-casa-de-los-abuelos', 'medium'],
+    // D109: the big shared flat, medium like the family house (D112).
+    ['el-piso-compartido', 'medium'],
   ];
 
   it('gives every level one of the three difficulties', () => {

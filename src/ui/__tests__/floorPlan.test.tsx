@@ -22,8 +22,14 @@ import { floorPlanOf, type FloorPlan, type FloorPlanRect } from '../floorPlans';
 import { labReducer, labStateWith } from '../labReducer';
 import { startWithWelcomeSeen } from './storageSetup';
 
-/** The three houses of «Proyectos» (D87, S109): the only levels of the app with a plan. */
-const HOUSES = ['el-piso-de-estudiantes', 'la-casa-familiar', 'la-casa-con-oficina'] as const;
+/** The five houses of «Proyectos» (D87, S109, D109): the only levels of the app with a plan. */
+const HOUSES = [
+  'el-piso-de-estudiantes',
+  'la-casa-familiar',
+  'la-casa-con-oficina',
+  'la-casa-de-los-abuelos',
+  'el-piso-compartido',
+] as const;
 
 /** A plan of two rooms and two pieces of furniture, as T3 will write the real ones. */
 const PLAN: FloorPlan = {
@@ -131,9 +137,9 @@ describe('the floor plan layer (D85)', () => {
 });
 
 describe('the plans of this delivery (D85)', () => {
-  it('answers a plan for the three houses and none for the seventeen classic levels', () => {
-    // S109 fills the map of D85: the houses are the only levels played on a floor plan, so the
-    // seventeen challenges of the walk keep drawing a bare canvas exactly as they did.
+  it('answers a plan for the houses and none for the seventeen classic levels', () => {
+    // S109 and D109 fill the map of D85: the houses are the only levels played on a floor plan, so
+    // the seventeen challenges of the walk keep drawing a bare canvas exactly as they did.
     for (const id of LEVEL_IDS) {
       const expected = (HOUSES as readonly string[]).includes(id);
       expect(floorPlanOf(id), id)[expected ? 'toBeDefined' : 'toBeUndefined']();
@@ -212,6 +218,33 @@ describe('the plans of this delivery (D85)', () => {
           expect(crossesInterior(wall, each.rect), `${id}: ${each.id}`).toBe(false);
         }
       }
+    }
+  });
+
+  it('gives the big shared flat a living room and three bedrooms, with the computers in the living room (D112)', () => {
+    const plan = floorPlanOf('el-piso-compartido');
+    if (plan === undefined) throw new Error('the big shared flat has no plan');
+    const level = levelsIn().find((candidate) => candidate.id === 'el-piso-compartido');
+    if (level === undefined) throw new Error('the big shared flat is not a level');
+
+    // D112: a living room and at least three bedrooms, which is the many rooms of the lesson.
+    const living = plan.rooms.filter((room) => room.name === 'room.salon');
+    expect(living).toHaveLength(1);
+    expect(plan.rooms.filter((room) => room.name === 'room.dormitorio').length).toBeGreaterThanOrEqual(3);
+
+    // The five computers with no radio are the ones the switch feeds, and they stand in the
+    // living room: that is what makes the switch a lesson of the living room.
+    const desktops = level.startLab.devices.filter((device) => device.kind === 'desktop');
+    expect(desktops).toHaveLength(5);
+    const rectangle = living[0].rect;
+    for (const desktop of desktops) {
+      expect(
+        desktop.position.x >= rectangle.x &&
+          desktop.position.y >= rectangle.y &&
+          desktop.position.x + 88 <= rectangle.x + rectangle.width &&
+          desktop.position.y + 88 <= rectangle.y + rectangle.height,
+        desktop.name,
+      ).toBe(true);
     }
   });
 

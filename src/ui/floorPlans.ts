@@ -9,14 +9,15 @@ import type { UiKey } from '../i18n/types';
  * simulation: it changes no coverage, it is not part of the `Lab`, it is not saved and it does not
  * travel in a case, so `labSchema`, `case.ts` and storage stay as they are.
  *
- * The rooms are the spaces between the walls the lab carries (D107): the walls of the three
- * houses live in `src/domain/levels.ts`, they weaken the WiFi per band (D103) and the canvas draws
- * them over this layer (D105). A room of a plan is therefore exactly one of those spaces, which
- * is why the rectangles below share their edges with the segments of `FLAT_WALLS`,
- * `FAMILY_WALLS` and `OFFICE_WALLS`: a door is a gap in a wall, never a room of its own.
+ * The rooms are the spaces between the walls the lab carries (D107): the walls of the five houses
+ * live in `src/domain/levels.ts`, they weaken the WiFi per band (D103) and the canvas draws them
+ * over this layer (D105). A room of a plan is therefore exactly one of those spaces, which is why
+ * the rectangles below share their edges with the segments of `FLAT_WALLS`, `FAMILY_WALLS`,
+ * `OFFICE_WALLS`, `GRANDPARENTS_WALLS` and `SHARED_FLAT_WALLS`: a door is a gap in a wall, never a
+ * room of its own.
  *
- * The three houses of S109 are the only levels with a plan; a level without one draws no layer at
- * all, which is what leaves the seventeen classic challenges exactly as they were.
+ * The five houses of S109 and D109 are the only levels with a plan; a level without one draws no
+ * layer at all, which is what leaves the seventeen classic challenges exactly as they were.
  */
 
 /** A rectangle of the canvas, in the viewBox units every other layer of the canvas uses. */
@@ -57,7 +58,7 @@ export interface FloorPlan {
 }
 
 /**
- * The plans, by level (D85, S109, D107). Only the three houses of «Proyectos» have one; the
+ * The plans, by level (D85, S109, D107, D109). Only the five houses of «Proyectos» have one; the
  * seventeen classic challenges keep drawing a bare canvas exactly as before, and `floorPlanOf`
  * answers `undefined` for all of them.
  *
@@ -159,6 +160,72 @@ const FLOOR_PLANS: Readonly<Partial<Record<LevelId, FloorPlan>>> = {
       // The garden: two trees.
       { kind: 'tree', rect: { x: 740, y: 560, width: 90, height: 90 } },
       { kind: 'tree', rect: { x: 1020, y: 620, width: 80, height: 80 } },
+    ],
+  },
+  // 21 «La casa de los abuelos» (D109, D111): a long house with the row of rooms above and the
+  // corridor across the middle. The living room, with the fibre and the router, is at the left
+  // end; the kitchen follows it and the far bedroom closes the row. The bottom row holds the guest
+  // room and the utility room, which the plan draws without devices. The guest room is not a
+  // second «Dormitorio» (T4 of S125): the lesson sends the student to the bedroom of the top row,
+  // so the empty room of the bottom row has a word of its own.
+  'la-casa-de-los-abuelos': {
+    rooms: [
+      { id: 'living', name: 'room.salon', rect: { x: 24, y: 104, width: 256, height: 256 } },
+      { id: 'kitchen', name: 'room.cocina', rect: { x: 280, y: 104, width: 160, height: 256 } },
+      { id: 'bedroom', name: 'room.dormitorio', rect: { x: 440, y: 104, width: 320, height: 256 } },
+      { id: 'bathroom', name: 'room.bano', rect: { x: 760, y: 104, width: 456, height: 256 } },
+      { id: 'corridor', name: 'room.pasillo', rect: { x: 24, y: 360, width: 1192, height: 160 } },
+      { id: 'guest-room', name: 'room.invitados', rect: { x: 24, y: 520, width: 596, height: 256 } },
+      { id: 'utility', name: 'room.galeria', rect: { x: 620, y: 520, width: 596, height: 256 } },
+    ],
+    furniture: [
+      // The living room: the sofa facing the smart TV, clear of the router and of its caption.
+      // (T4 of S125.)
+      { kind: 'sofa', rect: { x: 176, y: 250, width: 100, height: 55 } },
+      // The kitchen: the counter and the table.
+      { kind: 'counter', rect: { x: 290, y: 212, width: 140, height: 50 } },
+      { kind: 'table', rect: { x: 300, y: 282, width: 100, height: 60 } },
+      // The far bedroom: the bed, and the desk of the laptop and the phone.
+      { kind: 'bed', rect: { x: 470, y: 112, width: 150, height: 96 } },
+      { kind: 'desk', rect: { x: 560, y: 300, width: 110, height: 50 } },
+      // The bathroom, with its bathtub and its counter.
+      { kind: 'bathtub', rect: { x: 790, y: 120, width: 170, height: 190 } },
+      { kind: 'counter', rect: { x: 1000, y: 120, width: 180, height: 70 } },
+      // The corridor, with the small table of the telephone.
+      { kind: 'table', rect: { x: 520, y: 410, width: 110, height: 70 } },
+      // The guest room: the bed and the desk.
+      { kind: 'bed', rect: { x: 60, y: 560, width: 150, height: 190 } },
+      { kind: 'desk', rect: { x: 250, y: 660, width: 140, height: 70 } },
+      // The utility room: the long counter and its table.
+      { kind: 'counter', rect: { x: 660, y: 560, width: 300, height: 70 } },
+      { kind: 'table', rect: { x: 1020, y: 620, width: 120, height: 80 } },
+    ],
+  },
+  // 22 «El piso compartido grande» (D109, D112): the big living room on the left, with the five
+  // computers of the flatmates, the smart TV and the shared printer, the kitchen below it and the
+  // three bedrooms in the right column, each one with its bed. The router stands in the living
+  // room and the switch the lesson asks for is dropped next to it.
+  'el-piso-compartido': {
+    rooms: [
+      { id: 'living', name: 'room.salon', rect: { x: 260, y: 200, width: 500, height: 360 } },
+      { id: 'kitchen', name: 'room.cocina', rect: { x: 260, y: 560, width: 500, height: 140 } },
+      { id: 'bedroom-front', name: 'room.dormitorio', rect: { x: 760, y: 200, width: 260, height: 180 } },
+      { id: 'bedroom-middle', name: 'room.dormitorio', rect: { x: 760, y: 380, width: 260, height: 140 } },
+      { id: 'bedroom-back', name: 'room.dormitorio', rect: { x: 760, y: 520, width: 260, height: 180 } },
+    ],
+    furniture: [
+      // The living room: the long desk of the five computers, the sofa facing the smart TV and the
+      // low table of the flatmates.
+      { kind: 'desk', rect: { x: 270, y: 312, width: 344, height: 24 } },
+      { kind: 'sofa', rect: { x: 270, y: 470, width: 180, height: 60 } },
+      { kind: 'table', rect: { x: 470, y: 470, width: 100, height: 70 } },
+      // The kitchen: the wall counter and the table.
+      { kind: 'counter', rect: { x: 270, y: 570, width: 300, height: 50 } },
+      { kind: 'table', rect: { x: 600, y: 580, width: 120, height: 70 } },
+      // A bed in each of the three bedrooms.
+      { kind: 'bed', rect: { x: 880, y: 210, width: 120, height: 150 } },
+      { kind: 'bed', rect: { x: 880, y: 390, width: 120, height: 120 } },
+      { kind: 'bed', rect: { x: 880, y: 530, width: 120, height: 80 } },
     ],
   },
 };

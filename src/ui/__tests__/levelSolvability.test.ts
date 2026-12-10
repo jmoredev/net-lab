@@ -537,6 +537,149 @@ describe('every level is still solvable through the new controls (D50, D52)', ()
     expect(refused.lab).toEqual(state.lab);
     expect(completed(refused, 'la-casa-con-oficina')).toBe(false);
   });
+
+  it('21 — the grandparents house: the living room by cable and one repeater halfway (D109, D111)', () => {
+    let state = start('la-casa-de-los-abuelos');
+    state = cablePorts(state, 'Router', 'wan', 'Internet', 'wan');
+    // The desktop of the living room has no radio: its only way out is the cable.
+    state = cable(state, 'PC-1', 'Router');
+    state = join(state, 'Smart TV-1');
+    state = join(state, 'Printer-1');
+    // The living room and the kitchen are done and the far bedroom is still out of reach.
+    expect(completed(state, 'la-casa-de-los-abuelos')).toBe(false);
+
+    // Out of coverage: the join is refused and the lab does not move a single bit (D64).
+    const tooFar = join(state, 'Laptop-1');
+    expect(tooFar.lab).toEqual(state.lab);
+    expect(completed(tooFar, 'la-casa-de-los-abuelos')).toBe(false);
+
+    // The palette drops one repeater in the kitchen, halfway: it joins the router through the wall
+    // of the living room and covers the two devices of the far bedroom (D111).
+    state = run(state, [
+      { type: 'add-device', kind: 'repeater', position: { x: 330, y: 230 } },
+    ]);
+    expect(idsOfKind(state, 'repeater')).toHaveLength(1);
+    state = join(state, 'Laptop-1');
+    state = join(state, 'Smartphone-1');
+    expect(completed(state, 'la-casa-de-los-abuelos')).toBe(true);
+    // The house allows no switch at all: the one repeater is all the material it needs.
+    expect(idsOfKind(state, 'switch')).toHaveLength(0);
+  });
+
+  it('21 — a repeater at the back of the house is not enough (D111)', () => {
+    let state = start('la-casa-de-los-abuelos');
+    state = cablePorts(state, 'Router', 'wan', 'Internet', 'wan');
+    state = cable(state, 'PC-1', 'Router');
+    for (const name of ['Smart TV-1', 'Printer-1']) state = join(state, name);
+
+    // Inside the far bedroom the repeater stands more than one reach away and behind two walls:
+    // it never joins the router, so the far bedroom stays without a network.
+    const inside = run(state, [
+      { type: 'add-device', kind: 'repeater', position: { x: 540, y: 280 } },
+    ]);
+    expect(idsOfKind(inside, 'repeater')).toHaveLength(1);
+    expect(join(inside, 'Laptop-1').lab).toEqual(inside.lab);
+    expect(join(inside, 'Smartphone-1').lab).toEqual(inside.lab);
+    expect(completed(inside, 'la-casa-de-los-abuelos')).toBe(false);
+
+    // The corridor under the living room does join, and still stops short of the bedroom.
+    const near = run(state, [
+      { type: 'add-device', kind: 'repeater', position: { x: 100, y: 400 } },
+    ]);
+    expect(join(near, 'Laptop-1').lab).toEqual(near.lab);
+    expect(join(near, 'Smartphone-1').lab).toEqual(near.lab);
+    expect(completed(near, 'la-casa-de-los-abuelos')).toBe(false);
+  });
+
+  it('22 — the big shared flat: a switch for the living room and the WiFi for the bedrooms (D112)', () => {
+    let state = start('el-piso-compartido');
+    expect(completed(state, 'el-piso-compartido')).toBe(false);
+
+    // The fibre reaches the router and nothing else is plugged in.
+    expect(lab(state).links).toHaveLength(0);
+    state = cablePorts(state, 'Router', 'wan', 'Internet', 'wan');
+
+    // Five computers and four sockets: the switch of the living room is the answer of D112.
+    state = run(state, [{ type: 'add-device', kind: 'switch', position: { x: 620, y: 340 } }]);
+    const switchId = idOfKind(state, 'switch');
+    state = run(state, [
+      {
+        type: 'connect-cable',
+        a: { deviceId: switchId, portId: 'p1' },
+        b: { deviceId: idOf(state, 'Router'), portId: 'lan1' },
+      },
+    ]);
+    for (const [index, pc] of ['PC-1', 'PC-2', 'PC-3', 'PC-4', 'PC-5'].entries()) {
+      state = run(state, [
+        {
+          type: 'connect-cable',
+          a: { deviceId: idOf(state, pc), portId: 'eth' },
+          b: { deviceId: switchId, portId: `p${index + 2}` },
+        },
+      ]);
+    }
+    // The living room is wired and the bedrooms are still dark.
+    expect(completed(state, 'el-piso-compartido')).toBe(false);
+
+    // The bedrooms go on the WiFi: the console of the first one only arrives on 2,4 GHz
+    // because of the wall it crosses, and it arrives all the same (D112, D103).
+    for (const name of ['Console-1', 'Laptop-1', 'Laptop-2', 'Smartphone-1']) {
+      state = join(state, name);
+    }
+    expect(completed(state, 'el-piso-compartido')).toBe(false);
+
+    // The smart TV by cable — it stands next to the router in the living room — and the shared
+    // printer on the network.
+    state = cablePorts(state, 'Smart TV-1', 'eth', 'Router', 'lan2');
+    state = join(state, 'Printer-1');
+    expect(completed(state, 'el-piso-compartido')).toBe(true);
+
+    // One switch and no repeater is what the house allows, and what the lesson needs (D112).
+    expect(idsOfKind(state, 'switch')).toHaveLength(1);
+    expect(idsOfKind(state, 'repeater')).toHaveLength(0);
+  });
+
+  it('22 — the living room cannot be fully wired without a switch (D112)', () => {
+    let state = start('el-piso-compartido');
+    state = cablePorts(state, 'Router', 'wan', 'Internet', 'wan');
+    for (const [index, pc] of ['PC-1', 'PC-2', 'PC-3', 'PC-4'].entries()) {
+      state = run(state, [
+        {
+          type: 'connect-cable',
+          a: { deviceId: idOf(state, pc), portId: 'eth' },
+          b: { deviceId: idOf(state, 'Router'), portId: `lan${index + 1}` },
+        },
+      ]);
+    }
+    // Every other device of the flat navigates over the WiFi, and the fifth computer does not.
+    for (const name of ['Smart TV-1', 'Console-1', 'Laptop-1', 'Laptop-2', 'Smartphone-1', 'Printer-1']) {
+      state = join(state, name);
+    }
+    const statuses = computeStatus(lab(state));
+    for (const pc of ['PC-1', 'PC-2', 'PC-3', 'PC-4']) {
+      expect(statuses[idOf(state, pc)]?.hasInternet, pc).toBe(true);
+    }
+    expect(statuses[idOf(state, 'PC-5')]?.hasInternet).toBe(false);
+    expect(completed(state, 'el-piso-compartido')).toBe(false);
+
+    // The four LAN sockets of the router are taken and a fifth cable has nowhere to go.
+    const routerId = idOf(state, 'Router');
+    const usedLanPorts = lab(state).links.filter(
+      (link) =>
+        (link.a.deviceId === routerId && link.a.portId.startsWith('lan')) ||
+        (link.b.deviceId === routerId && link.b.portId.startsWith('lan')),
+    );
+    expect(usedLanPorts).toHaveLength(4);
+    const refused = run(state, [
+      {
+        type: 'connect-cable',
+        a: { deviceId: idOf(state, 'PC-5'), portId: 'eth' },
+        b: { deviceId: routerId, portId: 'lan1' },
+      },
+    ]);
+    expect(refused.lab).toEqual(state.lab);
+    expect(completed(refused, 'el-piso-compartido')).toBe(false);
+  });
 });
 
 describe('the design goals and the stars of the houses (S111–S113, D92, D93)', () => {
@@ -649,5 +792,88 @@ describe('the design goals and the stars of the houses (S111–S113, D92, D93)',
       { type: 'add-device', kind: 'switch', position: { x: 1000, y: 700 } },
     ]);
     expect(stars(extra, 'la-casa-con-oficina')).toBe(2);
+  });
+
+  it('21 — reaches three stars with the TV by cable, the printer on a manual IP and the laptop named', () => {
+    let state = start('la-casa-de-los-abuelos');
+    state = cablePorts(state, 'Router', 'wan', 'Internet', 'wan');
+    state = cablePorts(state, 'PC-1', 'eth', 'Router', 'lan1');
+    state = join(state, 'Smart TV-1');
+    state = join(state, 'Printer-1');
+    // The far bedroom is out of reach: the mandatory goals are not met yet.
+    expect(stars(state, 'la-casa-de-los-abuelos')).toBe(0);
+
+    state = run(state, [
+      { type: 'add-device', kind: 'repeater', position: { x: 330, y: 230 } },
+    ]);
+    state = join(state, 'Laptop-1');
+    state = join(state, 'Smartphone-1');
+    // Everything navigates; the TV is on the WiFi and the printer on DHCP: one star.
+    expect(stars(state, 'la-casa-de-los-abuelos')).toBe(1);
+
+    state = manual(state, 'Printer-1', '192.168.1.50', '192.168.1.1');
+    expect(stars(state, 'la-casa-de-los-abuelos')).toBe(1);
+
+    // The TV by cable and joined at once: the cable is the shorter way out, so it browses over a
+    // cable (D90), and the laptop with a name of its own leaves the house with three stars.
+    state = cablePorts(state, 'Smart TV-1', 'eth', 'Router', 'lan2');
+    expect(stars(state, 'la-casa-de-los-abuelos')).toBe(1);
+    state = run(state, [
+      { type: 'rename-device', id: idOf(state, 'Laptop-1'), name: 'Laptop-Marta' },
+    ]);
+    expect(stars(state, 'la-casa-de-los-abuelos')).toBe(3);
+
+    // The house allows one repeater and no switch: a switch nobody needs takes the third star.
+    const wasted = run(state, [
+      { type: 'add-device', kind: 'switch', position: { x: 160, y: 420 } },
+    ]);
+    expect(stars(wasted, 'la-casa-de-los-abuelos')).toBe(2);
+  });
+
+  it('22 — reaches three stars with the TV by cable, the near bedroom on 5 GHz and the printer by hand', () => {
+    let state = start('el-piso-compartido');
+    state = cablePorts(state, 'Router', 'wan', 'Internet', 'wan');
+
+    // The switch of the living room and its five computers: the router alone has four sockets.
+    state = run(state, [{ type: 'add-device', kind: 'switch', position: { x: 620, y: 340 } }]);
+    const switchId = idOfKind(state, 'switch');
+    state = run(state, [
+      {
+        type: 'connect-cable',
+        a: { deviceId: switchId, portId: 'p1' },
+        b: { deviceId: idOf(state, 'Router'), portId: 'lan1' },
+      },
+    ]);
+    for (const [index, pc] of ['PC-1', 'PC-2', 'PC-3', 'PC-4', 'PC-5'].entries()) {
+      state = run(state, [
+        {
+          type: 'connect-cable',
+          a: { deviceId: idOf(state, pc), portId: 'eth' },
+          b: { deviceId: switchId, portId: `p${index + 2}` },
+        },
+      ]);
+    }
+
+    // Every client of the flat on the network: the mandatory goals are met and the design of the
+    // house — the TV by cable and the printer on a manual address — is still pending.
+    for (const name of ['Smart TV-1', 'Console-1', 'Laptop-1', 'Laptop-2', 'Smartphone-1', 'Printer-1']) {
+      state = join(state, name);
+    }
+    expect(stars(state, 'el-piso-compartido')).toBe(1);
+
+    // Cabled and joined at once: the cable is the way out the domain uses, so the TV browses
+    // over its cable (D90) and the first design goal is met.
+    state = cablePorts(state, 'Smart TV-1', 'eth', 'Router', 'lan2');
+    expect(stars(state, 'el-piso-compartido')).toBe(1);
+
+    // The shared printer with an address of its own, and the flat keeps its three stars.
+    state = manual(state, 'Printer-1', '192.168.1.50', '192.168.1.1');
+    expect(stars(state, 'el-piso-compartido')).toBe(3);
+
+    // The flat allows one switch and no repeater: a repeater nobody needs takes the third star.
+    const wasted = run(state, [
+      { type: 'add-device', kind: 'repeater', position: { x: 300, y: 600 } },
+    ]);
+    expect(stars(wasted, 'el-piso-compartido')).toBe(2);
   });
 });

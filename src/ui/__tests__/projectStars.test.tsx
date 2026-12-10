@@ -251,6 +251,8 @@ describe('the «Buen diseño» section of a project (S111, D94)', () => {
       ['el-piso-de-estudiantes', 0, 0],
       ['la-casa-familiar', 0, 1],
       ['la-casa-con-oficina', 1, 1],
+      ['la-casa-de-los-abuelos', 0, 1],
+      ['el-piso-compartido', 1, 0],
     ];
 
     for (const [id, switches, repeaters] of expected) {
