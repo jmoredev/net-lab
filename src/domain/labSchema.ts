@@ -1,5 +1,5 @@
 import { INTERNET_ID, dhcpRangeProblemFor } from './lab';
-import { socketOnWall } from './rooms';
+import { missingSocketBetween, socketOnWall } from './rooms';
 import { isHostIp, isIpv4, networkOf } from './subnet';
 import {
   CAPABILITIES,
@@ -75,6 +75,11 @@ export function validateLab(value: unknown): LabValidation {
 
   const links = readLinks(rawLinks, devices);
   if (isProblem(links)) return links;
+
+  // D121: a stored lab or an imported case cannot bring a cable the command would refuse — one
+  // between two rooms when either of them has no wall socket.
+  const routed = checkCableRoutes(links, devices, rooms, sockets);
+  if (isProblem(routed)) return routed;
 
   const router = readRouter(value.router, devices);
   if (isProblem(router)) return router;
@@ -448,6 +453,27 @@ function isWithin(value: unknown, max: number): value is number {
 /** One size of the plan: a finite number greater than 0 (D118). */
 function isPositive(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
+function checkCableRoutes(
+  links: Link[],
+  devices: Device[],
+  rooms: Room[] | undefined,
+  sockets: WallSocket[] | undefined,
+): true | LabProblem {
+  if (rooms === undefined || rooms.length === 0) return true;
+  const plan = { devices, links: [], rooms, sockets: sockets ?? [] } as unknown as Lab;
+  const byId = new Map(devices.map((device) => [device.id, device]));
+  for (const [index, link] of links.entries()) {
+    const a = byId.get(link.a.deviceId);
+    const b = byId.get(link.b.deviceId);
+    if (!a || !b) continue;
+    const room = missingSocketBetween(plan, a, b);
+    if (room !== null) {
+      return problem(`lab.links[${index}]`, 'cable-no-socket', { from: a.name, to: b.name, room });
+    }
+  }
+  return true;
 }
 
 function problem(path: string, code?: ValidationMessageCode, params?: MessageParams): LabProblem {
