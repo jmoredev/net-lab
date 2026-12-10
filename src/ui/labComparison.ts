@@ -1,6 +1,6 @@
 import { createExampleLab, legacyExampleLabs } from '../domain/example';
 import { deviceNames } from '../i18n';
-import type { Device, Lab, PortRef, Wall } from '../domain/types';
+import type { Device, Lab, PortRef, Room, Wall, WallSocket } from '../domain/types';
 
 /**
  * What the import dialog has to know about the lab on screen before replacing it (S55): is
@@ -53,7 +53,7 @@ export function needsReplaceConfirmation(lab: Lab): boolean {
  * Only what the student can see decides this comparison. `id`, `mac` and `seq` are bookkeeping —
  * an imported case rebuilds them deterministically, so a case made from the example's own export
  * would otherwise stop being "the example" and a second import would ask a pointless question.
- * The walls are visible from D101 on, so they do count.
+ * The walls, the rooms and the sockets are visible from D101 and D117 on, so they do count.
  *
  * Nothing here may depend on how the lab was assembled: `JSON.stringify` keeps the insertion
  * order of the keys, and the reducer, the storage and the codec do not agree on it, so every
@@ -85,6 +85,10 @@ function canonical(lab: Lab): string {
       // with walls never silently counts as the example. Their order is not visible, so it is
       // normalised away by `canonicalWalls` (R2-003).
       walls: canonicalWalls(lab.walls),
+      // The rooms and the sockets of a house are visible too (D117), and they are a set, not a
+      // list: each one has its own canonical form.
+      rooms: canonicalRooms(lab.rooms),
+      sockets: canonicalSockets(lab.sockets),
     }),
   );
 }
@@ -108,6 +112,27 @@ function oriented(wall: Wall): Wall {
   return forward
     ? { x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2 }
     : { x1: wall.x2, y1: wall.y2, x2: wall.x1, y2: wall.y1 };
+}
+
+/**
+ * The rooms of a house, in the one order that makes two houses comparable (D118).
+ *
+ * A house is a set of rooms, not a list: the same rooms written in another order are the same
+ * house on screen. Each room becomes one string with its keys in alphabetical order and the list
+ * is sorted, so the comparison never depends on how the array was assembled. A lab without rooms
+ * and one with an empty plan are the same lab: no plan.
+ */
+export function canonicalRooms(rooms: readonly Room[] | undefined): string[] {
+  return (rooms ?? []).map((room) => JSON.stringify(sorted(room))).sort();
+}
+
+/**
+ * The wall sockets of a house, in the same one order (D118): each socket with its keys in
+ * alphabetical order, the list sorted. Their ids are data of the level, so two sockets are the
+ * same socket when they carry the same id, the same room and the same point.
+ */
+export function canonicalSockets(sockets: readonly WallSocket[] | undefined): string[] {
+  return (sockets ?? []).map((socket) => JSON.stringify(sorted(socket))).sort();
 }
 
 /** A device as the student sees it: `id` and `mac` are bookkeeping, not part of the scene. */

@@ -560,6 +560,11 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'invalid-client-ipv4': 'Escribe una dirección IPv4 válida, por ejemplo 192.168.1.20.',
   'invalid-gateway': 'Escribe una puerta de enlace válida, por ejemplo 192.168.1.1.',
   'address-not-assignable': 'Este dispositivo no tiene dirección IP.',
+  // D120: el cable entre dos habitaciones necesita una toma de pared en cada una. `room` llega
+  // como el id de la habitación sin toma (o el centinela de «fuera de las habitaciones»), que la
+  // interfaz cambia por su nombre del catálogo (`room.*`) antes de pintar la frase.
+  'cable-no-socket':
+    'No se puede pasar el cable de {from} a {to}: {room} no tiene toma de pared. Conéctalo por WiFi.',
 
   // Case import and export (S57). The six codes are pinned in Spanish on purpose.
   'formato-invalido': 'El enlace no contiene un caso válido. Comprueba que lo copiaste completo.',

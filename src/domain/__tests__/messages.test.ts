@@ -13,7 +13,7 @@ import {
   type Lab,
   type Result,
 } from '../lab';
-import type { DomainMessageCode, MessageParams } from '../types';
+import type { DomainMessageCode, MessageParams, Room, WallSocket } from '../types';
 import { scene } from './helpers';
 
 interface FailureCase {
@@ -200,6 +200,28 @@ const failures: FailureCase[] = [
     params: undefined,
     error: 'El nodo Internet no se puede eliminar.',
   },
+  {
+    name: 'passing a cable between two rooms and only one of them has a wall socket',
+    run: () => {
+      const s = scene();
+      const router = s.router();
+      const laptop = s.add('laptop');
+      // The router centre (164, 204) is in the salon; the laptop centre (744, 194) in the estudio.
+      s.lab = moveDevice(s.lab, router, { x: 120, y: 160 });
+      s.lab = moveDevice(s.lab, laptop, { x: 700, y: 150 });
+      const rooms: Room[] = [
+        { id: 'salon', rect: { x: 40, y: 100, width: 400, height: 300 } },
+        { id: 'estudio', rect: { x: 600, y: 100, width: 400, height: 300 } },
+      ];
+      const sockets: WallSocket[] = [{ id: 'toma-salon', roomId: 'salon', x: 440, y: 200 }];
+      s.lab = { ...s.lab, rooms, sockets };
+      return connectCable(s.lab, { deviceId: router, portId: 'lan1' }, { deviceId: laptop, portId: 'eth' });
+    },
+    code: 'cable-no-socket',
+    params: { from: 'Router', to: 'Laptop-1', room: 'estudio' },
+    error:
+      'No se puede pasar el cable de Router a Laptop-1: esa habitación no tiene toma de pared. Conéctalo por WiFi.',
+  },
 ];
 
 describe('domain messages: validation failures carry a code and raw params', () => {
@@ -223,6 +245,7 @@ describe('domain messages: validation failures carry a code and raw params', () 
 const codes: Record<DomainMessageCode, true> = {
   'address-not-assignable': true,
   'cable-missing': true,
+  'cable-no-socket': true,
   'dead-end-cable': true,
   'device-missing': true,
   'dhcp-range-includes-router': true,
@@ -268,7 +291,7 @@ describe('domain messages: the code catalogue', () => {
   it('lists every code once and keeps them kebab-case', () => {
     const listed = Object.keys(codes);
     // A key written twice in the literal collapses silently, so the count is explicit.
-    expect(listed).toHaveLength(41);
+    expect(listed).toHaveLength(42);
     expect(listed.every((code) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(code))).toBe(true);
   });
 });

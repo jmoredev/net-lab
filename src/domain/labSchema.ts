@@ -1,8 +1,12 @@
 import { INTERNET_ID, dhcpRangeProblemFor } from './lab';
+import { socketOnWall } from './rooms';
 import { isHostIp, isIpv4, networkOf } from './subnet';
 import {
   CAPABILITIES,
+  MAX_ROOMS,
+  MAX_SOCKETS,
   MAX_WALLS,
+  SOCKET_WALL_TOLERANCE,
   WALL_BOUNDS,
   type Device,
   type DeviceKind,
@@ -10,9 +14,11 @@ import {
   type Link,
   type MessageParams,
   type PortRef,
+  type Room,
   type RouterSettings,
   type ValidationMessageCode,
   type Wall,
+  type WallSocket,
 } from './types';
 
 /**
@@ -40,8 +46,10 @@ export type LabValidation = { ok: true; lab: Lab } | LabProblem;
  * It checks the structure, the cross references and the invariants of `lab.ts`: unique ids
  * and names, one Internet node under its fixed id, at most one router, cables to ports that
  * exist and are not already busy, the WAN pairing, the addressing rules and, from D102 on, the
- * walls of the plan. It does not apply the payload caps of S47 (device count, text lengths):
- * those belong to the case codec, and a stored lab that predates them must keep loading.
+ * walls of the plan, and from D118 on the rooms and the sockets of the house, which are read
+ * before the cables so a broken plan never reaches a cable. It does not apply the payload caps of
+ * S47 (device count, text lengths): those belong to the case codec, and a stored lab that predates
+ * them must keep loading.
  */
 export function validateLab(value: unknown): LabValidation {
   if (!isRecord(value)) return problem('lab');
@@ -57,6 +65,14 @@ export function validateLab(value: unknown): LabValidation {
   const set = checkDeviceSet(devices);
   if (isProblem(set)) return set;
 
+  // D118: the plan is read before the cables, so a socket that points at a room which does not
+  // exist is answered as a plan problem and not as a cable one.
+  const rooms = readRooms(value.rooms);
+  if (isProblem(rooms)) return rooms;
+
+  const sockets = readSockets(value.sockets, rooms ?? []);
+  if (isProblem(sockets)) return sockets;
+
   const links = readLinks(rawLinks, devices);
   if (isProblem(links)) return links;
 
@@ -66,9 +82,20 @@ export function validateLab(value: unknown): LabValidation {
   const walls = readWalls(value.walls);
   if (isProblem(walls)) return walls;
 
-  // A lab without walls keeps having no field at all, so a lab that predates D101 reads back
-  // exactly as it was written.
-  return { ok: true, lab: { devices, links, router, seq, ...(walls === undefined ? {} : { walls }) } };
+  // A lab without a plan keeps having no field at all, so a lab that predates D101 and D117 reads
+  // back exactly as it was written.
+  return {
+    ok: true,
+    lab: {
+      devices,
+      links,
+      router,
+      seq,
+      ...(walls === undefined ? {} : { walls }),
+      ...(rooms === undefined ? {} : { rooms }),
+      ...(sockets === undefined ? {} : { sockets }),
+    },
+  };
 }
 
 function readDevices(raw: unknown[]): Device[] | LabProblem {
@@ -334,9 +361,93 @@ function readWall(value: unknown, path: string): Wall | LabProblem {
   return { x1, y1, x2, y2 };
 }
 
+/**
+ * The rooms of a plan (D118): absent, which is every lab that has no plan, or a list of at most
+ * `MAX_ROOMS` rectangles inside the canvas with a size greater than 0 and an id of their own.
+ * Anything else is not a lab, exactly like any other invalid field.
+ */
+function readRooms(value: unknown): Room[] | undefined | LabProblem {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) return problem('lab.rooms');
+  if (value.length > MAX_ROOMS) return problem('lab.rooms');
+
+  const rooms: Room[] = [];
+  const ids = new Set<string>();
+  for (const [index, candidate] of value.entries()) {
+    const room = readRoom(candidate, `lab.rooms[${index}]`);
+    if (isProblem(room)) return room;
+    if (ids.has(room.id)) return problem(`lab.rooms[${index}].id`);
+    ids.add(room.id);
+    rooms.push(room);
+  }
+  return rooms;
+}
+
+function readRoom(value: unknown, path: string): Room | LabProblem {
+  if (!isRecord(value)) return problem(path);
+  if (typeof value.id !== 'string' || value.id === '') return problem(`${path}.id`);
+  if (!isRecord(value.rect)) return problem(`${path}.rect`);
+
+  const { x, y, width, height } = value.rect;
+  if (!isWithin(x, WALL_BOUNDS.width)) return problem(`${path}.rect.x`);
+  if (!isWithin(y, WALL_BOUNDS.height)) return problem(`${path}.rect.y`);
+  // A room with no area is not a room: nothing can stand in it.
+  if (!isPositive(width)) return problem(`${path}.rect.width`);
+  if (!isPositive(height)) return problem(`${path}.rect.height`);
+  // And a room that hangs off the canvas is not part of the plan.
+  if (x + width > WALL_BOUNDS.width) return problem(`${path}.rect.width`);
+  if (y + height > WALL_BOUNDS.height) return problem(`${path}.rect.height`);
+
+  return { id: value.id, rect: { x, y, width, height } };
+}
+
+/**
+ * The wall sockets of a plan (D118): absent, which is every lab that has no plan, or a list of at
+ * most `MAX_SOCKETS` points with an id of their own, a room that exists and a place on one of its
+ * four walls (`SOCKET_WALL_TOLERANCE`). A lab with sockets and no rooms cannot exist: every socket
+ * belongs to a room, so it is answered at its `roomId`.
+ */
+function readSockets(value: unknown, rooms: Room[]): WallSocket[] | undefined | LabProblem {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) return problem('lab.sockets');
+  if (value.length > MAX_SOCKETS) return problem('lab.sockets');
+
+  const byId = new Map(rooms.map((room) => [room.id, room]));
+  const sockets: WallSocket[] = [];
+  const ids = new Set<string>();
+  for (const [index, candidate] of value.entries()) {
+    const socket = readSocket(candidate, `lab.sockets[${index}]`, byId);
+    if (isProblem(socket)) return socket;
+    if (ids.has(socket.id)) return problem(`lab.sockets[${index}].id`);
+    ids.add(socket.id);
+    sockets.push(socket);
+  }
+  return sockets;
+}
+
+function readSocket(value: unknown, path: string, rooms: Map<string, Room>): WallSocket | LabProblem {
+  if (!isRecord(value)) return problem(path);
+  if (typeof value.id !== 'string' || value.id === '') return problem(`${path}.id`);
+  if (typeof value.roomId !== 'string') return problem(`${path}.roomId`);
+  const room = rooms.get(value.roomId);
+  if (room === undefined) return problem(`${path}.roomId`);
+  if (!isWithin(value.x, WALL_BOUNDS.width)) return problem(`${path}.x`);
+  if (!isWithin(value.y, WALL_BOUNDS.height)) return problem(`${path}.y`);
+
+  // A socket belongs to the wall of its room: one in the middle of the floor is not a socket.
+  if (!socketOnWall(room, { x: value.x, y: value.y }, SOCKET_WALL_TOLERANCE)) return problem(path);
+
+  return { id: value.id, roomId: value.roomId, x: value.x, y: value.y };
+}
+
 /** One coordinate of the plan: a finite number inside the canvas, both ends included (D102). */
 function isWithin(value: unknown, max: number): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= max;
+}
+
+/** One size of the plan: a finite number greater than 0 (D118). */
+function isPositive(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
 }
 
 function problem(path: string, code?: ValidationMessageCode, params?: MessageParams): LabProblem {

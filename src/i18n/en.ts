@@ -547,6 +547,11 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'invalid-client-ipv4': 'Type a valid IPv4 address, for example 192.168.1.20.',
   'invalid-gateway': 'Type a valid gateway, for example 192.168.1.1.',
   'address-not-assignable': 'This device has no IP address.',
+  // D120: the cable between two rooms needs a wall socket in each of them. `room` arrives as the
+  // id of the room without one (or the sentinel of "outside every room"), which the interface
+  // turns into the name of the catalogue (`room.*`) before it paints the sentence.
+  'cable-no-socket':
+    'You cannot run a cable from {from} to {to}: {room} has no wall socket. Connect it over WiFi.',
 
   // Case import and export (S57)
   'formato-invalido': 'The link does not contain a valid case. Check that you copied it in full.',

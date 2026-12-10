@@ -68,6 +68,39 @@ export interface Wall {
   y2: number;
 }
 
+/**
+ * A rectangle of the plan (D117), in the units of the canvas: the floor of a room, measured from
+ * its top-left corner. A room is data of a lab, like a wall, and never something the student
+ * creates or edits: no action of the reducer touches one.
+ */
+export interface RoomRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * One room of the plan of a lab (D117): its id comes from the data of the level, never from
+ * `lab.seq`, and `floorPlans.ts` names it in the language on screen. The domain only knows where
+ * it is, so the rule of the cables (D120) can tell one room from another.
+ */
+export interface Room {
+  id: string;
+  rect: RoomRect;
+}
+
+/**
+ * One wall socket of the plan (D117): the point where a cable enters a room, on or near one of its
+ * four walls. Like a room, it comes with the level and the student never places one (S130).
+ */
+export interface WallSocket {
+  id: string;
+  roomId: string;
+  x: number;
+  y: number;
+}
+
 export interface Lab {
   devices: Device[];
   links: Link[];
@@ -79,6 +112,17 @@ export interface Lab {
    * free mode, the example. Only the `startLab` of a project brings them (S122).
    */
   walls?: Wall[];
+  /**
+   * The rooms of the house (D117), absent in every lab that has no plan, which is every lab of
+   * today: a classic challenge, the free mode, the example. Without them the rule of the cables
+   * between rooms (D120) does not apply and every cable behaves exactly as it always did.
+   */
+  rooms?: Room[];
+  /**
+   * The wall sockets of the house (D117), absent together with `rooms`. A socket belongs to one
+   * room and stands on one of its walls; the rule of D120 only asks whether a room has one.
+   */
+  sockets?: WallSocket[];
 }
 
 /** Raw values a message interpolates, so the UI can build the sentence in any language. */
@@ -130,7 +174,12 @@ export type ValidationMessageCode =
   | 'dhcp-range-inverted'
   | 'invalid-client-ipv4'
   | 'invalid-gateway'
-  | 'address-not-assignable';
+  | 'address-not-assignable'
+  /**
+   * D120: a cable between two rooms that needs a wall socket one of them does not have. It is the
+   * last refusal of `connectCable`, so every answer that existed before keeps its own code.
+   */
+  | 'cable-no-socket';
 
 /** Every message the domain can produce, identified by a stable kebab-case code. */
 export type DomainMessageCode = ValidationMessageCode | DiagnosticMessageCode;
@@ -261,3 +310,31 @@ export const MAX_WALLS = 64;
  * `src/ui/geometry.ts`, which the domain may not import: a test keeps both numbers in step.
  */
 export const WALL_BOUNDS = { width: 1240, height: 800 };
+
+/**
+ * Upper bound of the rooms of a plan (D118), so the saved lab and the case payload stay small.
+ * A house of the app has five or six; thirty-two leaves room for a block of flats.
+ */
+export const MAX_ROOMS = 32;
+
+/**
+ * Upper bound of the wall sockets of a plan (D118). A room gets a few at most, and the payload of
+ * a case has a byte cap, so sixty-four is generous without letting a file blow it up.
+ */
+export const MAX_SOCKETS = 64;
+
+/**
+ * How far from the border of its room a socket may stand (D118), in viewBox units: a little over
+ * the radius of a port dot (8), so the point may sit on the line of the wall, just inside the room
+ * or just outside it, and still be the socket of that wall when the plate is drawn on it.
+ * `labSchema` is the only reader: a socket further away belongs to no wall and is not a socket.
+ */
+export const SOCKET_WALL_TOLERANCE = 12;
+
+/**
+ * Side of the box of a device, in viewBox units (D119). It mirrors `DEVICE_SIZE` of
+ * `src/ui/geometry.ts`, which the domain may not import, exactly like `WALL_BOUNDS` mirrors the
+ * canvas: a test keeps both numbers in step. The domain needs it to read the centre of a device —
+ * its position is the top-left corner of the box — and decide which room holds it.
+ */
+export const DEVICE_BOX = 88;
