@@ -22,30 +22,21 @@ import {
   setCanvasOrigin,
   setCanvasZone,
 } from './canvasFrame';
+import { createFakes, installPointerFakes } from './domFakes';
 
 type User = ReturnType<typeof userEvent.setup>;
 const captures: Element[] = [];
-const restores: (() => void)[] = [];
-
-function define(owner: object, key: string, descriptor: PropertyDescriptor): void {
-  const previous = Object.getOwnPropertyDescriptor(owner, key);
-  Object.defineProperty(owner, key, { configurable: true, ...descriptor });
-  restores.push(() => {
-    if (previous === undefined) delete (owner as Record<string, unknown>)[key];
-    else Object.defineProperty(owner, key, previous);
-  });
-}
+const fakes = createFakes();
 
 beforeAll(() => {
   installCanvasLayout();
-  define(Element.prototype, 'setPointerCapture', { value: function (this: Element) { captures.push(this); }, writable: true });
-  define(Element.prototype, 'releasePointerCapture', { value: function () {}, writable: true });
-  define(Element.prototype, 'hasPointerCapture', { value: () => false, writable: true });
-  define(document, 'elementFromPoint', { value: () => document.body, writable: true });
+  installPointerFakes(fakes, {
+    onCapture: (element) => captures.push(element),
+    elementFromPoint: () => document.body,
+  });
 });
 afterAll(() => {
-  for (const restore of restores.reverse()) restore();
-  restores.length = 0;
+  fakes.restore();
   restoreCanvasLayout();
 });
 beforeEach(() => {

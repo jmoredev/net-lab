@@ -13,6 +13,7 @@ import userEvent from '@testing-library/user-event';
 import { App } from '../../App';
 import { startWithWelcomeSeen } from './storageSetup';
 import { installCanvasLayout, restoreCanvasLayout } from './canvasFrame';
+import { createFakes, installPointerFakes } from './domFakes';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -33,39 +34,21 @@ interface Point {
 /** What `document.elementFromPoint` answers: jsdom never paints, so the test decides. */
 let elementUnderPointer: Element | null = null;
 
-const undo: (() => void)[] = [];
-
-/** Installs one fake and remembers how to put the environment back afterwards. */
-function install(owner: object, key: string, value: unknown): void {
-  const record = owner as Record<string, unknown>;
-  const hadOwn = Object.prototype.hasOwnProperty.call(record, key);
-  const previous = record[key];
-  record[key] = value;
-  undo.push(() => {
-    if (hadOwn) record[key] = previous;
-    else delete record[key];
-  });
-}
+const fakes = createFakes();
 
 const confirmSpy = vi.fn(() => false);
 
 beforeAll(() => {
-  // Pointer capture: absent in jsdom, so it is a no-op and nothing is ever captured.
-  install(Element.prototype, 'setPointerCapture', () => {});
-  install(Element.prototype, 'releasePointerCapture', () => {});
-  install(Element.prototype, 'hasPointerCapture', () => false);
-
-  // The box of the canvas at 100 %: the point the component read from the event comes back
-  // unchanged and lands on the same canvas coordinate (D99).
+  // Pointer capture: absent in jsdom, so it is a no-op and nothing is ever captured. The box of
+  // the canvas at 100 % comes from `canvasFrame`: the point the component read from the event
+  // comes back unchanged and lands on the same canvas coordinate (D99).
   installCanvasLayout();
-
-  install(document, 'elementFromPoint', () => elementUnderPointer);
-  install(window, 'confirm', confirmSpy);
+  installPointerFakes(fakes, { elementFromPoint: () => elementUnderPointer });
+  fakes.install(window, 'confirm', confirmSpy);
 });
 
 afterAll(() => {
-  for (const restore of undo.reverse()) restore();
-  undo.length = 0;
+  fakes.restore();
   restoreCanvasLayout();
 });
 

@@ -25,6 +25,7 @@ import { ES } from '../../i18n/es';
 import { saveLab } from '../storage';
 import { startWithWelcomeSeen } from './storageSetup';
 import { installCanvasLayout, restoreCanvasLayout } from './canvasFrame';
+import { createFakes, installPointerFakes } from './domFakes';
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -37,30 +38,16 @@ interface Point {
  * jsdom gaps: no pointer capture, no layout of the canvas, no hit testing
  * ---------------------------------------------------------------------------------- */
 
-const undo: (() => void)[] = [];
-
-function install(owner: object, key: string, value: unknown): void {
-  const record = owner as Record<string, unknown>;
-  const hadOwn = Object.prototype.hasOwnProperty.call(record, key);
-  const previous = record[key];
-  record[key] = value;
-  undo.push(() => {
-    if (hadOwn) record[key] = previous;
-    else delete record[key];
-  });
-}
+const fakes = createFakes();
 
 beforeAll(() => {
-  install(Element.prototype, 'setPointerCapture', () => {});
-  install(Element.prototype, 'releasePointerCapture', () => {});
-  install(Element.prototype, 'hasPointerCapture', () => false);
+  installPointerFakes(fakes);
   // The box of a plan at 100 %: a point of the screen is the same point of the canvas (D99).
   installCanvasLayout();
 });
 
 afterAll(() => {
-  for (const restore of undo.reverse()) restore();
-  undo.length = 0;
+  fakes.restore();
   restoreCanvasLayout();
 });
 

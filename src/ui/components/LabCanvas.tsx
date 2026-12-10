@@ -178,6 +178,27 @@ export function LabCanvas({
   const [zoom, setZoom] = useState({ percent: MIN_ZOOM, fit: true });
   /** D98: the hand is on, so a drag anywhere on the plan scrolls it and nothing else. */
   const [hand, setHand] = useState(false);
+  /**
+   * D98 in one place: with the hand on, the plan only scrolls.
+   *
+   * A press, a click or a button on the plan then provokes nothing of the lab — no device is
+   * picked up, no cable starts, nothing is selected and nothing is deleted — because that press
+   * belongs to the drag that moves the plan. `editingPaused` is the form for a handler that also
+   * waits for the animation of S23 to end; `handIsOn` is the one for the handlers where only the
+   * hand decides, like a cable that lets a press bubble up to the plan. Each handler keeps its own
+   * order of `stopPropagation` and return, which is what lets a press starting on a cable pan too.
+   *
+   * Deliberate exceptions, each an explicit action of the student and not a drag on the plan, so
+   * they keep working with the hand on:
+   *   - the keyboard still picks a cable (`onKeyDown` of `.cable__hit`);
+   *   - a device can still be dropped from the palette (`handleDrop`, A2);
+   *   - Supr still deletes the selected cable (the `keydown` effect above, A3);
+   *   - pointing still names a device and rings a port (`onPointerEnter`/`onPointerLeave`, A4);
+   *   - the pan still ends on release (`releasePlan`), which is the very drag the hand is for.
+   */
+  const editingPaused = busy || hand;
+  /** D98: the hand alone, wherever the animation has nothing to say (see `editingPaused`). */
+  const handIsOn = hand;
   const [panning, setPanning] = useState(false);
   /** D98: there is something to move only while the scaled plan does not fit in the zone. */
   const [overflows, setOverflows] = useState(false);
@@ -365,7 +386,7 @@ export function LabCanvas({
    * the one of the canvas before the zoom: a device drags, a cable starts, a click deselects.
    */
   function pressPlan(event: ReactPointerEvent<SVGSVGElement>): void {
-    if (!hand || event.button !== 0) return;
+    if (!handIsOn || event.button !== 0) return;
     const viewport = viewportRef.current;
     if (viewport === null) return;
     panRef.current = {
@@ -382,7 +403,7 @@ export function LabCanvas({
   function movePlan(event: ReactPointerEvent<SVGSVGElement>): void {
     const pan = panRef.current;
     const viewport = viewportRef.current;
-    if (!hand || pan === null || viewport === null) return;
+    if (!handIsOn || pan === null || viewport === null) return;
     viewport.scrollLeft = pan.scrollLeft - (event.clientX - pan.x);
     viewport.scrollTop = pan.scrollTop - (event.clientY - pan.y);
   }
@@ -428,7 +449,7 @@ export function LabCanvas({
   function pressDevice(event: ReactPointerEvent<SVGGElement>, device: Device) {
     // D98: with the hand on the plan takes the press, so no device is picked up and no cable
     // starts; the event goes on to the canvas, which scrolls.
-    if (busy || hand) return;
+    if (editingPaused) return;
     const anchor = portAt(device, event.clientX, event.clientY);
     if (anchor !== null && portIsFree(lab, device.id, anchor.portId)) {
       cableDragRef.current = {
@@ -586,7 +607,7 @@ export function LabCanvas({
               onClick={() => {
                 // D98: with the hand on a click on the plan is the end of a drag, never a
                 // deselect — and without it, this is the deselect it always was.
-                if (busy || hand) return;
+                if (editingPaused) return;
                 dispatch({ type: 'select', id: null });
                 dispatch({ type: 'select-link', linkId: null });
               }}
@@ -634,11 +655,11 @@ export function LabCanvas({
                     onPointerDown={(event) => {
                       // D98: with the hand on the press belongs to the plan, so the cable never
                       // swallows it.
-                      if (hand) return;
+                      if (handIsOn) return;
                       event.stopPropagation();
                     }}
                     onClick={(event) => {
-                      if (hand) return;
+                      if (handIsOn) return;
                       event.stopPropagation();
                       if (busy) return;
                       dispatch({ type: 'select-link', linkId: link.id });
@@ -744,7 +765,7 @@ export function LabCanvas({
                   event.stopPropagation();
                   // D98: with the hand on a press on a device is the start of a scroll, so it
                   // neither picks the device nor changes the selection.
-                  if (busy || hand) return;
+                  if (editingPaused) return;
                   dispatch({ type: 'select', id: device.id });
                 }}
               >
@@ -862,7 +883,7 @@ export function LabCanvas({
               aria-label={t('canvas.deleteCable')}
               onClick={(event) => {
                 event.stopPropagation();
-                if (busy || hand) return;
+                if (editingPaused) return;
                 dispatch({ type: 'disconnect-cable', linkId: selectedLink.id });
               }}
             >
