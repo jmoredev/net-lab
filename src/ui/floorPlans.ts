@@ -37,12 +37,32 @@ export type RoomNameKey = Extract<UiKey, `room.${string}`>;
 /** The simple shapes a plan may place. They are drawings, not devices: nothing connects to them. */
 export type FurnitureKind = 'sofa' | 'bed' | 'table' | 'desk' | 'counter' | 'bathtub' | 'tree';
 
+/**
+ * The corner of a room its name is written in (T5 of S125). The name starts at the top-left corner
+ * by default, which is what every room did before the fixed devices of the houses hid a few of
+ * them, and a plan moves a name to another corner only when a device stands on the first one.
+ */
+export type RoomNameCorner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+
+/** Where the name of a room is written, in viewBox units, and how it is anchored there. */
+export interface RoomNamePlacement {
+  x: number;
+  y: number;
+  textAnchor: 'start' | 'end';
+}
+
+/** Where the name of a room starts inside it, and how big it is, in viewBox units. */
+export const ROOM_NAME_INSET = 18;
+export const ROOM_NAME_FONT = 20;
+
 /** One room of the plan: where it is and what it is called. */
 export interface FloorPlanRoom {
   /** Stable id of the room inside its plan, used as the key of the shapes that draw it. */
   id: string;
   rect: FloorPlanRect;
   name: RoomNameKey;
+  /** The corner of the room its name sits in (T5 of S125); the top-left one when it says nothing. */
+  nameCorner?: RoomNameCorner;
 }
 
 /** One piece of furniture: a kind and the box it occupies. */
@@ -134,9 +154,16 @@ const FLOOR_PLANS: Readonly<Partial<Record<LevelId, FloorPlan>>> = {
   'la-casa-con-oficina': {
     rooms: [
       { id: 'living', name: 'room.salon', rect: { x: 40, y: 90, width: 640, height: 270 } },
-      { id: 'office', name: 'room.oficina', rect: { x: 680, y: 90, width: 300, height: 270 } },
-      { id: 'kitchen', name: 'room.cocina', rect: { x: 980, y: 90, width: 180, height: 270 } },
-      { id: 'hall', name: 'room.entrada', rect: { x: 40, y: 360, width: 1120, height: 160 } },
+      // T5 of S125: the printer of the room stands on the top-left corner and the PC-1 stood on the
+      // top-right one, so «Oficina» writes itself at the top-right corner, under the row of the
+      // PCs (the room's own move in `levels.ts` clears it).
+      { id: 'office', name: 'room.oficina', rect: { x: 680, y: 90, width: 300, height: 270 }, nameCorner: 'top-right' },
+      // T5 of S125: the Internet node keeps the top-right corner of the canvas, over the top-right
+      // corner of the kitchen, so «Cocina» writes itself at the bottom-left one.
+      { id: 'kitchen', name: 'room.cocina', rect: { x: 980, y: 90, width: 180, height: 270 }, nameCorner: 'bottom-left' },
+      // T5 of S125: the caption of the console of the living room ends inside the top-left corner
+      // of the hall, which keeps its name at the top-right one.
+      { id: 'hall', name: 'room.entrada', rect: { x: 40, y: 360, width: 1120, height: 160 }, nameCorner: 'top-right' },
       { id: 'bedroom-office', name: 'room.dormitorio', rect: { x: 40, y: 520, width: 360, height: 250 } },
       { id: 'bedroom-back', name: 'room.dormitorio', rect: { x: 400, y: 520, width: 300, height: 250 } },
       { id: 'garden', name: 'room.jardin', rect: { x: 700, y: 520, width: 460, height: 250 } },
@@ -171,7 +198,9 @@ const FLOOR_PLANS: Readonly<Partial<Record<LevelId, FloorPlan>>> = {
   'la-casa-de-los-abuelos': {
     rooms: [
       { id: 'living', name: 'room.salon', rect: { x: 24, y: 104, width: 256, height: 256 } },
-      { id: 'kitchen', name: 'room.cocina', rect: { x: 280, y: 104, width: 160, height: 256 } },
+      // T5 of S125: the printer of the far bedroom stands on the top-left corner of the kitchen, so
+      // «Cocina» writes itself at the bottom-left one.
+      { id: 'kitchen', name: 'room.cocina', rect: { x: 280, y: 104, width: 160, height: 256 }, nameCorner: 'bottom-left' },
       { id: 'bedroom', name: 'room.dormitorio', rect: { x: 440, y: 104, width: 320, height: 256 } },
       { id: 'bathroom', name: 'room.bano', rect: { x: 760, y: 104, width: 456, height: 256 } },
       { id: 'corridor', name: 'room.pasillo', rect: { x: 24, y: 360, width: 1192, height: 160 } },
@@ -207,11 +236,16 @@ const FLOOR_PLANS: Readonly<Partial<Record<LevelId, FloorPlan>>> = {
   // room and the switch the lesson asks for is dropped next to it.
   'el-piso-compartido': {
     rooms: [
-      { id: 'living', name: 'room.salon', rect: { x: 260, y: 200, width: 500, height: 360 } },
+      // T5 of S125: the three computers of the top row sit on the top-left corner of the living
+      // room, so «Salón» writes itself at the bottom-left one, behind the sofa.
+      { id: 'living', name: 'room.salon', rect: { x: 260, y: 200, width: 500, height: 360 }, nameCorner: 'bottom-left' },
       { id: 'kitchen', name: 'room.cocina', rect: { x: 260, y: 560, width: 500, height: 140 } },
       { id: 'bedroom-front', name: 'room.dormitorio', rect: { x: 760, y: 200, width: 260, height: 180 } },
-      { id: 'bedroom-middle', name: 'room.dormitorio', rect: { x: 760, y: 380, width: 260, height: 140 } },
-      { id: 'bedroom-back', name: 'room.dormitorio', rect: { x: 760, y: 520, width: 260, height: 180 } },
+      // T5 of S125: the laptop of this room takes the top-left corner, so its name goes right.
+      { id: 'bedroom-middle', name: 'room.dormitorio', rect: { x: 760, y: 380, width: 260, height: 140 }, nameCorner: 'top-right' },
+      // T5 of S125: the caption of that laptop ends over the top-left corner of this room, so its
+      // name goes right as well.
+      { id: 'bedroom-back', name: 'room.dormitorio', rect: { x: 760, y: 520, width: 260, height: 180 }, nameCorner: 'top-right' },
     ],
     furniture: [
       // The living room: the long desk of the five computers, the sofa facing the smart TV and the
@@ -233,4 +267,26 @@ const FLOOR_PLANS: Readonly<Partial<Record<LevelId, FloorPlan>>> = {
 /** The plan of a level, or `undefined` when that level is played on a bare canvas (D85). */
 export function floorPlanOf(levelId: LevelId): FloorPlan | undefined {
   return FLOOR_PLANS[levelId];
+}
+
+/**
+ * Where the name of a room is written (T5 of S125): a corner of the rectangle, `ROOM_NAME_INSET`
+ * units from its two edges, with the same inset the plan has always used at the top-left one.
+ *
+ * The canvas draws the names under the devices, so a fixed device standing on a corner hides the
+ * word of the room; a plan moves only the names a device would cover, and the corner a room does
+ * not name is the top-left one, exactly as every name was drawn before.
+ */
+export function roomNamePosition(room: FloorPlanRoom): RoomNamePlacement {
+  const corner = room.nameCorner ?? 'top-left';
+  const right = corner === 'top-right' || corner === 'bottom-right';
+  const bottom = corner === 'bottom-left' || corner === 'bottom-right';
+  return {
+    x: right ? room.rect.x + room.rect.width - ROOM_NAME_INSET : room.rect.x + ROOM_NAME_INSET,
+    // The `y` of a `<text>` is its baseline, so the top of the word sits one font below it.
+    y: bottom
+      ? room.rect.y + room.rect.height - ROOM_NAME_INSET
+      : room.rect.y + ROOM_NAME_INSET + ROOM_NAME_FONT,
+    textAnchor: right ? 'end' : 'start',
+  };
 }

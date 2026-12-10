@@ -18,7 +18,7 @@ import { LEVEL_IDS, levelsIn } from '../../domain/levels';
 import { LanguageProvider } from '../../i18n/LanguageProvider';
 import { ES } from '../../i18n/es';
 import { LabCanvas } from '../components/LabCanvas';
-import { floorPlanOf, type FloorPlan, type FloorPlanRect } from '../floorPlans';
+import { ROOM_NAME_FONT, ROOM_NAME_INSET, floorPlanOf, type FloorPlan, type FloorPlanRect } from '../floorPlans';
 import { labReducer, labStateWith } from '../labReducer';
 import { startWithWelcomeSeen } from './storageSetup';
 
@@ -133,6 +133,79 @@ describe('the floor plan layer (D85)', () => {
 
     expect(layer(container)).toBeNull();
     expect(screen.queryByText(ES['room.entrada'])).toBeNull();
+  });
+});
+
+/**
+ * T5 of S125: the corner of a room its name is written in.
+ *
+ * The plan draws the names under the fixed devices of the houses, so a room whose corner is taken
+ * moves its name to another one. The default stays the top-left corner every room used before.
+ */
+describe('the corner of a room name (T5, S125)', () => {
+  /** A plan of one room of 400 × 300 at (40, 40) with the corner the test asks about. */
+  function planWith(nameCorner: FloorPlan['rooms'][number]['nameCorner']): FloorPlan {
+    return {
+      rooms: [
+        {
+          id: 'room',
+          name: 'room.salon',
+          rect: { x: 40, y: 40, width: 400, height: 300 },
+          ...(nameCorner === undefined ? {} : { nameCorner }),
+        },
+      ],
+      furniture: [],
+    };
+  }
+
+  function nameOf(container: HTMLElement): SVGTextElement {
+    const text = container.querySelector('.floor-plan__room-name');
+    if (text === null) throw new Error('the plan draws no room name');
+    return text as SVGTextElement;
+  }
+
+  it('writes a room without a corner at the top-left one, as every room was drawn before (T5)', () => {
+    const text = nameOf(renderCanvas(planWith(undefined)));
+
+    expect(text.getAttribute('x')).toBe(String(40 + ROOM_NAME_INSET));
+    expect(text.getAttribute('y')).toBe(String(40 + ROOM_NAME_INSET + ROOM_NAME_FONT));
+    // `start` is the anchor SVG gives a text that says nothing, so the drawing does not change.
+    expect(text.getAttribute('text-anchor')).toBe('start');
+    expect(text.getAttribute('font-size')).toBe(String(ROOM_NAME_FONT));
+  });
+
+  it('writes the name in the corner the plan declares, anchored towards the inside of the room (T5)', () => {
+    // The four corners of the room, and the anchor each one needs: a name on a right corner grows
+    // towards the left, so its anchor is `end`.
+    const corners = [
+      { corner: 'top-left', x: 40 + ROOM_NAME_INSET, y: 40 + ROOM_NAME_INSET + ROOM_NAME_FONT, anchor: 'start' },
+      {
+        corner: 'top-right',
+        x: 40 + 400 - ROOM_NAME_INSET,
+        y: 40 + ROOM_NAME_INSET + ROOM_NAME_FONT,
+        anchor: 'end',
+      },
+      {
+        corner: 'bottom-left',
+        x: 40 + ROOM_NAME_INSET,
+        y: 40 + 300 - ROOM_NAME_INSET,
+        anchor: 'start',
+      },
+      {
+        corner: 'bottom-right',
+        x: 40 + 400 - ROOM_NAME_INSET,
+        y: 40 + 300 - ROOM_NAME_INSET,
+        anchor: 'end',
+      },
+    ] as const;
+
+    for (const each of corners) {
+      cleanup();
+      const text = nameOf(renderCanvas(planWith(each.corner)));
+      expect(text.getAttribute('x'), each.corner).toBe(String(each.x));
+      expect(text.getAttribute('y'), each.corner).toBe(String(each.y));
+      expect(text.getAttribute('text-anchor'), each.corner).toBe(each.anchor);
+    }
   });
 });
 
