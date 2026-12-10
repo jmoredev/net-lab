@@ -147,6 +147,9 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // D109: el pasillo largo de la casa de los abuelos y su galería.
   'room.pasillo': 'Pasillo',
   'room.galeria': 'Galería',
+  // T4 de S125: el cuarto vacío de la fila de abajo, que ya no se llama como el dormitorio de la
+  // lección para que nadie apunte al sitio equivocado.
+  'room.invitados': 'Cuarto de invitados',
 
   // Las dos bandas del WiFi (D69, D65): el rótulo del círculo y la fila del panel dicen lo mismo.
   'band.24': '2,4 GHz',

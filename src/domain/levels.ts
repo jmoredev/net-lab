@@ -474,18 +474,26 @@ const AT = {
   officeRepeater: { x: 700, y: 430 },
   // 21 «La casa de los abuelos» (D109, D111). A long house with the fibre at its left end, where
   // the router stands in the living room. The bedroom at the end of the row is the lesson: the
-  // laptop is 414 away — inside the 450 of 2,4 GHz, so the distance alone would reach it — and its
-  // signal pays for two walls of the row, which leave 360 and then less, so the walls are what
-  // take the WiFi away and not the distance. The phone of the same bedroom is 595 away, out by
-  // its distance as well. The desktop of the living room has no radio at all and goes by cable,
-  // and the TV, 122 away, is a WiFi client the student may choose to cable (D90, D113). The
-  // repeater of `grandparentsRepeater`, in the kitchen, is the documented spot that works: it joins
-  // the router through one wall (302) and covers the bedroom through one more (120 to the laptop
-  // and 314 to the phone). At the back of the house it joins nothing and next to the router it
-  // stops short, which is what the tests of this house pin (D111).
-  grandparentsRouter: { x: 48, y: 120 },
+  // laptop is 370 away — inside the 450 of 2,4 GHz, so the distance alone would reach it — and its
+  // signal pays for two walls of the row, which leave 288, so the walls are what take the WiFi
+  // away and not the distance. The phone of the same bedroom is 561 away, out by its distance as
+  // well. The desktop of the living room has no radio at all and goes by cable, and the TV, 125
+  // away, is a WiFi client the student may choose to cable (D90, D113). The repeater of
+  // `grandparentsRepeater`, in the kitchen, is the documented spot that works: it joins the router
+  // through one wall (250) and covers the bedroom through one more (120 to the laptop and 314 to
+  // the phone). At the back of the house it joins nothing and next to the router it stops short,
+  // which is what the tests of this house pin (D111).
+  //
+  // T4 of S125: the router stood at x = 48 and the caption the canvas writes under it
+  // («Router · 192.168.1.1», 20 characters at 12 units) is 240 wide and centred on its box, so it
+  // left the canvas and the left edge cut it. It moved 32 units to the right — 76 is the first x
+  // whose caption starts at 0, and it keeps 4 units of margin — and down to the free half of the
+  // living room, because the 22 units of the caption and the 18 of its status tag no longer fit
+  // between the two rows of the room. The desktop took the place the router left, and the distances
+  // of the lesson are the ones written above with the new position.
+  grandparentsRouter: { x: 80, y: 216 },
   grandparentsTv: { x: 170, y: 130 },
-  grandparentsDesktop: { x: 48, y: 240 },
+  grandparentsDesktop: { x: 48, y: 120 },
   grandparentsPrinter: { x: 300, y: 110 },
   grandparentsLaptop: { x: 450, y: 220 },
   grandparentsPhone: { x: 640, y: 180 },
@@ -602,7 +610,7 @@ const OFFICE_WALLS: Wall[] = [
  * The walls of the house of the grandparents (D109, D111), a long house with a row of rooms and a
  * corridor across the middle. The wall of the living room is the first one the signal of the far
  * bedroom pays for, and the wall of that bedroom the second one: the first alone leaves 360 of the
- * 450 units of 2,4 GHz, less than the 414 the laptop stands at (D103). The wall between the living
+ * 450 units of 2,4 GHz, less than the 370 the laptop stands at (D103). The wall between the living
  * room and the kitchen is the one the repeater of the kitchen pays for its uplink, and the wall of
  * the far bedroom the one it pays for its own coverage.
  */
@@ -1407,7 +1415,7 @@ function buildLevels(names: DeviceNames): Level[] {
         online(LAB_21, born('laptop', 1)),
         online(LAB_21, born('phone', 1)),
       ],
-      // D113: the TV by cable — it stands 122 units from the router, inside the 5 GHz circle, so
+      // D113: the TV by cable — it stands 125 units from the router, inside the 5 GHz circle, so
       // the cable is a choice and not the only way out — the printer with a manual address and the
       // laptop with a name of its own, spelled with the word for a laptop in the language of this
       // build (D44). The cap allows the one repeater the far bedroom needs and not a switch (D111).

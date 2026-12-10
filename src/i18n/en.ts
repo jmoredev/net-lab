@@ -139,6 +139,9 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // D109: the long corridor of the grandparents house and its utility room.
   'room.pasillo': 'Corridor',
   'room.galeria': 'Utility room',
+  // T4 of S125: the empty room of the bottom row, no longer called like the bedroom of the
+  // lesson, so no student aims at the wrong door.
+  'room.invitados': 'Guest room',
 
   // The two WiFi bands (D69, D65): the label of the circle and the row of the panel agree.
   'band.24': '2.4 GHz',

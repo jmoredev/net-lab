@@ -140,6 +140,9 @@ export type UiKey =
   // D109: the corridor of the long house of the grandparents and its utility room.
   | 'room.pasillo'
   | 'room.galeria'
+  // T4 of S125: the empty room of the bottom row of the same house, which used to share the word
+  // «Dormitorio» with the bedroom of the lesson and sent students to the wrong room.
+  | 'room.invitados'
   // The two bands of the WiFi, named once and read by the labels of the circles (D69) and by
   // the rows that say on which band a client or a repeater reached the network (D65, D67).
   | 'band.24'

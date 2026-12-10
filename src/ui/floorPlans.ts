@@ -165,7 +165,9 @@ const FLOOR_PLANS: Readonly<Partial<Record<LevelId, FloorPlan>>> = {
   // 21 «La casa de los abuelos» (D109, D111): a long house with the row of rooms above and the
   // corridor across the middle. The living room, with the fibre and the router, is at the left
   // end; the kitchen follows it and the far bedroom closes the row. The bottom row holds the guest
-  // room and the utility room, which the plan draws without devices.
+  // room and the utility room, which the plan draws without devices. The guest room is not a
+  // second «Dormitorio» (T4 of S125): the lesson sends the student to the bedroom of the top row,
+  // so the empty room of the bottom row has a word of its own.
   'la-casa-de-los-abuelos': {
     rooms: [
       { id: 'living', name: 'room.salon', rect: { x: 24, y: 104, width: 256, height: 256 } },
@@ -173,12 +175,13 @@ const FLOOR_PLANS: Readonly<Partial<Record<LevelId, FloorPlan>>> = {
       { id: 'bedroom', name: 'room.dormitorio', rect: { x: 440, y: 104, width: 320, height: 256 } },
       { id: 'bathroom', name: 'room.bano', rect: { x: 760, y: 104, width: 456, height: 256 } },
       { id: 'corridor', name: 'room.pasillo', rect: { x: 24, y: 360, width: 1192, height: 160 } },
-      { id: 'guest-room', name: 'room.dormitorio', rect: { x: 24, y: 520, width: 596, height: 256 } },
+      { id: 'guest-room', name: 'room.invitados', rect: { x: 24, y: 520, width: 596, height: 256 } },
       { id: 'utility', name: 'room.galeria', rect: { x: 620, y: 520, width: 596, height: 256 } },
     ],
     furniture: [
-      // The living room: the sofa, under the router and the smart TV.
-      { kind: 'sofa', rect: { x: 150, y: 262, width: 110, height: 55 } },
+      // The living room: the sofa facing the smart TV, clear of the router and of its caption.
+      // (T4 of S125.)
+      { kind: 'sofa', rect: { x: 176, y: 250, width: 100, height: 55 } },
       // The kitchen: the counter and the table.
       { kind: 'counter', rect: { x: 290, y: 212, width: 140, height: 50 } },
       { kind: 'table', rect: { x: 300, y: 282, width: 100, height: 60 } },
