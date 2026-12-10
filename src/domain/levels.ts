@@ -17,7 +17,7 @@ import {
   type Result,
 } from './lab';
 import { isHostIp } from './subnet';
-import { DEFAULT_DEVICE_NAMES, type DeviceKind, type DeviceNames, type Point } from './types';
+import { DEFAULT_DEVICE_NAMES, type DeviceKind, type DeviceNames, type Point, type Wall } from './types';
 
 /**
  * One thing a level asks the student to make true (S65, S73, D71). Two kinds cover reaching the
@@ -401,51 +401,155 @@ const AT = {
   houseRouter: { x: 400, y: 200 },
   housePc: { x: 200, y: 480 },
   //
-  // D87 and S109: the three houses of «Proyectos». Their layout is the lesson, so the numbers are
-  // written here with the distances that make each lesson true, measured from device position to
-  // device position — every box is 88 units, so that is also the distance between their centres
-  // (D63). The rooms are drawn in `src/ui/floorPlans.ts` and every device stands in its room.
+  // D87, S109 and D107: the three houses of «Proyectos». Their layout is the lesson, so the
+  // numbers are written here with the distances AND the walls that make each lesson true,
+  // measured from device position to device position — every box is 88 units, so that is also
+  // the distance between their centres (D63). The rooms are drawn in `src/ui/floorPlans.ts`
+  // between the same walls, and every device stands in its room. Each house is a corridor with
+  // the rooms on both sides, so the signal of a room only pays for the walls it really crosses:
+  // a wall the segment cuts costs a fifth of the reach on 2,4 GHz and more than a third on
+  // 5 GHz, and an open door costs nothing (D103).
   //
-  // 18 «El piso de estudiantes». The router sits in the hall. All four clients are inside the
-  // 2,4 GHz circle with room to spare: the TV at 304 units, the phone of the kitchen at 380, the
-  // front laptop at 375 and the back one at 369. One cable to the Internet and four joins solve
-  // it, with no repeater at all.
-  flatRouter: { x: 560, y: 270 },
-  flatTv: { x: 860, y: 220 },
-  flatPhone: { x: 180, y: 260 },
-  flatLaptopFront: { x: 256, y: 490 },
-  flatLaptopBack: { x: 856, y: 490 },
-  // 19 «La casa familiar». Router in the living room, next to the TV (169) and the console (265);
-  // the printer of the study is 310 away, inside the circle too, and the two desktops have no
-  // radio and go by cable. The back bedroom is 592 (laptop) and 505 (phone) from the router —
-  // beyond the 450 of 2,4 GHz — and a repeater 241 from the router reaches both (368 and 264).
-  familyRouter: { x: 616, y: 256 },
-  familyTv: { x: 776, y: 200 },
-  familyConsole: { x: 870, y: 330 },
-  familyPrinter: { x: 740, y: 540 },
-  familyDesktopFirst: { x: 900, y: 600 },
-  familyDesktopSecond: { x: 1060, y: 600 },
-  familyLaptop: { x: 120, y: 580 },
-  familyPhone: { x: 300, y: 650 },
-  familyRepeater: { x: 460, y: 440 },
-  // 20 «La casa con oficina». Five desktops and only four LAN ports, so a switch is needed; the
-  // garden phone is 784 from the router — outside the 450 circle and inside the 900 one repeater
-  // bridges — and a repeater 392 from each end puts it on the network. The five desktops are 326
-  // to 727 away and none of them has a radio: they go by cable.
-  officeRouter: { x: 300, y: 240 },
-  officeTv: { x: 40, y: 160 },
-  officeConsole: { x: 40, y: 300 },
-  officePrinter: { x: 660, y: 140 },
-  officeDesktopFirst: { x: 780, y: 140 },
-  officeDesktopSecond: { x: 900, y: 140 },
-  officeDesktopThird: { x: 1020, y: 140 },
-  officeDesktopBedroom: { x: 240, y: 560 },
-  officeDesktopSecondBedroom: { x: 620, y: 560 },
-  officeLaptop: { x: 60, y: 500 },
-  officePhone: { x: 440, y: 500 },
-  officeGardenPhone: { x: 1040, y: 500 },
-  officeRepeater: { x: 670, y: 370 },
+  // 18 «El piso de estudiantes». The router sits in the hall, the corridor between the top row
+  // and the bedrooms. With the walls of `FLAT_WALLS` every client is still inside the 2,4 GHz
+  // reach and no repeater and no switch are needed: the TV of the living room at 300 units
+  // through one wall (2,4 GHz arrives at 360), the phone of the kitchen at 252 through two
+  // (arrives at 288) and the two laptops at 316 and 385 with their signal going through the
+  // doors of their bedrooms, so nothing stands in the way. The phone is the one device the walls
+  // really change: without them it would be a 5 GHz client and with them only 2,4 GHz arrives.
+  flatRouter: { x: 560, y: 420 },
+  flatTv: { x: 800, y: 240 },
+  flatPhone: { x: 350, y: 280 },
+  flatLaptopFront: { x: 300, y: 600 },
+  flatLaptopBack: { x: 900, y: 600 },
+  // 19 «La casa familiar». Router in the living room, with the TV (163) and the console (144)
+  // inside the 5 GHz reach and with no wall between, so the TV keeps its band and the design goal
+  // of D93 stays reachable. The printer of the study is 301 away through one wall (2,4 GHz
+  // arrives at 360) and the two desktops have no radio and go by cable. The back bedroom is the
+  // lesson: the laptop is 572 away, beyond both circles, and the phone is 422 away but behind the
+  // wall of the living room, where 2,4 GHz only arrives at 360 — the distance or the wall, the
+  // two ways a house takes the WiFi away. The repeater of `familyRepeater`, in the hall, joins the
+  // router (256, one wall) and covers the two of them (319 and 230, one wall each).
+  familyRouter: { x: 720, y: 280 },
+  familyTv: { x: 830, y: 160 },
+  familyConsole: { x: 600, y: 200 },
+  familyPrinter: { x: 700, y: 580 },
+  familyDesktopFirst: { x: 1000, y: 600 },
+  familyDesktopSecond: { x: 1120, y: 600 },
+  familyLaptop: { x: 260, y: 620 },
+  familyPhone: { x: 500, y: 640 },
+  familyRepeater: { x: 500, y: 410 },
+  // 20 «La casa con oficina». Five desktops and only four LAN ports, so the switch is not a
+  // decoration; the garden phone is 525 away, out of both circles, so the repeater is needed as
+  // well. The living room holds the TV (374) and the console (361) with no wall in between; the
+  // printer of the office is 256 away through the office wall and is the device the walls change,
+  // because without them it would take the 5 GHz band; the laptop of the bedroom is 400 away with
+  // its signal going through the doors of the hall, and the phone of the back bedroom 330 through
+  // one wall (2,4 GHz arrives at 360). The five desktops have no radio and go by cable: 220 to
+  // 528 away, which is the office and the two bedrooms. The repeater of `officeRepeater`, in the
+  // hall, joins the router (291, one wall) and puts the garden phone on the network (234).
+  officeRouter: { x: 480, y: 240 },
+  officeTv: { x: 120, y: 140 },
+  officeConsole: { x: 120, y: 270 },
+  officePrinter: { x: 700, y: 110 },
+  officeDesktopFirst: { x: 820, y: 110 },
+  officeDesktopSecond: { x: 820, y: 240 },
+  officeDesktopThird: { x: 700, y: 240 },
+  officeDesktopBedroom: { x: 60, y: 560 },
+  officeDesktopSecondBedroom: { x: 420, y: 560 },
+  officeLaptop: { x: 240, y: 560 },
+  officePhone: { x: 560, y: 560 },
+  officeGardenPhone: { x: 880, y: 580 },
+  officeRepeater: { x: 700, y: 430 },
 } satisfies Record<string, Point>;
+
+/**
+ * The walls of the flat of students (D107, S122), in the viewBox units of the canvas (D102).
+ *
+ * The four outer walls of the house, and the walls between its rooms cut where a door lets the
+ * signal through: the kitchen and the living room open onto the hall, and the hall opens onto the
+ * two bedrooms and the bathroom. The two bedrooms are behind their own wall, which is why their
+ * laptops need a door in the way and the phone of the kitchen pays for two walls (D103).
+ */
+const FLAT_WALLS: Wall[] = [
+  // The outer walls of the flat.
+  { x1: 24, y1: 104, x2: 1216, y2: 104 },
+  { x1: 24, y1: 776, x2: 1216, y2: 776 },
+  { x1: 24, y1: 104, x2: 24, y2: 776 },
+  { x1: 1216, y1: 104, x2: 1216, y2: 776 },
+  // The wall of the top row, with the door of the kitchen and the door of the living room.
+  { x1: 24, y1: 380, x2: 150, y2: 380 },
+  { x1: 240, y1: 380, x2: 640, y2: 380 },
+  { x1: 730, y1: 380, x2: 1216, y2: 380 },
+  // The wall of the bottom row, with the doors of the two bedrooms and of the bathroom.
+  { x1: 24, y1: 540, x2: 340, y2: 540 },
+  { x1: 430, y1: 540, x2: 540, y2: 540 },
+  { x1: 630, y1: 540, x2: 730, y2: 540 },
+  { x1: 820, y1: 540, x2: 1216, y2: 540 },
+  // The wall between the kitchen and the living room, and the two of the bottom row.
+  { x1: 470, y1: 104, x2: 470, y2: 380 },
+  { x1: 470, y1: 540, x2: 470, y2: 776 },
+  { x1: 690, y1: 540, x2: 690, y2: 776 },
+];
+
+/**
+ * The walls of the family house (D107, S122): the outer walls, the two of the top row and the two
+ * of the bottom row, each with the door that lets the signal through. The wall of the living room
+ * is what leaves the phone of the back bedroom out of reach, and the wall of the corridor is the
+ * one the repeater of the hall pays for (D103).
+ */
+const FAMILY_WALLS: Wall[] = [
+  { x1: 24, y1: 104, x2: 1216, y2: 104 },
+  { x1: 24, y1: 776, x2: 1216, y2: 776 },
+  { x1: 24, y1: 104, x2: 24, y2: 776 },
+  { x1: 1216, y1: 104, x2: 1216, y2: 776 },
+  // The wall of the top row, with the doors of the kitchen, the living room and the bathroom.
+  { x1: 24, y1: 380, x2: 150, y2: 380 },
+  { x1: 240, y1: 380, x2: 420, y2: 380 },
+  { x1: 510, y1: 380, x2: 1000, y2: 380 },
+  { x1: 1090, y1: 380, x2: 1216, y2: 380 },
+  // The wall of the bottom row, with the doors of the back bedroom and of the study.
+  { x1: 24, y1: 540, x2: 520, y2: 540 },
+  { x1: 610, y1: 540, x2: 660, y2: 540 },
+  { x1: 750, y1: 540, x2: 1216, y2: 540 },
+  // The walls between the rooms of each row.
+  { x1: 420, y1: 104, x2: 420, y2: 380 },
+  { x1: 940, y1: 104, x2: 940, y2: 380 },
+  { x1: 620, y1: 540, x2: 620, y2: 776 },
+];
+
+/**
+ * The walls of the house with an office (D107, S122): the outer walls, the walls of the two rows
+ * with the door of every room, and the walls between the rooms. The office wall is the one that
+ * takes the 5 GHz band away from the printer, and the wall of the corridor one of the two the
+ * repeater of the hall pays for (D103).
+ */
+const OFFICE_WALLS: Wall[] = [
+  { x1: 40, y1: 90, x2: 1160, y2: 90 },
+  { x1: 40, y1: 770, x2: 1160, y2: 770 },
+  { x1: 40, y1: 90, x2: 40, y2: 770 },
+  { x1: 1160, y1: 90, x2: 1160, y2: 770 },
+  // The wall of the top row, with the doors of the living room, the office and the kitchen.
+  { x1: 40, y1: 360, x2: 340, y2: 360 },
+  { x1: 430, y1: 360, x2: 700, y2: 360 },
+  { x1: 790, y1: 360, x2: 1000, y2: 360 },
+  { x1: 1090, y1: 360, x2: 1160, y2: 360 },
+  // The wall of the bottom row, with the doors of the two bedrooms and of the garden.
+  { x1: 40, y1: 520, x2: 230, y2: 520 },
+  { x1: 320, y1: 520, x2: 520, y2: 520 },
+  { x1: 610, y1: 520, x2: 760, y2: 520 },
+  { x1: 850, y1: 520, x2: 1160, y2: 520 },
+  // The walls between the rooms of each row.
+  { x1: 680, y1: 90, x2: 680, y2: 360 },
+  { x1: 980, y1: 90, x2: 980, y2: 360 },
+  { x1: 400, y1: 520, x2: 400, y2: 770 },
+  { x1: 700, y1: 520, x2: 700, y2: 770 },
+];
+
+/** A copy of the walls of a house, so every start lab owns the ones it carries (D101). */
+function wallsOfHouse(walls: readonly Wall[]): Wall[] {
+  return walls.map((wall) => ({ ...wall }));
+}
 
 /** Level 1: the router works and the laptop has no cable at all. */
 function cablelessLaptop(names: DeviceNames): Lab {
@@ -716,24 +820,27 @@ function houseWithThreeFaults(names: DeviceNames): Lab {
 }
 
 /**
- * Level 18 (D87, S109): the flat of students. The fibre reaches the hall, where the router stands,
- * and nothing else is plugged in: the TV of the living room, one laptop in each bedroom and the
- * phone of the kitchen carry their radio on and are not joined to anything. Every one of the four
- * stands inside the 2,4 GHz circle, so the answer is the WAN cable and four joins.
+ * Level 18 (D87, S109, D107): the flat of students. The fibre reaches the hall, where the router
+ * stands, and nothing else is plugged in: the TV of the living room, one laptop in each bedroom and
+ * the phone of the kitchen carry their radio on and are not joined to anything. Every one of the
+ * four is still inside the 2,4 GHz reach of the router with the walls of `FLAT_WALLS` (D103), so
+ * the answer is the WAN cable and four joins: no repeater and no switch (S109).
  */
 function studentsFlat(names: DeviceNames): Lab {
   const router = add('router', createLab(), AT.flatRouter, names);
   const tv = add('tv', router.lab, AT.flatTv, names);
   const phone = add('phone', tv.lab, AT.flatPhone, names);
   const frontLaptop = add('laptop', phone.lab, AT.flatLaptopFront, names);
-  return add('laptop', frontLaptop.lab, AT.flatLaptopBack, names).lab;
+  const lab = add('laptop', frontLaptop.lab, AT.flatLaptopBack, names).lab;
+  return { ...lab, walls: wallsOfHouse(FLAT_WALLS) };
 }
 
 /**
- * Level 19 (D87, S109): the family house. The router shares the living room with the TV and the
- * console; the study holds two desktops — cable only, so they cannot dodge the distance — and the
- * printer; the back bedroom is 592 and 505 units away from the router, out of reach of both
- * circles, so a repeater halfway is the only way to bring the laptop and the phone in.
+ * Level 19 (D87, S109, D107): the family house. The router shares the living room with the TV and
+ * the console; the study holds two desktops — cable only, so they cannot dodge the distance — and
+ * the printer; the back bedroom is out of reach of both bands, by its distance and by the wall of
+ * the living room (D103), so a repeater halfway is the only way to bring the laptop and the phone
+ * in. One repeater, which is what the house allows.
  */
 function familyHouse(names: DeviceNames): Lab {
   const router = add('router', createLab(), AT.familyRouter, names);
@@ -743,14 +850,16 @@ function familyHouse(names: DeviceNames): Lab {
   const firstDesktop = add('desktop', printer.lab, AT.familyDesktopFirst, names);
   const secondDesktop = add('desktop', firstDesktop.lab, AT.familyDesktopSecond, names);
   const laptop = add('laptop', secondDesktop.lab, AT.familyLaptop, names);
-  return add('phone', laptop.lab, AT.familyPhone, names).lab;
+  const lab = add('phone', laptop.lab, AT.familyPhone, names).lab;
+  return { ...lab, walls: wallsOfHouse(FAMILY_WALLS) };
 }
 
 /**
- * Level 20 (D87, S109): the house with an office. Five desktops — three in the office, one in each
- * bedroom — against four LAN ports, so the switch the student adds is not a decoration; and the
- * garden phone stands 784 units away, outside both circles, so a repeater is needed as well. The
- * living room holds the router, the TV and the console, and the printer waits in the office.
+ * Level 20 (D87, S109, D107): the house with an office. Five desktops — three in the office, one in
+ * each bedroom — against four LAN ports, so the switch the student adds is not a decoration; and
+ * the garden phone stands 525 units away, out of both circles even with the walls (D103), so a
+ * repeater is needed as well. The living room holds the router, the TV and the console, the printer
+ * waits in the office and the laptop in one of the bedrooms.
  */
 function houseWithOffice(names: DeviceNames): Lab {
   const router = add('router', createLab(), AT.officeRouter, names);
@@ -764,7 +873,8 @@ function houseWithOffice(names: DeviceNames): Lab {
   const secondBedroom = add('desktop', bedroom.lab, AT.officeDesktopSecondBedroom, names);
   const laptop = add('laptop', secondBedroom.lab, AT.officeLaptop, names);
   const phone = add('phone', laptop.lab, AT.officePhone, names);
-  return add('phone', phone.lab, AT.officeGardenPhone, names).lab;
+  const lab = add('phone', phone.lab, AT.officeGardenPhone, names).lab;
+  return { ...lab, walls: wallsOfHouse(OFFICE_WALLS) };
 }
 
 /**

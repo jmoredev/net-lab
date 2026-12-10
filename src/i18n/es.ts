@@ -185,6 +185,9 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'panel.wifiBand': 'Conectado por {band} al {device}',
   'panel.repeaterUplink': 'Unido al {device} por {band}',
   'panel.repeaterOutside': 'Fuera de la cobertura del router',
+  // D106: la línea de la banda añade las paredes que atraviesa la señal.
+  'panel.wallsOne': ', a través de 1 pared',
+  'panel.wallsMany': ', a través de {count} paredes',
 
   // The glossary of the panel (D46): the question of the «?» and the term it asks about.
   'glossary.question': '¿Qué es {term}?',
@@ -378,13 +381,13 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // configuran, y lo que añade el alumnado —el switch, el repetidor, los cables— sí se mueve.
   'levels.el-piso-de-estudiantes.title': 'El piso de estudiantes',
   'levels.el-piso-de-estudiantes.brief':
-    'La fibra llega a la entrada del piso y el router ya está allí, pero no hay nada enchufado. Los equipos del plano no se mueven: solo se configuran. Conecta el router a Internet y lleva a la red la Smart TV del salón, los dos portátiles de los dormitorios y el móvil de la cocina.',
+    'La fibra llega a la entrada del piso y el router ya está allí, pero no hay nada enchufado. Las paredes del piso restan alcance a la WiFi: cada una se lleva un 20 % del 2,4 GHz y un 35 % del 5 GHz, y solo las puertas dejan pasar la señal sin coste. Los equipos del plano no se mueven: solo se configuran. Conecta el router a Internet y lleva a la red la Smart TV del salón, los dos portátiles de los dormitorios y el móvil de la cocina.',
   'levels.la-casa-familiar.title': 'La casa familiar',
   'levels.la-casa-familiar.brief':
-    'El router está en el salón, junto a la Smart TV y la consola, y en el estudio esperan dos PCs de sobremesa y la impresora. El dormitorio del fondo queda fuera del alcance de la WiFi. Los equipos del plano no se mueven: solo se configuran. Conecta el salón y el estudio y lleva la red al dormitorio.',
+    'El router está en el salón, junto a la Smart TV y la consola, y en el estudio esperan dos PCs de sobremesa y la impresora. El dormitorio del fondo queda fuera del alcance de la WiFi: entre la distancia y la pared del salón, la señal no llega. Los equipos del plano no se mueven: solo se configuran. Conecta el salón y el estudio y lleva la red al dormitorio.',
   'levels.la-casa-con-oficina.title': 'La casa con oficina',
   'levels.la-casa-con-oficina.brief':
-    'Cinco PCs de sobremesa —tres en la oficina y uno en cada dormitorio— para los cuatro puertos del router, y el móvil del jardín fuera del alcance de la WiFi. Los equipos del plano no se mueven: solo se configuran. Monta la red de toda la casa.',
+    'Cinco PCs de sobremesa —tres en la oficina y uno en cada dormitorio— para los cuatro puertos del router, y el móvil del jardín fuera del alcance de la WiFi. Las paredes de la casa restan alcance, y la pared de la oficina deja la impresora en 2,4 GHz, que es la banda que mejor las atraviesa. Los equipos del plano no se mueven: solo se configuran. Monta la red de toda la casa.',
 
   // D58: qué se practica en cada nivel, redactado a partir de su consigna y sus objetivos.
   'levels.enchufa-portatil.learn':

@@ -1,5 +1,11 @@
 import { useEffect, useState, type Dispatch, type ReactNode } from 'react';
-import { repeaterUplink, wifiLinkFor, type WifiBand, type WifiLink } from '../../domain/coverage';
+import {
+  repeaterUplink,
+  wallsBetween,
+  wifiLinkFor,
+  type WifiBand,
+  type WifiLink,
+} from '../../domain/coverage';
 import type { DeviceStatus, Diagnosis } from '../../domain/diagnostics';
 import { availablePorts, getDevice, portsOf, type Lab, type Link } from '../../domain/lab';
 import {
@@ -361,7 +367,13 @@ function WifiLinkRow({
     const term = bandTerm(uplink.band);
     return (
       <BandRow
-        text={t('panel.repeaterUplink', { band: t(bandKey(uplink.band)), device: emitterName(t, lab, uplink) })}
+        text={withWalls(
+          t,
+          lab,
+          uplink.emitterId,
+          device,
+          t('panel.repeaterUplink', { band: t(bandKey(uplink.band)), device: emitterName(t, lab, uplink) }),
+        )}
         term={term}
         glossary={glossary}
       />
@@ -373,11 +385,39 @@ function WifiLinkRow({
   if (link === null) return null;
   return (
     <BandRow
-      text={t('panel.wifiBand', { band: t(bandKey(link.band)), device: emitterName(t, lab, link) })}
+      text={withWalls(
+        t,
+        lab,
+        link.emitterId,
+        device,
+        t('panel.wifiBand', { band: t(bandKey(link.band)), device: emitterName(t, lab, link) }),
+      )}
       term={bandTerm(link.band)}
       glossary={glossary}
     />
   );
+}
+
+/**
+ * The sentence of a band with the walls the signal goes through (D106): «Conectado por 2,4 GHz
+ * al Router, a través de 2 paredes» / "Connected on 2.4 GHz to Router, through 2 walls", the
+ * singular for one wall and nothing at all for none.
+ *
+ * The number comes from `wallsBetween`, the same geometry of D103 the reach is drawn with, so
+ * the sentence of the panel and the shape of the canvas can never count different walls.
+ */
+function withWalls(
+  t: (key: UiKey, params?: MessageParams) => string,
+  lab: Lab,
+  emitterId: string,
+  device: Device,
+  sentence: string,
+): string {
+  const emitter = getDevice(lab, emitterId);
+  if (emitter === undefined) return sentence;
+  const count = wallsBetween(emitter.position, device.position, lab.walls ?? []);
+  if (count === 0) return sentence;
+  return `${sentence}${t(count === 1 ? 'panel.wallsOne' : 'panel.wallsMany', { count })}`;
 }
 
 /** The name of the emitter of a link, as the student reads it on the canvas (D44). */

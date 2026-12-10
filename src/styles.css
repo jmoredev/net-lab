@@ -474,14 +474,16 @@ body {
 
 /* S118 and D98: the viewport of the plan. When the scaled canvas does not fit, this scrolls it
    with its native bars, the wheel and the touchpad, like the lateral panel. The border lives
-   here and not on the drawing, so the box the canvas reports is exactly its scaled size. */
+   here and not on the drawing, so the box the canvas reports is exactly its scaled size. Its
+   background is the one of the canvas, so a plan zoomed out smaller than its frame shows no
+   edge where the white sheet ends. */
 .canvas-zone__viewport {
   flex: 1 1 auto;
   display: flex;
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  background: var(--bg);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
 }
@@ -507,11 +509,14 @@ body {
    the canvas is one pixel. touch-action stays off the browser's gestures so a device, a cable and
    the plan of D98 are all dragged with the same pointer path. */
 /* A plan smaller than its frame sits in the middle; the auto margins collapse to zero once it
-   overflows, so scrolling still reaches every edge. */
+   overflows, so scrolling still reaches every edge. overflow stays visible so a WiFi coverage
+   that reaches past the edge of the canvas keeps its shape over the frame instead of being cut
+   off at the edge of the drawing; the frame itself still clips it. */
 .canvas {
   display: block;
   flex: none;
   margin: auto;
+  overflow: visible;
   touch-action: none;
 }
 
@@ -629,6 +634,16 @@ body {
   stroke-width: 1.5;
 }
 
+/* The walls of a lab (D101, D105): a solid line of the plan layer, above the decorative rooms
+   and below the cables. Every wall of the projects is written in the data of the level, so the
+   line is the same everywhere and the student never draws or moves one. */
+.wall {
+  stroke: var(--text-muted);
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-opacity: 0.8;
+}
+
 .cable {
   stroke: var(--text-muted);
   stroke-width: 2.5;
@@ -693,7 +708,11 @@ body {
 /* The two circles of an emitter (D69): a soft tint behind the devices, each band with its own
    hue, a thin stroke and no fill that hides anything. 5 GHz is drawn inside 2,4 GHz because its
    range is the smaller one (D63), and its dashed stroke tells the two apart without colour. */
-.wifi-coverage__circle {
+/* The shape of a band (D69, D105): a soft tint behind the devices, a thin stroke that does not
+   hide anything, and the same two paints for the circle of a lab without walls and for the
+   polygon of a lab with them. */
+.wifi-coverage__circle,
+.wifi-coverage__area {
   fill-opacity: 0.06;
   stroke-width: 2;
   stroke-opacity: 0.45;
@@ -710,8 +729,9 @@ body {
   stroke: var(--band-5);
 }
 
-/* The dashed stroke of 5 GHz tells the two circles apart even without seeing the colour. */
-.wifi-coverage__circle.wifi-coverage__band--5 {
+/* The dashed stroke of 5 GHz tells the two shapes apart even without seeing the colour. */
+.wifi-coverage__circle.wifi-coverage__band--5,
+.wifi-coverage__area.wifi-coverage__band--5 {
   stroke-dasharray: 10 8;
 }
 

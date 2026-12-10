@@ -10,9 +10,23 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { DeviceStatus } from '../../domain/diagnostics';
-import { WIFI_RANGE, repeaterUplink, wifiEmitters, type WifiBand } from '../../domain/coverage';
+import {
+  WIFI_RANGE,
+  reachAlong,
+  repeaterUplink,
+  wifiEmitters,
+  type WifiBand,
+  type WifiEmitter,
+} from '../../domain/coverage';
 import { getDevice, portIsFree, type Lab, type Link } from '../../domain/lab';
-import { CAPABILITIES, type Device, type DeviceKind, type Point, type PortRef } from '../../domain/types';
+import {
+  CAPABILITIES,
+  type Device,
+  type DeviceKind,
+  type Point,
+  type PortRef,
+  type Wall,
+} from '../../domain/types';
 import { deviceNames } from '../../i18n';
 import { useI18n } from '../../i18n/LanguageProvider';
 import type { Lang, MessageParams, UiKey } from '../../i18n/types';
@@ -51,7 +65,7 @@ import type { LabAction, LabState } from '../labReducer';
 import type { FloorPlan } from '../floorPlans';
 import { PALETTE_KINDS, PALETTE_MIME } from '../palette';
 import { DeviceGlyph } from './DeviceGlyph';
-import { FloorPlanLayer } from './FloorPlanLayer';
+import { FloorPlanLayer, WallsLayer } from './FloorPlanLayer';
 
 const GLYPH_SIZE = 40;
 const PACKET_RADIUS = 7;
@@ -169,6 +183,8 @@ export function LabCanvas({
   const [overflows, setOverflows] = useState(false);
   const { t, lang } = useI18n();
   const { lab } = state;
+  // D101: the walls of the plan, absent in every lab that has none.
+  const walls = lab.walls ?? [];
   const isEmpty = lab.devices.every((device) => device.kind === 'internet');
 
   // The route the marker follows, split per medium: cable legs are solid, wireless dotted.
@@ -581,6 +597,10 @@ export function LabCanvas({
               it. It takes no press and no reader (S106). */}
           {floorPlan ? <FloorPlanLayer plan={floorPlan} /> : null}
 
+          {/* D105: the walls of the plan, solid lines over the decorative rooms and under the
+              cables, taking neither the pointer nor the reader. */}
+          <WallsLayer walls={walls} />
+
           {/* Cables first, so a cable never crosses the face of an icon. They run from port
               to port, with the device centre only as a fallback (S13, S32). */}
           <g className="cables">
@@ -661,16 +681,13 @@ export function LabCanvas({
             </g>
           ) : null}
 
-          {/* D69: the two circles of every emitter, behind the devices and without taking the
-              pointer. The router draws nothing while its WiFi is off and an unjoined repeater
-              draws nothing, because both are absent from `wifiEmitters` (D67). */}
+          {/* D69, D105: the zone of every emitter, behind the devices and without taking the
+              pointer — the two circles while the lab has no walls, and with walls the polygon of
+              the exact reach of each band. The router draws nothing while its WiFi is off and an
+              unjoined repeater draws nothing, because both are absent from `wifiEmitters` (D67). */}
           <g className="wifi-coverage" pointerEvents="none" aria-hidden="true">
             {wifiEmitters(lab).map((emitter) => (
-              <WifiCoverage
-                key={emitter.deviceId}
-                emitterId={emitter.deviceId}
-                centre={{ x: emitter.position.x + DEVICE_SIZE / 2, y: emitter.position.y + DEVICE_SIZE / 2 }}
-              />
+              <WifiCoverage key={emitter.deviceId} emitter={emitter} walls={walls} />
             ))}
           </g>
 
@@ -982,29 +999,127 @@ const COVERAGE_CIRCLES: readonly { band: WifiBand; radius: number; label: UiKey;
 ];
 
 /**
- * The two circles of one emitter (S92, D69): 2,4 GHz first, because it is the big one, and
- * 5 GHz inside it. Both are hidden from the reader and from the pointer: the same information
- * is written in the panel, so nothing is lost and no press is stolen from the canvas.
+ * Rays of the polygon of D105: about 180, which is one every two degrees. The shape reads as a
+ * curve at the zoom of the canvas and no wall of a plan is wide or narrow enough to fall between
+ * two neighbouring rays.
  */
-function WifiCoverage({ emitterId, centre }: { emitterId: string; centre: Point }) {
+const COVERAGE_RAYS = 180;
+
+/**
+ * Room kept between the label of a polygon and the border of the canvas (D69): the same three
+ * numbers `wifiLabel` keeps for the label of a circle. They are repeated here because the anchor
+ * of a polygon is one of its vertices and not a point of a circle, so the circle helper cannot
+ * place it; the rule they encode — the whole text stays inside the viewBox — is the same.
+ */
+const POLYGON_LABEL_MARGIN_X = 8;
+const POLYGON_LABEL_MARGIN_Y = 20;
+const POLYGON_LABEL_HALF_WIDTH = 40;
+
+/** The vertices of the zone of one band, as text for the `points` attribute of the polygon. */
+function polygonPoints(points: readonly Point[]): string {
+  return points.map((point) => `${rounded(point.x)},${rounded(point.y)}`).join(' ');
+}
+
+/** Two decimals of a viewBox unit: enough for the shape, and short enough for the markup. */
+function rounded(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/**
+ * The zone of one band when the plan has walls (D105, D103): about 180 rays of `reachAlong`,
+ * which is the exact edge of the point check, drawn around the point the domain measures from —
+ * the position of the emitter, which `LabCanvas` places at the corner of its box — so a device
+ * inside the shape is a device the diagnosis covers.
+ */
+function coveragePolygon(emitter: WifiEmitter, band: WifiBand, walls: readonly Wall[]): Point[] {
+  const points: Point[] = [];
+  for (let index = 0; index < COVERAGE_RAYS; index += 1) {
+    const angle = (index / COVERAGE_RAYS) * Math.PI * 2;
+    const reach = reachAlong(emitter, angle, band, walls);
+    points.push({
+      x: rounded(emitter.position.x + Math.cos(angle) * reach),
+      y: rounded(emitter.position.y + Math.sin(angle) * reach),
+    });
+  }
+  return points;
+}
+
+/** Where the label of a polygon is written, and the side its text grows towards (D69). */
+interface PolygonLabel {
+  point: Point;
+  anchor: 'start' | 'middle' | 'end';
+}
+
+/**
+ * The label of a polygon (D105, D69): its highest vertex that also fits inside the canvas, ties
+ * going to the left, so the words sit on the shape they name and never leave the plan.
+ */
+function polygonLabel(points: readonly Point[]): PolygonLabel | null {
+  let best: Point | null = null;
+  for (const point of points) {
+    if (!holdsPolygonLabel(point)) continue;
+    const higher = best === null || point.y < best.y || (point.y === best.y && point.x < best.x);
+    if (higher) best = point;
+  }
+  return best === null ? null : { point: best, anchor: polygonAnchorFor(best.x) };
+}
+
+function holdsPolygonLabel(point: Point): boolean {
+  return (
+    point.x >= POLYGON_LABEL_MARGIN_X &&
+    point.x <= CANVAS.width - POLYGON_LABEL_MARGIN_X &&
+    point.y >= POLYGON_LABEL_MARGIN_Y &&
+    point.y <= CANVAS.height - POLYGON_LABEL_MARGIN_Y
+  );
+}
+
+function polygonAnchorFor(x: number): PolygonLabel['anchor'] {
+  if (x <= POLYGON_LABEL_HALF_WIDTH) return 'start';
+  if (x >= CANVAS.width - POLYGON_LABEL_HALF_WIDTH) return 'end';
+  return 'middle';
+}
+
+/**
+ * The zone of one emitter (S92, D69, D105): the two circles of D69 while the lab has no walls,
+ * and with them one polygon per band, of the same colours, with the same label and in the same
+ * order — 2,4 GHz first, because it is the big one. Everything is hidden from the reader and
+ * from the pointer: the same information is written in the panel, so nothing is lost and no
+ * press is stolen from the canvas.
+ */
+function WifiCoverage({ emitter, walls }: { emitter: WifiEmitter; walls: readonly Wall[] }) {
   const { t } = useI18n();
+  // The circles are drawn around the centre of the box (D63); the polygon of D105 around the
+  // very point the domain measures from, so the shape and the diagnosis agree.
+  const centre = { x: emitter.position.x + DEVICE_SIZE / 2, y: emitter.position.y + DEVICE_SIZE / 2 };
 
   return (
-    <g className="wifi-coverage__emitter" data-emitter-id={emitterId}>
+    <g className="wifi-coverage__emitter" data-emitter-id={emitter.deviceId}>
       {COVERAGE_CIRCLES.map(({ band, radius, label, className }) => {
-        // The label sits on the circle, at the highest point of it that holds the text (D69).
-        const placed = wifiLabel(centre, radius);
+        const polygon = walls.length === 0 ? null : coveragePolygon(emitter, band, walls);
+        // The label sits on the outline: the highest point of the circle (D69) or the highest
+        // vertex of the polygon that holds the text.
+        const placed = polygon === null ? wifiLabel(centre, radius) : polygonLabel(polygon);
         return (
           <g key={band} className="wifi-coverage__band">
-            <circle
-              className={`wifi-coverage__circle ${className}`}
-              data-band={band}
-              cx={centre.x}
-              cy={centre.y}
-              r={radius}
-              pointerEvents="none"
-              aria-hidden="true"
-            />
+            {polygon === null ? (
+              <circle
+                className={`wifi-coverage__circle ${className}`}
+                data-band={band}
+                cx={centre.x}
+                cy={centre.y}
+                r={radius}
+                pointerEvents="none"
+                aria-hidden="true"
+              />
+            ) : (
+              <polygon
+                className={`wifi-coverage__area ${className}`}
+                data-band={band}
+                points={polygonPoints(polygon)}
+                pointerEvents="none"
+                aria-hidden="true"
+              />
+            )}
             {placed === null ? null : (
               <text
                 className={`wifi-coverage__label ${className}`}

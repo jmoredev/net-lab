@@ -174,6 +174,9 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'panel.wifiBand': 'Connected on {band} to {device}',
   'panel.repeaterUplink': 'Joined to {device} on {band}',
   'panel.repeaterOutside': 'Outside the router coverage',
+  // D106: la línea de la banda añade las paredes que atraviesa la señal.
+  'panel.wallsOne': ', through 1 wall',
+  'panel.wallsMany': ', through {count} walls',
 
   // The glossary of the panel (D46): the question of the «?» and the term it asks about.
   'glossary.question': 'What is {term}?',
@@ -367,13 +370,13 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // only configured, and what the student adds — the switch, the repeater, the cables — does move.
   'levels.el-piso-de-estudiantes.title': 'The students flat',
   'levels.el-piso-de-estudiantes.brief':
-    'The fibre reaches the flat hall and the router already stands there, but nothing is plugged in. The devices of the plan do not move: they are only configured. Connect the router to the Internet and bring the smart TV of the living room, the two laptops of the bedrooms and the phone of the kitchen onto the network.',
+    'The fibre reaches the flat hall and the router already stands there, but nothing is plugged in. The walls of the flat weaken the WiFi: each one takes 20 % off 2,4 GHz and 35 % off 5 GHz, and only the doors let the signal through for free. The devices of the plan do not move: they are only configured. Connect the router to the Internet and bring the smart TV of the living room, the two laptops of the bedrooms and the phone of the kitchen onto the network.',
   'levels.la-casa-familiar.title': 'The family house',
   'levels.la-casa-familiar.brief':
-    'The router sits in the living room, next to the smart TV and the console, and the study waits with two desktop PCs and the printer. The back bedroom is out of the reach of the WiFi. The devices of the plan do not move: they are only configured. Wire the living room and the study and take the network to the bedroom.',
+    'The router sits in the living room, next to the smart TV and the console, and the study waits with two desktop PCs and the printer. The back bedroom is out of the reach of the WiFi: between the distance and the living-room wall, the signal does not arrive. The devices of the plan do not move: they are only configured. Wire the living room and the study and take the network to the bedroom.',
   'levels.la-casa-con-oficina.title': 'The house with an office',
   'levels.la-casa-con-oficina.brief':
-    'Five desktop PCs — three in the office and one in each bedroom — for the four ports of the router, and the garden phone out of the reach of the WiFi. The devices of the plan do not move: they are only configured. Build the network of the whole house.',
+    'Five desktop PCs — three in the office and one in each bedroom — for the four ports of the router, and the garden phone out of the reach of the WiFi. The walls of the house weaken the signal, and the office wall leaves the printer on 2,4 GHz, the band that goes through them best. The devices of the plan do not move: they are only configured. Build the network of the whole house.',
 
   // D58: what each level is practised with, drafted from its brief and its goals.
   'levels.enchufa-portatil.learn':

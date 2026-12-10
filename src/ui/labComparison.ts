@@ -1,6 +1,6 @@
 import { createExampleLab, legacyExampleLabs } from '../domain/example';
 import { deviceNames } from '../i18n';
-import type { Device, Lab, PortRef } from '../domain/types';
+import type { Device, Lab, PortRef, Wall } from '../domain/types';
 
 /**
  * What the import dialog has to know about the lab on screen before replacing it (S55): is
@@ -53,6 +53,7 @@ export function needsReplaceConfirmation(lab: Lab): boolean {
  * Only what the student can see decides this comparison. `id`, `mac` and `seq` are bookkeeping —
  * an imported case rebuilds them deterministically, so a case made from the example's own export
  * would otherwise stop being "the example" and a second import would ask a pointless question.
+ * The walls are visible from D101 on, so they do count.
  *
  * Nothing here may depend on how the lab was assembled: `JSON.stringify` keeps the insertion
  * order of the keys, and the reducer, the storage and the codec do not agree on it, so every
@@ -79,8 +80,34 @@ function canonical(lab: Lab): string {
           ? null
           : { ...lab.router, deviceId: deviceOf(lab.router.deviceId) },
       links,
+      // The walls are part of what the student sees (D101): two labs that differ only in their
+      // plan are not the same lab, so this comparison tells them apart and an import of a lab
+      // with walls never silently counts as the example. Their order is not visible, so it is
+      // normalised away by `canonicalWalls` (R2-003).
+      walls: canonicalWalls(lab.walls),
     }),
   );
+}
+
+/**
+ * The walls of a plan, in the one order that makes two plans comparable (D101, review R2-003).
+ *
+ * A plan is a set of segments, not a list: the same walls written in another order — or a
+ * segment written from its other end — are the same thing on screen. Every wall becomes one
+ * string with its keys in alphabetical order and its two ends in a fixed order, and the list is
+ * sorted, so the comparison of `canonical` never depends on how the array was assembled. A lab
+ * without walls and one with an empty plan are the same lab: no plan.
+ */
+export function canonicalWalls(walls: readonly Wall[] | undefined): string[] {
+  return (walls ?? []).map(oriented).map((wall) => JSON.stringify(sorted(wall))).sort();
+}
+
+/** One wall with its two ends in a fixed order, so a segment has one spelling, not two. */
+function oriented(wall: Wall): Wall {
+  const forward = wall.x1 < wall.x2 || (wall.x1 === wall.x2 && wall.y1 <= wall.y2);
+  return forward
+    ? { x1: wall.x1, y1: wall.y1, x2: wall.x2, y2: wall.y2 }
+    : { x1: wall.x2, y1: wall.y2, x2: wall.x1, y2: wall.y1 };
 }
 
 /** A device as the student sees it: `id` and `mac` are bookkeeping, not part of the scene. */

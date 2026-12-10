@@ -14,18 +14,18 @@ El panel de un equipo pone delante lo que hace falta —el tipo, si llega a Inte
 
 Cablear no exige arrastrar: en «¿Cómo se conecta?» se elige «Con cable» y se pulsa el equipo de destino —con sus enchufes libres a la vista, o «Internet» para el WAN del router— y el cable entra por el primer enchufe libre; el mismo sitio dice a dónde va y permite desenchufarlo. El enchufe concreto se elige en «Detalles técnicos». El WiFi tiene un solo botón: «Conectar por WiFi», que enciende la radio si estaba apagada y se une a la red del router en un solo paso, y «Desconectar de la WiFi», que solo deja la red. El interruptor del WiFi es uno solo para las dos bandas: las bandas se explican, no se configuran. Los errores de esas acciones se leen junto al botón que los provoca, no en el aviso de arriba.
 
-La WiFi llega hasta donde llega: cada emisor dibuja en el lienzo dos círculos, el de 2,4 GHz (450 unidades del lienzo) y el de 5 GHz (270), y un equipo fuera de los dos no tiene WiFi y no puede unirse —si se aleja uno ya unido, conserva la red recordada pero deja de navegar, y su diagnóstico lo dice—. Los dos círculos caben casi enteros en el lienzo, así que la cobertura se ve, y el repetidor hace falta en cuanto un equipo se aleja. La banda la elige el equipo solo, como en casa: 5 GHz si llega y, si no, 2,4 GHz; el panel del cliente dice en qué banda quedó y a qué emisor se enganchó. El repetidor WiFi se coloca desde la paleta, se une solo al router cuando su centro cae dentro de algún círculo y repite las dos bandas con sus propios círculos, así que el paquete de un cliente lejano pasa por él antes de llegar al router; no da direcciones: los buzones los sigue repartiendo el router.
+La WiFi llega hasta donde llega: cada emisor dibuja en el lienzo sus dos círculos, el de 2,4 GHz (450 unidades del lienzo) y el de 5 GHz (270), y un equipo fuera de los dos no tiene WiFi y no puede unirse —si se aleja uno ya unido, conserva la red recordada pero deja de navegar, y su diagnóstico lo dice—. Los dos círculos caben casi enteros en el lienzo, así que la cobertura se ve, y el repetidor hace falta en cuanto un equipo se aleja. En las casas de «Proyectos», además, las paredes recortan ese alcance (véase *Paredes*). La banda la elige el equipo solo, como en casa: 5 GHz si llega y, si no, 2,4 GHz; el panel del cliente dice en qué banda quedó y a qué emisor se enganchó. El repetidor WiFi se coloca desde la paleta, se une solo al router cuando su centro cae dentro de algún círculo y repite las dos bandas con sus propios círculos, así que el paquete de un cliente lejano pasa por él antes de llegar al router; no da direcciones: los buzones los sigue repartiendo el router.
 
 La primera vez que se abre la aplicación aparece una bienvenida que explica qué es Net-Lab en tres pasos y ofrece el primer desafío; se recuerda en el navegador, no vuelve a salir y nunca se abre encima de un enlace de caso. La barra superior deja una sola acción principal, `Desafíos`, con `Deshacer` y `Rehacer` al lado y el resto —`Diccionario de redes`, `Cómo funciona`, `Cargar ejemplo`, `Vaciar laboratorio`, `Abrir caso` y `Compartir caso`— dentro de `Más opciones`, un menú que se abre con Enter o Espacio, se recorre con las flechas y se cierra con Escape. El diccionario reúne en un solo diálogo todas las analogías del panel, con la temática de correos y las ventajas y desventajas de cada banda, cada concepto plegado y en el idioma en pantalla. Los objetivos de cada nivel se leen como pasos numerados, con su palabra visible («Conseguido», «Estás aquí» en el primero que queda, «Pendiente» en el resto) y una línea de qué se practica en ese nivel, tanto en la franja como en su tarjeta. La franja es compacta y plegable, y usa todo el ancho de la ventana (véase *El panel del nivel*).
 
-**Estado:** en construcción sobre una especificación cerrada. Dominio y UI funcionando, con 1000 tests en verde.
+**Estado:** en construcción sobre una especificación cerrada. Dominio y UI funcionando, con 1074 tests en verde.
 
 ## Uso en el aula
 
 ```
 pnpm install
 pnpm dev        # laboratorio en http://localhost:5173
-pnpm test       # 1000 tests: dominio, estado de UI, animación, casos y niveles
+pnpm test       # 1074 tests: dominio, estado de UI, animación, casos y niveles
 pnpm build      # estático listo para publicar
 ```
 
@@ -59,7 +59,7 @@ Los objetivos son fichas pequeñas de una línea que se reparten por todo el anc
 
 ## Proyectos: la red de una casa
 
-La categoría «Proyectos» son tres desafíos más —«El piso de estudiantes» (fácil), «La casa familiar» (medio) y «La casa con oficina» (difícil)— en los que no se monta un aula desde cero, sino la red de una casa entera sobre un plano cenital con sus habitaciones y sus muebles: el sofá y la Smart TV del salón, las camas de los dormitorios, los escritorios del estudio y de la oficina, la encimera de la cocina, la bañera del baño y los árboles del jardín. El plano es decorativo: no atenúa la WiFi ni se guarda, y los círculos de cobertura y las distancias son los del resto de la aplicación.
+La categoría «Proyectos» son tres desafíos más —«El piso de estudiantes» (fácil), «La casa familiar» (medio) y «La casa con oficina» (difícil)— en los que no se monta un aula desde cero, sino la red de una casa entera sobre un plano cenital con sus habitaciones, sus muebles y sus paredes: el sofá y la Smart TV del salón, las camas de los dormitorios, los escritorios del estudio y de la oficina, la encimera de la cocina, la bañera del baño y los árboles del jardín. Las habitaciones y los muebles son decorativos —no se guardan ni afectan a nada—; las paredes sí cuentan, y restan alcance a la WiFi (véase *Paredes*).
 
 Lo que cambia en un proyecto es que **los equipos del plano no se mueven**: el nodo Internet, el router y todos los equipos que trae el nivel llevan un candado, no se pueden arrastrar ni borrar, y solo se configuran. Lo que añade el alumnado —el switch, el repetidor, los cables— sí se mueve. Por eso la única salida de cada casa es la que la casa pide: en el piso de estudiantes, el cable de la fibra al WAN y unirse a la WiFi; en la casa familiar, cablear el estudio y colocar un repetidor para el dormitorio del fondo, que queda fuera del alcance del router; y en la casa con oficina, un switch, porque los cinco PCs de sobremesa no caben en los cuatro puertos del router, y un repetidor, porque el móvil del jardín tampoco llega. El objetivo es siempre el mismo: que naveguen todos los equipos conectables de la casa.
 
@@ -72,6 +72,12 @@ Cada casa se valora de una a tres estrellas, y solo las casas: los diecisiete de
 Las estrellas se ven en la cabecera del panel del nivel como ★★☆ y, al lado, en palabras («2 de 3 estrellas»): nunca son solo un símbolo ni solo un color, y siguen a la vista cuando el panel está plegado. Al superar una casa, el aviso dice las estrellas conseguidas y, si son menos de tres, qué falta para la siguiente: cumplir los objetivos de buen diseño o no pasarse de material.
 
 La mejor marca de cada casa se guarda con el resto del progreso, en este navegador: se sube en cuanto el laboratorio gana más estrellas y nunca baja, así que repetir una casa ya resuelta no borra lo conseguido. La tarjeta de cada casa en «Desafíos» muestra esa mejor marca, y las casas que aún no tienen ninguna no muestran estrellas. Un progreso guardado antes de que existieran las estrellas se sigue leyendo tal cual, y una marca inválida se descarta al cargar.
+
+### Paredes
+
+Las tres casas traen sus paredes: las exteriores y las interiores, con un hueco en cada puerta. Una pared resta alcance a la WiFi, y lo hace distinto en cada banda: cada pared que la señal atraviesa se lleva un **20 % del alcance de 2,4 GHz** y un **35 % del de 5 GHz**. Así, dos paredes dejan el 2,4 GHz en unos 288 de los 450 y el 5 GHz en unos 114 de los 270, que es la razón de que el 2,4 GHz llegue más lejos dentro de casa. Una puerta —un hueco entre dos paredes— no resta nada: la señal pasa por ella sin coste. El repetidor también las paga: su enlace con el router y su propia cobertura se miden con la misma regla.
+
+Las paredes son del laboratorio: se guardan en este navegador y viajan en el caso exportado, y el alumnado no puede crearlas, moverlas ni borrarlas. Solo las traen las tres casas: los diecisiete desafíos clásicos y el modo libre siguen exactamente como estaban. Las casas están recolocadas para que, con las paredes, cada lección siga en pie: el piso de estudiantes se resuelve sin material, la casa familiar necesita un repetidor para el dormitorio del fondo y la casa con oficina un switch para los cinco PCs y un repetidor para el móvil del jardín.
 
 ## Publicación
 

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useI18n } from '../../i18n/LanguageProvider';
+import type { Wall } from '../../domain/types';
 import type { FloorPlan, FloorPlanRect, FurnitureKind } from '../floorPlans';
 
 /**
@@ -51,6 +52,34 @@ export function FloorPlanLayer({ plan }: { plan: FloorPlan }) {
           />
           {detailOf(piece.kind, piece.rect)}
         </g>
+      ))}
+    </g>
+  );
+}
+
+/**
+ * The walls of a lab (D101, D105): solid lines of the plan, drawn right after the decorative
+ * rooms of D85 and before the cables, so a wall is under everything that carries the exercise.
+ *
+ * They are the only thing of the plan that is not decoration — they take the reach away from
+ * the WiFi — but they are drawn like the rest: one `<g>` with `pointer-events="none"` and
+ * `aria-hidden="true"`, and nothing inside it with a role, a tab stop or a title. The student
+ * cannot create, move or delete a wall, so there is nothing here to announce (D101).
+ */
+export function WallsLayer({ walls }: { walls: readonly Wall[] }) {
+  if (walls.length === 0) return null;
+
+  return (
+    <g className="walls" pointerEvents="none" aria-hidden="true">
+      {walls.map((wall, index) => (
+        <line
+          key={`wall-${index}`}
+          className="wall"
+          x1={wall.x1}
+          y1={wall.y1}
+          x2={wall.x2}
+          y2={wall.y2}
+        />
       ))}
     </g>
   );

@@ -56,12 +56,29 @@ export interface RouterSettings {
   wanIp: string | null;
 }
 
+/**
+ * A wall of the plan of a lab (S120, D101): one segment in the units of the canvas, 1240×800.
+ * The walls are data of a lab, never something the student edits: no action of the reducer
+ * creates, moves or deletes one, and every mutation carries them untouched.
+ */
+export interface Wall {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
 export interface Lab {
   devices: Device[];
   links: Link[];
   router: RouterSettings | null;
   /** Monotonic counter used for ids, MAC addresses and device numbering. */
   seq: number;
+  /**
+   * The walls of the plan (D101), absent in every lab that has no plan: a classic challenge, the
+   * free mode, the example. Only the `startLab` of a project brings them (S122).
+   */
+  walls?: Wall[];
 }
 
 /** Raw values a message interpolates, so the UI can build the sentence in any language. */
@@ -235,3 +252,12 @@ export const MAX_DEVICES = 20;
 
 /** Upper bound of a device name (S47), so every lab the app can build can also be exported. */
 export const MAX_NAME_LENGTH = 40;
+
+/** Upper bound of the walls of a plan (D102), so the saved lab and the case payload stay small. */
+export const MAX_WALLS = 64;
+
+/**
+ * The canvas the walls are written in, in viewBox units (D102). It mirrors `CANVAS` of
+ * `src/ui/geometry.ts`, which the domain may not import: a test keeps both numbers in step.
+ */
+export const WALL_BOUNDS = { width: 1240, height: 800 };

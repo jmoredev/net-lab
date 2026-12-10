@@ -2,13 +2,18 @@ import type { LevelId } from '../domain/levels';
 import type { UiKey } from '../i18n/types';
 
 /**
- * The decorations of a project level (D85, S104, S106): interface data and nothing else.
+ * The decorative plan of a project level (D85, S104, D105, S106): interface data and nothing else.
  *
  * A plan is what the canvas draws behind the devices to show the house the student is wiring —
  * the rooms with their names and a few simple pieces of furniture. It takes no part in the
- * simulation: it changes no coverage, it is not part of the `Lab`, it is not saved and it does
- * not travel in a case, so `labSchema`, `case.ts` and storage stay as they are. The walls that
- * would attenuate the WiFi are a later PR, on purpose (S106).
+ * simulation: it changes no coverage, it is not part of the `Lab`, it is not saved and it does not
+ * travel in a case, so `labSchema`, `case.ts` and storage stay as they are.
+ *
+ * The rooms are the spaces between the walls the lab carries (D107): the walls of the three
+ * houses live in `src/domain/levels.ts`, they weaken the WiFi per band (D103) and the canvas draws
+ * them over this layer (D105). A room of a plan is therefore exactly one of those spaces, which
+ * is why the rectangles below share their edges with the segments of `FLAT_WALLS`,
+ * `FAMILY_WALLS` and `OFFICE_WALLS`: a door is a gap in a wall, never a room of its own.
  *
  * The three houses of S109 are the only levels with a plan; a level without one draws no layer at
  * all, which is what leaves the seventeen classic challenges exactly as they were.
@@ -52,100 +57,108 @@ export interface FloorPlan {
 }
 
 /**
- * The plans, by level (D85, S109). Only the three houses of «Proyectos» have one; the seventeen
- * classic challenges keep drawing a bare canvas exactly as before, and `floorPlanOf` answers
- * `undefined` for all of them.
+ * The plans, by level (D85, S109, D107). Only the three houses of «Proyectos» have one; the
+ * seventeen classic challenges keep drawing a bare canvas exactly as before, and `floorPlanOf`
+ * answers `undefined` for all of them.
  *
- * The plans are drawn under the devices, so the coordinates follow the rooms those devices stand
- * in (`src/domain/levels.ts` writes them with the distances of each lesson): the TV of every house
- * is in its living room, the desktops in the study or the office, the beds in the bedrooms, the
- * trees in the garden. Nothing here is measured by the simulation, so walls are only a drawing
- * (S106).
+ * The plans are drawn under the devices, so the coordinates follow the walls of the lab and the
+ * rooms those devices stand in (`src/domain/levels.ts` writes them with the distances of each
+ * lesson): the TV of every house is in its living room, the desktops in the study or the office,
+ * the beds in the bedrooms, the trees in the garden. Every device of a start lab stands inside one
+ * of these rectangles, and the router of each house stands in the hall, the corridor the plan
+ * gives it.
  */
 const FLOOR_PLANS: Readonly<Partial<Record<LevelId, FloorPlan>>> = {
-  // 18 «El piso de estudiantes»: three rooms on the top row, the two bedrooms and the bathroom
-  // under them. The router stands in the hall, between the kitchen and the living room.
+  // 18 «El piso de estudiantes»: the kitchen and the living room above, the hall across the
+  // middle, and the two bedrooms with the bathroom below. The router stands in the hall, between
+  // the doors of the kitchen and the living room.
   'el-piso-de-estudiantes': {
     rooms: [
-      { id: 'kitchen', name: 'room.cocina', rect: { x: 40, y: 120, width: 400, height: 350 } },
-      { id: 'hall', name: 'room.entrada', rect: { x: 460, y: 120, width: 300, height: 350 } },
-      { id: 'living', name: 'room.salon', rect: { x: 780, y: 120, width: 420, height: 350 } },
-      { id: 'bedroom-front', name: 'room.dormitorio', rect: { x: 40, y: 490, width: 480, height: 280 } },
-      { id: 'bathroom', name: 'room.bano', rect: { x: 540, y: 490, width: 180, height: 280 } },
-      { id: 'bedroom-back', name: 'room.dormitorio', rect: { x: 740, y: 490, width: 460, height: 280 } },
+      { id: 'kitchen', name: 'room.cocina', rect: { x: 24, y: 104, width: 446, height: 276 } },
+      { id: 'living', name: 'room.salon', rect: { x: 470, y: 104, width: 746, height: 276 } },
+      { id: 'hall', name: 'room.entrada', rect: { x: 24, y: 380, width: 1192, height: 160 } },
+      { id: 'bedroom-front', name: 'room.dormitorio', rect: { x: 24, y: 540, width: 446, height: 236 } },
+      { id: 'bathroom', name: 'room.bano', rect: { x: 470, y: 540, width: 220, height: 236 } },
+      { id: 'bedroom-back', name: 'room.dormitorio', rect: { x: 690, y: 540, width: 526, height: 236 } },
     ],
     furniture: [
       // The living room: the sofa facing the smart TV, and a low table.
-      { kind: 'sofa', rect: { x: 800, y: 140, width: 260, height: 60 } },
-      { kind: 'table', rect: { x: 1060, y: 210, width: 110, height: 110 } },
-      // The kitchen: the wall counter and the table the phone stands on.
-      { kind: 'counter', rect: { x: 60, y: 140, width: 340, height: 70 } },
-      { kind: 'table', rect: { x: 100, y: 380, width: 140, height: 70 } },
+      { kind: 'sofa', rect: { x: 500, y: 140, width: 260, height: 60 } },
+      { kind: 'table', rect: { x: 620, y: 200, width: 110, height: 110 } },
+      // The kitchen: the wall counter and the table of the phone.
+      { kind: 'counter', rect: { x: 40, y: 120, width: 340, height: 70 } },
+      { kind: 'table', rect: { x: 120, y: 270, width: 140, height: 70 } },
       // The hall: the small table where the fibre arrives.
-      { kind: 'table', rect: { x: 640, y: 150, width: 100, height: 70 } },
-      // Both bedrooms: a bed and a desk each, plus the bathtub of the bathroom.
-      { kind: 'bed', rect: { x: 60, y: 540, width: 160, height: 180 } },
-      { kind: 'desk', rect: { x: 260, y: 660, width: 140, height: 70 } },
-      { kind: 'bed', rect: { x: 980, y: 540, width: 170, height: 180 } },
-      { kind: 'desk', rect: { x: 760, y: 660, width: 150, height: 70 } },
-      { kind: 'bathtub', rect: { x: 560, y: 540, width: 140, height: 180 } },
+      { kind: 'table', rect: { x: 700, y: 440, width: 100, height: 70 } },
+      // The two bedrooms with their bed and their desk, and the bathtub of the bathroom.
+      { kind: 'bed', rect: { x: 40, y: 560, width: 150, height: 190 } },
+      { kind: 'desk', rect: { x: 200, y: 700, width: 140, height: 60 } },
+      { kind: 'bed', rect: { x: 1040, y: 560, width: 150, height: 180 } },
+      { kind: 'desk', rect: { x: 720, y: 690, width: 150, height: 70 } },
+      { kind: 'bathtub', rect: { x: 500, y: 560, width: 140, height: 180 } },
     ],
   },
-  // 19 «La casa familiar»: the kitchen, the living room and the bathroom above, the back bedroom
-  // and the study below. The router, the TV and the console share the living room.
+  // 19 «La casa familiar»: the kitchen, the living room and the bathroom above, the hall across
+  // the middle, and the back bedroom and the study below. The router, the TV and the console
+  // share the living room.
   'la-casa-familiar': {
     rooms: [
-      { id: 'kitchen', name: 'room.cocina', rect: { x: 40, y: 120, width: 340, height: 340 } },
-      { id: 'living', name: 'room.salon', rect: { x: 400, y: 120, width: 560, height: 340 } },
-      { id: 'bathroom', name: 'room.bano', rect: { x: 980, y: 120, width: 220, height: 340 } },
-      { id: 'bedroom', name: 'room.dormitorio', rect: { x: 40, y: 480, width: 560, height: 290 } },
-      { id: 'study', name: 'room.estudio', rect: { x: 620, y: 480, width: 580, height: 290 } },
+      { id: 'kitchen', name: 'room.cocina', rect: { x: 24, y: 104, width: 396, height: 276 } },
+      { id: 'living', name: 'room.salon', rect: { x: 420, y: 104, width: 520, height: 276 } },
+      { id: 'bathroom', name: 'room.bano', rect: { x: 940, y: 104, width: 276, height: 276 } },
+      { id: 'hall', name: 'room.entrada', rect: { x: 24, y: 380, width: 1192, height: 160 } },
+      { id: 'bedroom', name: 'room.dormitorio', rect: { x: 24, y: 540, width: 596, height: 236 } },
+      { id: 'study', name: 'room.estudio', rect: { x: 620, y: 540, width: 596, height: 236 } },
     ],
     furniture: [
       // The kitchen, with its counter and its table.
-      { kind: 'counter', rect: { x: 60, y: 140, width: 300, height: 70 } },
-      { kind: 'table', rect: { x: 120, y: 340, width: 120, height: 90 } },
-      // The living room: the sofa facing the smart TV, with the console beside it.
-      { kind: 'sofa', rect: { x: 420, y: 140, width: 240, height: 70 } },
-      { kind: 'table', rect: { x: 430, y: 330, width: 120, height: 110 } },
+      { kind: 'counter', rect: { x: 40, y: 120, width: 300, height: 70 } },
+      { kind: 'table', rect: { x: 120, y: 270, width: 120, height: 90 } },
+      // The living room: the sofa facing the smart TV, and the table of the console.
+      { kind: 'sofa', rect: { x: 440, y: 120, width: 240, height: 60 } },
+      { kind: 'table', rect: { x: 500, y: 300, width: 120, height: 80 } },
       // The bathroom, with its bathtub.
-      { kind: 'bathtub', rect: { x: 1000, y: 140, width: 140, height: 180 } },
-      // The back bedroom: the bed and the desk of the laptop and the phone.
-      { kind: 'bed', rect: { x: 40, y: 520, width: 150, height: 200 } },
-      { kind: 'desk', rect: { x: 240, y: 680, width: 140, height: 70 } },
+      { kind: 'bathtub', rect: { x: 960, y: 120, width: 140, height: 180 } },
+      // The back bedroom: the bed, and the desk of the laptop and the phone.
+      { kind: 'bed', rect: { x: 40, y: 560, width: 150, height: 190 } },
+      { kind: 'desk', rect: { x: 360, y: 680, width: 140, height: 70 } },
       // The study: one desk per PC and the table of the printer.
-      { kind: 'desk', rect: { x: 880, y: 520, width: 200, height: 70 } },
-      { kind: 'desk', rect: { x: 1020, y: 520, width: 160, height: 70 } },
-      { kind: 'table', rect: { x: 680, y: 660, width: 140, height: 60 } },
+      { kind: 'desk', rect: { x: 960, y: 660, width: 220, height: 70 } },
+      { kind: 'table', rect: { x: 680, y: 700, width: 140, height: 60 } },
     ],
   },
-  // 20 «La casa con oficina»: living room, kitchen and office on the top row; the two bedrooms and
-  // the garden below. The garden phone is the one client the plan leaves out of reach.
+  // 20 «La casa con oficina»: the living room, the office and the kitchen above, the hall across
+  // the middle, and the two bedrooms and the garden below. The garden phone is the one client the
+  // plan leaves out of reach of the router.
   'la-casa-con-oficina': {
     rooms: [
-      { id: 'living', name: 'room.salon', rect: { x: 40, y: 120, width: 380, height: 340 } },
-      { id: 'kitchen', name: 'room.cocina', rect: { x: 420, y: 120, width: 220, height: 340 } },
-      { id: 'office', name: 'room.oficina', rect: { x: 640, y: 120, width: 560, height: 340 } },
-      { id: 'bedroom-office', name: 'room.dormitorio', rect: { x: 40, y: 480, width: 360, height: 290 } },
-      { id: 'bedroom-back', name: 'room.dormitorio', rect: { x: 420, y: 480, width: 360, height: 290 } },
-      { id: 'garden', name: 'room.jardin', rect: { x: 800, y: 480, width: 400, height: 290 } },
+      { id: 'living', name: 'room.salon', rect: { x: 40, y: 90, width: 640, height: 270 } },
+      { id: 'office', name: 'room.oficina', rect: { x: 680, y: 90, width: 300, height: 270 } },
+      { id: 'kitchen', name: 'room.cocina', rect: { x: 980, y: 90, width: 180, height: 270 } },
+      { id: 'hall', name: 'room.entrada', rect: { x: 40, y: 360, width: 1120, height: 160 } },
+      { id: 'bedroom-office', name: 'room.dormitorio', rect: { x: 40, y: 520, width: 360, height: 250 } },
+      { id: 'bedroom-back', name: 'room.dormitorio', rect: { x: 400, y: 520, width: 300, height: 250 } },
+      { id: 'garden', name: 'room.jardin', rect: { x: 700, y: 520, width: 460, height: 250 } },
     ],
     furniture: [
-      // The kitchen and the living room, with the sofa and the smart TV.
-      { kind: 'counter', rect: { x: 440, y: 140, width: 180, height: 70 } },
-      { kind: 'table', rect: { x: 460, y: 320, width: 140, height: 100 } },
-      { kind: 'sofa', rect: { x: 160, y: 140, width: 200, height: 60 } },
-      // The office: one desk per PC and the table of the printer.
-      { kind: 'desk', rect: { x: 660, y: 250, width: 480, height: 70 } },
-      { kind: 'desk', rect: { x: 660, y: 360, width: 300, height: 70 } },
+      // The living room, with the sofa and the smart TV.
+      { kind: 'sofa', rect: { x: 240, y: 110, width: 220, height: 60 } },
+      { kind: 'table', rect: { x: 300, y: 240, width: 120, height: 90 } },
+      // The kitchen, with its counter and its table.
+      { kind: 'counter', rect: { x: 1000, y: 100, width: 140, height: 70 } },
+      { kind: 'table', rect: { x: 1000, y: 260, width: 120, height: 70 } },
+      // The office: the long desk of the three PCs, between the two rows of devices.
+      { kind: 'desk', rect: { x: 690, y: 200, width: 230, height: 35 } },
+      // The hall: the small table where the fibre arrives.
+      { kind: 'table', rect: { x: 520, y: 430, width: 90, height: 70 } },
       // Both bedrooms, with their bed and their desk.
-      { kind: 'bed', rect: { x: 60, y: 560, width: 150, height: 180 } },
-      { kind: 'desk', rect: { x: 240, y: 660, width: 140, height: 70 } },
-      { kind: 'bed', rect: { x: 440, y: 560, width: 150, height: 180 } },
-      { kind: 'desk', rect: { x: 620, y: 660, width: 140, height: 70 } },
+      { kind: 'bed', rect: { x: 60, y: 660, width: 150, height: 110 } },
+      { kind: 'desk', rect: { x: 200, y: 660, width: 140, height: 70 } },
+      { kind: 'bed', rect: { x: 420, y: 660, width: 150, height: 110 } },
+      { kind: 'desk', rect: { x: 580, y: 690, width: 110, height: 70 } },
       // The garden: two trees.
-      { kind: 'tree', rect: { x: 820, y: 520, width: 90, height: 90 } },
-      { kind: 'tree', rect: { x: 940, y: 680, width: 80, height: 80 } },
+      { kind: 'tree', rect: { x: 740, y: 560, width: 90, height: 90 } },
+      { kind: 'tree', rect: { x: 1020, y: 620, width: 80, height: 80 } },
     ],
   },
 };
