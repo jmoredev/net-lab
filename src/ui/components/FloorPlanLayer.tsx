@@ -1,7 +1,13 @@
 import type { ReactNode } from 'react';
 import { useI18n } from '../../i18n/LanguageProvider';
 import type { Wall } from '../../domain/types';
-import type { FloorPlan, FloorPlanRect, FurnitureKind } from '../floorPlans';
+import {
+  ROOM_NAME_FONT,
+  roomNamePosition,
+  type FloorPlan,
+  type FloorPlanRect,
+  type FurnitureKind,
+} from '../floorPlans';
 
 /**
  * The decorative plan of a project level (D85): the rooms with their names and the furniture,
@@ -13,9 +19,6 @@ import type { FloorPlan, FloorPlanRect, FurnitureKind } from '../floorPlans';
  * the cables and the coverage circles are (S106).
  */
 
-/** Where the name of a room starts inside it, and how big it is, in viewBox units. */
-const ROOM_NAME_INSET = 18;
-const ROOM_NAME_FONT = 20;
 /** Radius of the corners of a room and of a piece of furniture, in viewBox units. */
 const ROOM_RADIUS = 10;
 const FURNITURE_RADIUS = 6;
@@ -25,19 +28,24 @@ export function FloorPlanLayer({ plan }: { plan: FloorPlan }) {
 
   return (
     <g className="floor-plan" pointerEvents="none" aria-hidden="true">
-      {plan.rooms.map((room) => (
-        <g key={room.id} className="floor-plan__room" data-room={room.id}>
-          <rect className="floor-plan__room-area" {...room.rect} rx={ROOM_RADIUS} />
-          <text
-            className="floor-plan__room-name"
-            x={room.rect.x + ROOM_NAME_INSET}
-            y={room.rect.y + ROOM_NAME_INSET + ROOM_NAME_FONT}
-            fontSize={ROOM_NAME_FONT}
-          >
-            {t(room.name)}
-          </text>
-        </g>
-      ))}
+      {plan.rooms.map((room) => {
+        // T5 of S125: the name sits in the corner the room declares, the top-left one by default.
+        const name = roomNamePosition(room);
+        return (
+          <g key={room.id} className="floor-plan__room" data-room={room.id}>
+            <rect className="floor-plan__room-area" {...room.rect} rx={ROOM_RADIUS} />
+            <text
+              className="floor-plan__room-name"
+              x={name.x}
+              y={name.y}
+              fontSize={ROOM_NAME_FONT}
+              textAnchor={name.textAnchor}
+            >
+              {t(room.name)}
+            </text>
+          </g>
+        );
+      })}
 
       {plan.furniture.map((piece, index) => (
         <g

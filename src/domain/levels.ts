@@ -459,11 +459,18 @@ const AT = {
   // one wall (2,4 GHz arrives at 360). The five desktops have no radio and go by cable: 220 to
   // 528 away, which is the office and the two bedrooms. The repeater of `officeRepeater`, in the
   // hall, joins the router (291, one wall) and puts the garden phone on the network (234).
+  //
+  // T5 of S125: the printer of the office stood on the top-left corner of its room and the PC-1 on
+  // the top-right one, so «Oficina» was written under the printer. The PC-1 slid 22 units down the
+  // same column — 132, the first y whose box clears the 20 units of the name below the 18 of the
+  // inset — and the room keeps its word in the free top-right corner: it is 357 away from the
+  // router now, through the same office wall, and it goes by cable exactly as before, because a
+  // desktop has no radio (D103, D107).
   officeRouter: { x: 480, y: 240 },
   officeTv: { x: 120, y: 140 },
   officeConsole: { x: 120, y: 270 },
   officePrinter: { x: 700, y: 110 },
-  officeDesktopFirst: { x: 820, y: 110 },
+  officeDesktopFirst: { x: 820, y: 132 },
   officeDesktopSecond: { x: 820, y: 240 },
   officeDesktopThird: { x: 700, y: 240 },
   officeDesktopBedroom: { x: 60, y: 560 },
@@ -476,7 +483,7 @@ const AT = {
   // the router stands in the living room. The bedroom at the end of the row is the lesson: the
   // laptop is 370 away — inside the 450 of 2,4 GHz, so the distance alone would reach it — and its
   // signal pays for two walls of the row, which leave 288, so the walls are what take the WiFi
-  // away and not the distance. The phone of the same bedroom is 561 away, out by its distance as
+  // away and not the distance. The phone of the same bedroom is 562 away, out by its distance as
   // well. The desktop of the living room has no radio at all and goes by cable, and the TV, 125
   // away, is a WiFi client the student may choose to cable (D90, D113). The repeater of
   // `grandparentsRepeater`, in the kitchen, is the documented spot that works: it joins the router
@@ -491,9 +498,18 @@ const AT = {
   // living room, because the 22 units of the caption and the 18 of its status tag no longer fit
   // between the two rows of the room. The desktop took the place the router left, and the distances
   // of the lesson are the ones written above with the new position.
-  grandparentsRouter: { x: 80, y: 216 },
-  grandparentsTv: { x: 170, y: 130 },
-  grandparentsDesktop: { x: 48, y: 120 },
+  //
+  // T5 of S125: the living room was packed in three corners — the desktop on the top-left one, the
+  // TV on the top-right one and the caption of the router across the bottom — so «Salón» was drawn
+  // under them. The 88 units of a box and the 152 of the English «Living room» need the whole
+  // 122–142 band of the room free, so the two clients take the row under it and the router clears
+  // that row: the desktop 23 units down, the TV 13 and the router 15. The distances of the lesson
+  // are the ones written above with the new positions — 94 to the desktop, 125 to the TV, 370 to
+  // the laptop through its two walls and 562 to the phone — and the kitchen repeater still joins
+  // the router (250 through one wall) and still covers both devices of the far bedroom.
+  grandparentsRouter: { x: 80, y: 231 },
+  grandparentsTv: { x: 170, y: 143 },
+  grandparentsDesktop: { x: 48, y: 143 },
   grandparentsPrinter: { x: 300, y: 110 },
   grandparentsLaptop: { x: 450, y: 220 },
   grandparentsPhone: { x: 640, y: 180 },
@@ -506,9 +522,17 @@ const AT = {
   // needed: every client of the flat is inside the reach of the router with the walls of
   // `SHARED_FLAT_WALLS`. The console of the first bedroom is 256 away — inside the 270 of 5 GHz
   // by distance — and behind the wall of its bedroom, so only 2,4 GHz arrives: the device the
-  // walls change (D103). The laptop of the middle bedroom stands 163 away behind a solid piece of
+  // walls change (D103). The laptop of the middle bedroom stands 162 away behind a solid piece of
   // the same wall and keeps 5 GHz; the laptop and the phone of the third bedroom pay for one wall
   // each, at 189 and 313, and stay on 2,4 GHz.
+  //
+  // T5 of S125: the laptop of the middle bedroom stood at the top-left corner of its room, with
+  // its caption and its status tag written over the top of the bedroom below, so the «Dormitorio»
+  // of the third bedroom had no free corner. It moved 16 units left and 44 up, to the top of its
+  // own room, and both bedrooms write their name in the top-right corner: the box of the laptop
+  // clears that corner of its own room, and its caption and its tag end 16 units above the word of
+  // the bedroom below (522 against 538). The laptop is 162 away from the router through the same
+  // solid piece of the wall, still on 5 GHz (D103, D112).
   sharedFlatRouter: { x: 620, y: 460 },
   sharedFlatDesktopFirst: { x: 280, y: 220 },
   sharedFlatDesktopSecond: { x: 400, y: 220 },
@@ -518,7 +542,7 @@ const AT = {
   sharedFlatTv: { x: 400, y: 340 },
   sharedFlatPrinter: { x: 520, y: 340 },
   sharedFlatConsole: { x: 780, y: 260 },
-  sharedFlatLaptopFirst: { x: 780, y: 430 },
+  sharedFlatLaptopFirst: { x: 764, y: 386 },
   sharedFlatLaptopSecond: { x: 780, y: 560 },
   sharedFlatPhone: { x: 900, y: 600 },
 } satisfies Record<string, Point>;
