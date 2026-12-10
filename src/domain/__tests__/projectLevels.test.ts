@@ -20,12 +20,13 @@ function levelOf(id: string): Level {
 }
 
 describe('the project category (D83)', () => {
-  it('is declared by the three houses and by no classic challenge', () => {
+  it('is declared by the houses and by no classic challenge', () => {
     const projects = LEVELS.filter((level) => level.category === 'project').map((level) => level.id);
     expect(projects).toEqual([
       'el-piso-de-estudiantes',
       'la-casa-familiar',
       'la-casa-con-oficina',
+      'la-casa-de-los-abuelos',
     ]);
     // The seventeen challenges before the houses keep behaving exactly as they did (D83, D87).
     for (const level of LEVELS.filter((level) => level.category !== 'project')) {
@@ -35,8 +36,8 @@ describe('the project category (D83)', () => {
     for (const level of LEVELS.filter((level) => level.category === 'project')) {
       expect(level.order, level.id).toBeGreaterThanOrEqual(18);
     }
-    // They are the last three ids of the union, appended after the seventeen of the walk.
-    expect(LEVEL_IDS.slice(-3)).toEqual(projects);
+    // They are the last four ids of the union, appended after the seventeen of the walk.
+    expect(LEVEL_IDS.slice(-4)).toEqual(projects);
   });
 
   it('tells a project from a classic challenge in one shared place (D89, R3-003)', () => {

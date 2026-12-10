@@ -1,17 +1,20 @@
 /**
- * D87, S109 and D107: the three houses of «Proyectos».
+ * D87, S109, D107 and D109: the houses of «Proyectos».
  *
- * The flat of students, the family house and the house with an office are levels like any other —
- * a plain `Lab` and a list of goals — but they hand over a whole house: the devices are fixed, so
- * the only thing a student may do is configure them (D84). They start plugged into nothing: the
- * router has no WAN cable, its WiFi is on and every client carries its radio on and no join.
+ * The flat of students, the family house, the house with an office and the house of the
+ * grandparents are levels like any other — a plain `Lab` and a list of goals — but they hand over a
+ * whole house: the devices are fixed, so the only thing a student may do is configure them (D84).
+ * They start plugged into nothing: the router has no WAN cable, its WiFi is on and every client
+ * carries its radio on and no join.
  *
  * The layouts are the lesson of each house, so this file pins the numbers the coverage claims rest
  * on, now with the walls of the plan (D107, S122): every client of the flat inside the reach of
  * the router with no material at all; the back bedroom of the family house out of it and inside
- * the reach of one repeater; and the five desktops of the house with an office asking for more
- * sockets than the router has, with the garden phone out of reach. Each house also proves that
- * its walls are not a drawing: the same lab without them answers something else.
+ * the reach of one repeater; the five desktops of the house with an office asking for more sockets
+ * than the router has, with the garden phone out of reach; and the long house of the grandparents,
+ * whose bedroom laptop is out of the WiFi because of the walls and not because of the distance
+ * (D111). Each house also proves that its walls are not a drawing: the same lab without them
+ * answers something else.
  */
 import { describe, expect, it } from 'vitest';
 import { WIFI_RANGE, isCovered, repeaterUplink, wallsBetween, wifiLinkFor } from '../coverage';
@@ -39,8 +42,13 @@ import {
 /** The levels as the domain builds them with no language at hand, which is English (D44). */
 const LEVELS = levelsIn();
 
-/** The three houses of S109, in the order they were appended. */
-const HOUSES = ['el-piso-de-estudiantes', 'la-casa-familiar', 'la-casa-con-oficina'] as const;
+/** The houses of S109 and D109, in the order they were appended. */
+const HOUSES = [
+  'el-piso-de-estudiantes',
+  'la-casa-familiar',
+  'la-casa-con-oficina',
+  'la-casa-de-los-abuelos',
+] as const;
 
 /** The seventeen classic challenges are not houses: they are named here to be excluded. */
 const CLASSIC = LEVELS.filter((level) => !(HOUSES as readonly string[]).includes(level.id));
@@ -86,11 +94,16 @@ function wallsOf(lab: Lab) {
   return lab.walls ?? [];
 }
 
-describe('the three houses are project levels (D83, D87, S109)', () => {
-  it('appends them after the seventeen classic challenges, with the difficulty of S109', () => {
+describe('the houses are project levels (D83, D87, S109, D109)', () => {
+  it('appends them after the seventeen classic challenges, with the difficulty of S109 and D109', () => {
     expect(HOUSES.map((id) => house(id).id)).toEqual([...HOUSES]);
-    expect(HOUSES.map((id) => house(id).order)).toEqual([18, 19, 20]);
-    expect(HOUSES.map((id) => house(id).difficulty)).toEqual(['easy', 'medium', 'hard']);
+    expect(HOUSES.map((id) => house(id).order)).toEqual([18, 19, 20, 21]);
+    expect(HOUSES.map((id) => house(id).difficulty)).toEqual([
+      'easy',
+      'medium',
+      'hard',
+      'medium',
+    ]);
 
     // The seventeen challenges before them declare no category and keep their numbers (D83).
     expect(CLASSIC.map((level) => level.order)).toEqual(
@@ -269,6 +282,20 @@ describe('the walls of a house (D107, S122)', () => {
     expect(wifiLinkFor(wallless(start), printer)?.band).toBe('5');
     expect(isCovered(start, printer.position)).toBe(true);
   });
+
+  it('makes the walls matter in the grandparents house: the laptop of the bedroom is covered without them', () => {
+    const start = house('la-casa-de-los-abuelos').startLab;
+    const laptop = named(start, 'Laptop-1');
+    const router = routerOf(start);
+
+    // D111: the laptop of the far bedroom is inside the 2,4 GHz radius and behind the walls of the
+    // long row, so the distance would reach it and the walls do not (D103). The lesson is the
+    // walls alone, not the distance: without them the very same lab covers it.
+    expect(away(laptop.position, router.position)).toBeLessThanOrEqual(WIFI_RANGE['2.4'] - 30);
+    expect(wallsBetween(router.position, laptop.position, wallsOf(start))).toBeGreaterThanOrEqual(1);
+    expect(isCovered(wallless(start), laptop.position)).toBe(true);
+    expect(isCovered(start, laptop.position)).toBe(false);
+  });
 });
 
 describe('the layout of the flat of students (S109)', () => {
@@ -395,6 +422,91 @@ describe('the layout of the house with an office (S109)', () => {
     const repeater = withRepeater.devices[withRepeater.devices.length - 1];
     expect(repeaterUplink(withRepeater, repeater)).not.toBeNull();
     expect(isCovered(withRepeater, garden.position)).toBe(true);
+  });
+});
+
+describe('the layout of the grandparents house (D109, D111)', () => {
+  it('is a long house, with the router at one end and at least fourteen walls', () => {
+    const level = house('la-casa-de-los-abuelos');
+    const router = routerOf(level.startLab);
+    const walls = wallsOf(level.startLab);
+
+    // The fibre arrives at the living room, at the left end of the canvas, and the house reaches
+    // the other end: the long row of rooms and the corridor that runs under it (D111).
+    expect(router.position.x).toBeLessThan(200);
+    expect(Math.min(...walls.flatMap((wall) => [wall.x1, wall.x2]))).toBe(24);
+    expect(Math.max(...walls.flatMap((wall) => [wall.x1, wall.x2]))).toBe(1216);
+    // D111 asks for a house with many walls: at least fourteen segments.
+    expect(walls.length).toBeGreaterThanOrEqual(14);
+  });
+
+  it('puts the desktop of the living room on a cable and leaves the TV the choice', () => {
+    const start = house('la-casa-de-los-abuelos').startLab;
+    const router = routerOf(start);
+
+    // The computer of the living room has no radio at all: near the router, a cable is its only
+    // way out, and that is the «qué llevar por cable» half of the lesson (D111).
+    const desktop = named(start, 'PC-1');
+    expect(CAPABILITIES[desktop.kind].wifi).toBe(false);
+    expect(away(desktop.position, router.position)).toBeLessThan(WIFI_RANGE['5']);
+
+    // The smart TV is a WiFi client right there, so for it the cable is a choice of design and
+    // not the only way out (D113).
+    const tv = named(start, 'Smart TV-1');
+    expect(CAPABILITIES[tv.kind].wifi).toBe(true);
+    expect(isCovered(start, tv.position)).toBe(true);
+  });
+
+  it('leaves the far bedroom out of the router and inside one well-placed repeater', () => {
+    const start = house('la-casa-de-los-abuelos').startLab;
+    const router = routerOf(start);
+    const laptop = named(start, 'Laptop-1');
+    const phone = named(start, 'Smartphone-1');
+
+    for (const device of [laptop, phone]) {
+      expect(isCovered(start, device.position), device.name).toBe(false);
+      // Near enough for one repeater to bridge the two.
+      expect(away(device.position, router.position), device.name).toBeLessThan(
+        WIFI_RANGE['2.4'] * 2 - 100,
+      );
+    }
+
+    // The documented spot: the repeater halfway, in the kitchen. It joins the router through the
+    // wall of the living room and covers both devices of the far bedroom through one wall each.
+    const withRepeater = unwrap(addDevice(start, 'repeater', { x: 330, y: 230 }));
+    const repeater = withRepeater.devices[withRepeater.devices.length - 1];
+    expect(repeaterUplink(withRepeater, repeater)).not.toBeNull();
+    expect(isCovered(withRepeater, laptop.position)).toBe(true);
+    expect(isCovered(withRepeater, phone.position)).toBe(true);
+  });
+
+  it('is not solved by a repeater at the back of the house: it never joins the router (D111)', () => {
+    const start = house('la-casa-de-los-abuelos').startLab;
+    const router = routerOf(start);
+
+    // The first spot a student tries: the repeater inside the far bedroom, next to the laptop.
+    const inside = unwrap(addDevice(start, 'repeater', { x: 540, y: 280 }));
+    const repeater = inside.devices[inside.devices.length - 1];
+
+    // More than one reach away and behind two walls, so it has no uplink at all and the bedroom
+    // stays without a network.
+    expect(away(repeater.position, router.position)).toBeGreaterThan(WIFI_RANGE['2.4'] * 0.8);
+    expect(repeaterUplink(inside, repeater)).toBeNull();
+    expect(isCovered(inside, named(inside, 'Laptop-1').position)).toBe(false);
+    expect(isCovered(inside, named(inside, 'Smartphone-1').position)).toBe(false);
+  });
+
+  it('is not solved by a repeater next to the router: it joins and still stops short (D111)', () => {
+    const start = house('la-casa-de-los-abuelos').startLab;
+
+    // The other spot a student tries: the corridor, right under the living room. It joins the
+    // router through the wall of the corridor, and the bedroom is farther than its own reach.
+    const next = unwrap(addDevice(start, 'repeater', { x: 100, y: 400 }));
+    const repeater = next.devices[next.devices.length - 1];
+
+    expect(repeaterUplink(next, repeater)).not.toBeNull();
+    expect(isCovered(next, named(next, 'Laptop-1').position)).toBe(false);
+    expect(isCovered(next, named(next, 'Smartphone-1').position)).toBe(false);
   });
 });
 

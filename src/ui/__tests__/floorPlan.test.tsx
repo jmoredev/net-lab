@@ -22,8 +22,13 @@ import { floorPlanOf, type FloorPlan, type FloorPlanRect } from '../floorPlans';
 import { labReducer, labStateWith } from '../labReducer';
 import { startWithWelcomeSeen } from './storageSetup';
 
-/** The three houses of «Proyectos» (D87, S109): the only levels of the app with a plan. */
-const HOUSES = ['el-piso-de-estudiantes', 'la-casa-familiar', 'la-casa-con-oficina'] as const;
+/** The houses of «Proyectos» (D87, S109, D109): the only levels of the app with a plan. */
+const HOUSES = [
+  'el-piso-de-estudiantes',
+  'la-casa-familiar',
+  'la-casa-con-oficina',
+  'la-casa-de-los-abuelos',
+] as const;
 
 /** A plan of two rooms and two pieces of furniture, as T3 will write the real ones. */
 const PLAN: FloorPlan = {
@@ -131,9 +136,9 @@ describe('the floor plan layer (D85)', () => {
 });
 
 describe('the plans of this delivery (D85)', () => {
-  it('answers a plan for the three houses and none for the seventeen classic levels', () => {
-    // S109 fills the map of D85: the houses are the only levels played on a floor plan, so the
-    // seventeen challenges of the walk keep drawing a bare canvas exactly as they did.
+  it('answers a plan for the houses and none for the seventeen classic levels', () => {
+    // S109 and D109 fill the map of D85: the houses are the only levels played on a floor plan, so
+    // the seventeen challenges of the walk keep drawing a bare canvas exactly as they did.
     for (const id of LEVEL_IDS) {
       const expected = (HOUSES as readonly string[]).includes(id);
       expect(floorPlanOf(id), id)[expected ? 'toBeDefined' : 'toBeUndefined']();

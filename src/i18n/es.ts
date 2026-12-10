@@ -144,6 +144,9 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'room.oficina': 'Oficina',
   'room.bano': 'Baño',
   'room.jardin': 'Jardín',
+  // D109: el pasillo largo de la casa de los abuelos y su galería.
+  'room.pasillo': 'Pasillo',
+  'room.galeria': 'Galería',
 
   // Las dos bandas del WiFi (D69, D65): el rótulo del círculo y la fila del panel dicen lo mismo.
   'band.24': '2,4 GHz',
@@ -388,6 +391,11 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.la-casa-con-oficina.title': 'La casa con oficina',
   'levels.la-casa-con-oficina.brief':
     'Cinco PCs de sobremesa —tres en la oficina y uno en cada dormitorio— para los cuatro puertos del router, y el móvil del jardín fuera del alcance de la WiFi. Las paredes de la casa restan alcance, y la pared de la oficina deja la impresora en 2,4 GHz, que es la banda que mejor las atraviesa. Los equipos del plano no se mueven: solo se configuran. Monta la red de toda la casa.',
+  // D109 y D111: la casa alargada, con el router en un extremo y el dormitorio del fondo fuera de
+  // la WiFi por las paredes y no por la distancia.
+  'levels.la-casa-de-los-abuelos.title': 'La casa de los abuelos',
+  'levels.la-casa-de-los-abuelos.brief':
+    'La casa es larga y la fibra entra por el salón, en un extremo, donde está el router con la Smart TV y el ordenador de sobremesa. Las paredes restan alcance a la WiFi: cada una se lleva un 20 % del 2,4 GHz y un 35 % del 5 GHz, y solo las puertas dejan pasar la señal sin coste. El dormitorio del fondo se queda sin red: el portátil está dentro del alcance del router y lo pierde por las paredes que hay por medio, y el móvil, por la distancia. Los equipos del plano no se mueven: solo se configuran. Lleva la red al dormitorio con un repetidor bien puesto y decide qué va por cable: el ordenador no tiene radio y la Smart TV va mejor por cable.',
 
   // D58: qué se practica en cada nivel, redactado a partir de su consigna y sus objetivos.
   'levels.enchufa-portatil.learn':
@@ -432,6 +440,8 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
     'Qué va por cable y qué por WiFi, y a colocar un repetidor en un plano real.',
   'levels.la-casa-con-oficina.learn':
     'Que se acaban los puertos y un switch los multiplica, y a planificar toda la red de una casa.',
+  'levels.la-casa-de-los-abuelos.learn':
+    'Que las paredes quitan la WiFi aunque la distancia llegue, y a colocar el repetidor a mitad de la casa.',
 
   // D57: el diccionario del menú, con todas las analogías del panel.
   'dictionary.title': 'Diccionario de redes',

@@ -136,6 +136,9 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'room.oficina': 'Office',
   'room.bano': 'Bathroom',
   'room.jardin': 'Garden',
+  // D109: the long corridor of the grandparents house and its utility room.
+  'room.pasillo': 'Corridor',
+  'room.galeria': 'Utility room',
 
   // The two WiFi bands (D69, D65): the label of the circle and the row of the panel agree.
   'band.24': '2.4 GHz',
@@ -377,6 +380,11 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'levels.la-casa-con-oficina.title': 'The house with an office',
   'levels.la-casa-con-oficina.brief':
     'Five desktop PCs — three in the office and one in each bedroom — for the four ports of the router, and the garden phone out of the reach of the WiFi. The walls of the house weaken the signal, and the office wall leaves the printer on 2,4 GHz, the band that goes through them best. The devices of the plan do not move: they are only configured. Build the network of the whole house.',
+  // D109 and D111: the long house, with the router at one end and the back bedroom out of the
+  // WiFi because of the walls and not because of the distance.
+  'levels.la-casa-de-los-abuelos.title': "Grandparents' house",
+  'levels.la-casa-de-los-abuelos.brief':
+    'The house is long and the fibre comes in through the living room, at one end, where the router stands with the smart TV and the desktop PC. The walls weaken the WiFi: each one takes 20 % off 2,4 GHz and 35 % off 5 GHz, and only the doors let the signal through for free. The back bedroom is left without a network: the laptop is inside the reach of the router and loses it to the walls in between, and the phone to the distance. The devices of the plan do not move: they are only configured. Take the network to the bedroom with a well-placed repeater and decide what goes by cable: the desktop PC has no radio and the smart TV is better off on a cable.',
 
   // D58: what each level is practised with, drafted from its brief and its goals.
   'levels.enchufa-portatil.learn':
@@ -420,6 +428,8 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
     'What goes by cable and what over WiFi, and placing a repeater on a real plan.',
   'levels.la-casa-con-oficina.learn':
     'That ports run out and a switch multiplies them, and planning the network of a whole house.',
+  'levels.la-casa-de-los-abuelos.learn':
+    'That walls take the WiFi away even when the distance reaches, and placing the repeater halfway.',
 
   // D57: the dictionary of the menu, with every analogy of the panel.
   'dictionary.title': 'Network dictionary',

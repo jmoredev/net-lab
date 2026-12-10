@@ -127,6 +127,11 @@ const LEVEL_TEXT_KEYS: Record<LevelId, { title: UiKey; brief: UiKey; learn: UiKe
     brief: 'levels.la-casa-con-oficina.brief',
     learn: 'levels.la-casa-con-oficina.learn',
   },
+  'la-casa-de-los-abuelos': {
+    title: 'levels.la-casa-de-los-abuelos.title',
+    brief: 'levels.la-casa-de-los-abuelos.brief',
+    learn: 'levels.la-casa-de-los-abuelos.learn',
+  },
 };
 
 /**

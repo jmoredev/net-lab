@@ -76,7 +76,7 @@ export interface StaysPutDevice {
 
 /**
  * The ids of the levels, in the order they were added: the eight of S72, the two of S74, the one
- * of D71, the six of D75 and the three houses of D87.
+ * of D71, the six of D75, the three houses of D87 and the house of the grandparents of D109.
  *
  * This tuple is the source of `LevelId`, and `Level.id` is typed with that union, so a level
  * whose id is not here does not compile. The selector's id→catalogue-key table is typed over
@@ -110,9 +110,12 @@ export const LEVEL_IDS = [
   'el-piso-de-estudiantes',
   'la-casa-familiar',
   'la-casa-con-oficina',
+  // D109: the fourth house, the one of S125 with many walls and the router at one end. It is
+  // appended after the three of S109, which keep their id and their number.
+  'la-casa-de-los-abuelos',
 ] as const;
 
-/** The twenty ids a level can have (S72, S74, D71, D75, D87), as a union the compiler checks. */
+/** The twenty-one ids a level can have (S72, S74, D71, D75, D87, D109), as a union the compiler checks. */
 export type LevelId = (typeof LEVEL_IDS)[number];
 
 /** Whether that string is the id of a level: an id nobody defines is not progress (S66). */
@@ -461,6 +464,24 @@ const AT = {
   officePhone: { x: 560, y: 560 },
   officeGardenPhone: { x: 880, y: 580 },
   officeRepeater: { x: 700, y: 430 },
+  // 21 «La casa de los abuelos» (D109, D111). A long house with the fibre at its left end, where
+  // the router stands in the living room. The bedroom at the end of the row is the lesson: the
+  // laptop is 414 away — inside the 450 of 2,4 GHz, so the distance alone would reach it — and its
+  // signal pays for two walls of the row, which leave 360 and then less, so the walls are what
+  // take the WiFi away and not the distance. The phone of the same bedroom is 595 away, out by
+  // its distance as well. The desktop of the living room has no radio at all and goes by cable,
+  // and the TV, 122 away, is a WiFi client the student may choose to cable (D90, D113). The
+  // repeater of `grandparentsRepeater`, in the kitchen, is the documented spot that works: it joins
+  // the router through one wall (302) and covers the bedroom through one more (120 to the laptop
+  // and 314 to the phone). At the back of the house it joins nothing and next to the router it
+  // stops short, which is what the tests of this house pin (D111).
+  grandparentsRouter: { x: 48, y: 120 },
+  grandparentsTv: { x: 170, y: 130 },
+  grandparentsDesktop: { x: 48, y: 240 },
+  grandparentsPrinter: { x: 300, y: 110 },
+  grandparentsLaptop: { x: 450, y: 220 },
+  grandparentsPhone: { x: 640, y: 180 },
+  grandparentsRepeater: { x: 330, y: 230 },
 } satisfies Record<string, Point>;
 
 /**
@@ -544,6 +565,39 @@ const OFFICE_WALLS: Wall[] = [
   { x1: 980, y1: 90, x2: 980, y2: 360 },
   { x1: 400, y1: 520, x2: 400, y2: 770 },
   { x1: 700, y1: 520, x2: 700, y2: 770 },
+];
+
+/**
+ * The walls of the house of the grandparents (D109, D111), a long house with a row of rooms and a
+ * corridor across the middle. The wall of the living room is the first one the signal of the far
+ * bedroom pays for, and the wall of that bedroom the second one: the first alone leaves 360 of the
+ * 450 units of 2,4 GHz, less than the 414 the laptop stands at (D103). The wall between the living
+ * room and the kitchen is the one the repeater of the kitchen pays for its uplink, and the wall of
+ * the far bedroom the one it pays for its own coverage.
+ */
+const GRANDPARENTS_WALLS: Wall[] = [
+  { x1: 24, y1: 104, x2: 1216, y2: 104 },
+  { x1: 24, y1: 776, x2: 1216, y2: 776 },
+  { x1: 24, y1: 104, x2: 24, y2: 776 },
+  { x1: 1216, y1: 104, x2: 1216, y2: 776 },
+  // The wall of the row of rooms, with the doors of the living room, the kitchen, the far bedroom
+  // and the bathroom. The living-room door is at the left end, so the signal of the router does not
+  // walk through it towards the bedroom.
+  { x1: 24, y1: 360, x2: 150, y2: 360 },
+  { x1: 230, y1: 360, x2: 330, y2: 360 },
+  { x1: 410, y1: 360, x2: 560, y2: 360 },
+  { x1: 640, y1: 360, x2: 900, y2: 360 },
+  { x1: 980, y1: 360, x2: 1216, y2: 360 },
+  // The wall of the bottom row, with the doors of the guest room and of the utility room.
+  { x1: 24, y1: 520, x2: 240, y2: 520 },
+  { x1: 320, y1: 520, x2: 820, y2: 520 },
+  { x1: 900, y1: 520, x2: 1216, y2: 520 },
+  // The walls between the rooms of the row: the living room, the kitchen and the far bedroom.
+  { x1: 280, y1: 104, x2: 280, y2: 360 },
+  { x1: 440, y1: 104, x2: 440, y2: 360 },
+  { x1: 760, y1: 104, x2: 760, y2: 360 },
+  // The wall between the two rooms of the bottom row.
+  { x1: 620, y1: 520, x2: 620, y2: 776 },
 ];
 
 /** A copy of the walls of a house, so every start lab owns the ones it carries (D101). */
@@ -878,8 +932,26 @@ function houseWithOffice(names: DeviceNames): Lab {
 }
 
 /**
+ * Level 21 (D109, S111, D111): the house of the grandparents. The fibre arrives at the living
+ * room, at the left end of a long house, and the router stands there with the TV and the desktop.
+ * The bedroom at the end of the row is the lesson: its laptop is inside the 2,4 GHz radius and
+ * behind the walls of the row, and its phone is out by its distance too, so one repeater halfway —
+ * and never at either end — is the only way to bring the two of them in (D103). One repeater, which
+ * is what the house allows, and no switch at all.
+ */
+function grandparentsHouse(names: DeviceNames): Lab {
+  const router = add('router', createLab(), AT.grandparentsRouter, names);
+  const tv = add('tv', router.lab, AT.grandparentsTv, names);
+  const desktopDevice = add('desktop', tv.lab, AT.grandparentsDesktop, names);
+  const printer = add('printer', desktopDevice.lab, AT.grandparentsPrinter, names);
+  const laptop = add('laptop', printer.lab, AT.grandparentsLaptop, names);
+  const lab = add('phone', laptop.lab, AT.grandparentsPhone, names).lab;
+  return { ...lab, walls: wallsOfHouse(GRANDPARENTS_WALLS) };
+}
+
+/**
  * Every start lab and every goal of one language, built once and cached per language (D44):
- * `deviceNames('es')` and `deviceNames('en')` are stable objects, so the twenty levels of the
+ * `deviceNames('es')` and `deviceNames('en')` are stable objects, so the twenty-one levels of the
  * language on screen are built the first time they are asked for and reused afterwards.
  */
 const CACHE = new WeakMap<DeviceNames, Level[]>();
@@ -934,6 +1006,7 @@ function buildLevels(names: DeviceNames): Level[] {
   const LAB_18 = studentsFlat(names);
   const LAB_19 = familyHouse(names);
   const LAB_20 = houseWithOffice(names);
+  const LAB_21 = grandparentsHouse(names);
 
   return [
     { id: 'enchufa-portatil', order: 1, difficulty: 'easy', startLab: LAB_1, goals: [online(LAB_1, born('laptop', 1))] },
@@ -1231,6 +1304,38 @@ function buildLevels(names: DeviceNames): Level[] {
         },
       ],
       materialLimit: { switch: 1, repeater: 1 },
+    },
+    // D109 and D111: the fourth house, the one of S125 with many walls and the router at one end.
+    // Its lesson is the walls of the long row, which take the WiFi away from a bedroom that the
+    // distance alone would reach, and the two ways out that are not WiFi: the cable of the desktop
+    // without a radio and the cable of the TV, which is a choice of design.
+    {
+      id: 'la-casa-de-los-abuelos',
+      order: 21,
+      difficulty: 'medium',
+      category: 'project',
+      startLab: LAB_21,
+      goals: [
+        online(LAB_21, born('tv', 1)),
+        online(LAB_21, born('desktop', 1)),
+        online(LAB_21, born('printer', 1)),
+        online(LAB_21, born('laptop', 1)),
+        online(LAB_21, born('phone', 1)),
+      ],
+      // D113: the TV by cable — it stands 122 units from the router, inside the 5 GHz circle, so
+      // the cable is a choice and not the only way out — the printer with a manual address and the
+      // laptop with a name of its own, spelled with the word for a laptop in the language of this
+      // build (D44). The cap allows the one repeater the far bedroom needs and not a switch (D111).
+      designGoals: [
+        { kind: 'wired-online', deviceId: idOf(LAB_21, born('tv', 1)) },
+        { kind: 'manual-online', deviceId: idOf(LAB_21, born('printer', 1)) },
+        {
+          kind: 'device-named',
+          deviceId: idOf(LAB_21, born('laptop', 1)),
+          name: `${names.laptop}-Marta`,
+        },
+      ],
+      materialLimit: { switch: 0, repeater: 1 },
     },
   ];
 }
