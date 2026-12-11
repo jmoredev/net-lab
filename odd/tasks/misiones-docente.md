@@ -1,0 +1,138 @@
+# Net-Lab — Misiones del docente: casos con objetivos
+
+Especificación v1.0, rama `feat/misiones-docente`, desde `main` en `1bd44fa`.
+Alcance: el docente exporta un caso con objetivos que la app comprueba sola, como en los niveles, además de objetivos de buen diseño con estrellas, equipos fijos y límite de material. El alumno ve su progreso y un aviso al terminar. Es la pieza que `odd/tasks/desafios.md` dejaba para el futuro: «el formato de caso ya viaja; falta la pieza «objetivo»».
+Estado: el usuario aprobó S136–S141 (L1–L3). D128–D138 son decisiones del orquestador.
+
+## Specs
+
+**S136 — La petición.** El usuario pregunta: «Las misiones del docente no se pueden hacer ya? No puedo yo diseñar un laboratorio y compartirlo luego?». Se le explica que los casos ya viajan, pero sin objetivos que se comprueben solos. Responde: «Vale, hacemos esa parte de los objetivos».
+
+**S137 — Cómo se definen los objetivos.** «Los añade al exportar (Recomendado)». Descripción aceptada: «En el diálogo de exportar aparece «Objetivos»: eliges el tipo y el equipo («Portátil-1 → navega por cable») y los vas añadiendo a una lista.» Vista previa aceptada:
+
+```
+Exportar caso
+Título:   Red del aula 2.ºB
+Consigna: Conecta todos los equipos
+
+Objetivos
+ [Llega a Internet ▾] [Portátil-1 ▾] [+ Añadir]
+ • Portátil-1 llega a Internet      ✕
+ • Impresora-1 navega con IP manual  ✕
+```
+
+**S138 — Los tipos de objetivo.** «Los 5 más comunes (Recomendado)». Descripción aceptada: «Llega a Internet, navega por cable, navega por WiFi en una banda, tiene IP manual y tiene un nombre concreto. Cubren casi todos los niveles.»
+
+**S139 — Los extras.** Elegidos los tres:
+- «Equipos fijos con candado»: «Los equipos que pone el docente no se pueden mover ni borrar, como en los proyectos.»
+- «Objetivos de buen diseño y estrellas»: «Objetivos opcionales que dan de 1 a 3 estrellas.»
+- «Límite de material»: «Como máximo N switches y N repetidores.»
+
+**S140 — Al terminar.** «Aviso en pantalla (Recomendado)». Descripción aceptada: «¡Misión cumplida!» en el panel, como al superar un nivel. El docente lo ve en la pantalla del alumno.»
+
+**S141 — Lo que ya existe no cambia.** Un caso sin objetivos se exporta, se abre y se ve exactamente igual que hoy, y los niveles no cambian.
+
+## Decisiones
+
+**D128 — La misión viaja en el caso, como un bloque opcional.**
+- En el dominio, `CaseData` gana `mission: Mission | null`, con `Mission = { goals: Goal[]; designGoals: Goal[]; materialLimit?: MaterialLimit; lockedIds: string[] }`. Los `Goal` son los de `levels.ts`, restringidos a los cinco tipos de S138: `online`, `wired-online`, `band-is`, `manual-online` y `device-named`.
+- En el payload hay un bloque nuevo, opcional y al nivel superior: `mision?: { objetivos: Objetivo[]; diseno?: Objetivo[]; material?: { switch: number; repetidor: number }; fijos?: number[] }`.
+  - Cada objetivo referencia el equipo por su **índice en `dispositivos`**, como hacen `cables` y `tomas`.
+  - Forma de un objetivo, con `k` para el tipo y `d` para el índice: `{ k: 'online', d }`, `{ k: 'wired-online', d }`, `{ k: 'manual-online', d }`, `{ k: 'band-is', d, banda: '2.4' | '5' }` y `{ k: 'device-named', d, n }`.
+- El bloque solo se escribe si hay misión. `encodeCase` lo vuelve a leer para validarlo, igual que el resto del payload.
+- `decodeCase` lo valida y devuelve los ids de los equipos (`d1…dN`) a partir de los índices:
+  - índices dentro de rango, y que el equipo admita ese objetivo (D131);
+  - como máximo `MAX_MISSION_GOALS` objetivos (12) y `MAX_MISSION_DESIGN_GOALS` de diseño (6);
+  - nombres con `MAX_NAME_LENGTH` como máximo;
+  - límites de material enteros entre 0 y 20;
+  - `fijos` sin duplicados.
+  - Un error da `esquema-invalido`, con una ruta del payload (`mision.objetivos[2].d`).
+- La versión del caso sigue siendo 1: una versión anterior de la app ignora el bloque y abre el caso como uno normal.
+
+**D129 — La misión se evalúa con lo que ya existe.**
+- Los objetivos se comprueban con `evaluateGoals`/`isGoalMet`.
+- Las estrellas salen de una función que generaliza `starsOf` a un conjunto de objetivos de diseño con su límite de material, sin depender de `isProjectLevel`. Los niveles siguen dando exactamente las mismas estrellas.
+- Los equipos fijos son `mission.lockedIds`.
+
+**D130 — Se conserva al recargar.** La envoltura de `caseStorage` (`net-lab:caso:v1`) gana un campo opcional `mision`, con el mismo vocabulario del payload, así que al recargar se recupera la misión junto con el caso. Un caso guardado sin misión se lee y se escribe igual que hoy, byte a byte.
+
+**D131 — Qué equipos admite cada objetivo.**
+- Nunca entran el nodo Internet, el router, los switches ni los repetidores.
+- `online`: cualquier equipo cliente.
+- `wired-online`: un cliente con puerto Ethernet.
+- `band-is`: un cliente con WiFi.
+- `manual-online`: un cliente con dirección IP.
+- `device-named`: cualquier equipo menos el nodo Internet. Lleva el nombre que tiene que tener, de 1 a `MAX_NAME_LENGTH` caracteres.
+
+Las mismas reglas se usan en el diálogo, para ofrecer solo equipos válidos, y en el codec.
+
+**D132 — El alumno (S140).** Con un caso con misión abierto, encima del lienzo se ve un panel de misión con:
+- el título, la consigna y el autor del caso;
+- la lista de objetivos con sus frases (`levels.goal*`, las mismas que usan los niveles) y el progreso «2/4 objetivos»;
+- los objetivos de buen diseño con las estrellas y la línea de material;
+- el aviso «¡Misión cumplida!» cuando se cumplen todos los objetivos. Con estrellas, lo dice con sus estrellas, igual que los proyectos.
+
+Además:
+- Los equipos de `lockedIds` llevan candado, como en los proyectos.
+- El límite de material se aplica igual que en los proyectos.
+- Se reutiliza `GoalsPanel` o sus piezas, sin cambiar lo que ven los niveles. Si hace falta, `GoalsPanel` pasa a recibir un conjunto de objetivos en lugar de un `Level`, sin cambiar su DOM en los niveles.
+- No se guarda la «mejor marca»: las estrellas son las actuales.
+- Entrar en un nivel cierra el caso y su misión, y abrir un caso cierra el nivel, como hoy.
+
+**D133 — El docente (S137–S139).** El diálogo de exportar gana tres secciones nuevas, debajo de título, consigna y autor:
+- **Objetivos:** un desplegable de tipo, un desplegable de equipo (solo los válidos, D131), el dato extra que pida el tipo (banda o nombre) y «Añadir». La lista se ve con las mismas frases que verá el alumno, y cada objetivo tiene su botón «Quitar».
+- **Buen diseño (opcional):** el mismo constructor.
+- **Equipos fijos:** una casilla por equipo.
+- **Material (opcional):** dos números, switches y repetidores. Vacíos, no hay límite.
+
+Más reglas:
+- Sin objetivos, el caso no lleva bloque `mision`.
+- Los extras solo se exportan si hay al menos un objetivo.
+- Al volver a exportar una misión abierta, el diálogo viene relleno con ella.
+- Sin objetivos, el diálogo funciona exactamente como hoy (S141).
+
+**D134 — Textos.** Las frases de los objetivos son las de los niveles. Hay textos nuevos, en español de España y en inglés, para:
+- las secciones del diálogo, los tipos y «Añadir»/«Quitar»;
+- «¡Misión cumplida!».
+
+**D135 — Riesgo.**
+- T1 cambia el formato del caso y de su guardado (ítem 1, compatible al añadir).
+- T2 toca `GoalsPanel`, que comparten todos los niveles (ítem 3).
+- T1 y T2 van con revisión nativa escalada. El verificador independiente no arranca en este entorno, porque pide la política de subagentes en segundo plano, que es del usuario.
+
+**D136 — Ruta.**
+- T1 (el dominio) primero.
+- Después T2 (el alumno) y T3 (el docente), uno detrás del otro, porque comparten `App.tsx` y los textos.
+- T4: el navegador y el README.
+
+## Tasks
+
+| ID | Specs | Ruta | Commit |
+| --- | --- | --- | --- |
+| T1 — Dominio: `Mission`, el bloque `mision` del caso (leer, escribir, validar, rutas de error), las reglas de D131 y las estrellas generalizadas | S136, S138, S139, S141, D128, D129, D131 | worker + revisión escalada | — |
+| T2 — Alumno: `caseStorage` con misión, estado de misión en `App`, panel de misión con progreso, diseño, estrellas, material, aviso y candados | S139–S141, D130, D132, D134 | worker + revisión escalada | — |
+| T3 — Docente: constructor de objetivos en el diálogo de exportar, extras y reexportar con la misión cargada | S137–S139, S141, D133, D134 | worker | — |
+| T4 — Navegador (el docente exporta, el alumno abre y la cumple) y README | S136–S141 | inline | — |
+
+## Log
+
+**L1 — Petición original del usuario.** «Las misiones del docente no se pueden hacer ya? No puedo yo diseñar un laboratorio y compartirlo luego?» Tras la explicación: «Vale, hacemos esa parte de los objetivos».
+
+**L2 — Respuestas a las preguntas de diseño.**
+- Cómo se definen: «Los añade al exportar (Recomendado)».
+- Tipos: «Los 5 más comunes (Recomendado)».
+- Extras: «Equipos fijos con candado, Objetivos de buen diseño y estrellas, Límite de material».
+- Al terminar: «Aviso en pantalla (Recomendado)».
+
+**L3 — Mapa del explorador.**
+- Codec (`case.ts`):
+  - El payload es `{ v, caso?, lab }`.
+  - Los campos desconocidos se ignoran, así que un bloque nuevo es compatible hacia delante.
+  - `encodeCase` vuelve a leer lo que escribe, y por eso el bloque nuevo tiene que leerse.
+  - Al importar, los ids de los equipos se reconstruyen por posición (`d<i+1>`).
+- La envoltura de `caseStorage` solo guarda `caso`.
+- `GoalsPanel` recibe un `Level` (con `LevelId`, textos por nivel y plano).
+- `levelProgress` descarta los ids que no son de nivel.
+- El diálogo de exportar (`ExportDialog.tsx`) ya recibe `lab`, así que tiene la lista de equipos.
+- Los únicos `<select>` que hay hoy están en `DevicePanel`.
+- Tests que tocan esto: `case.test.ts` (payload 294, límites 646, cobertura de campos 826), `exportDialog.test.tsx`, `importDialog.test.tsx`, `case.test.tsx` y `appLevels.test.tsx`.
