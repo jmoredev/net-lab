@@ -218,3 +218,11 @@ La parte del cable que se queda "oculta" (que va por la pared,techo o suelo, es 
   - R1-001: el `catch` de la carga de arranque. `saveLab` ya traga sus errores, así que solo afectaría a un fallo de lectura.
   - R1-002: reconocer la casa solo por sus paredes.
   - R1-003: no se guarda una copia del laboratorio anterior.
+
+**L11 — Revisión de los avisos R1-001, R1-002 y R1-003 de `review-a107043b2a120c45` (rama `fix/carga-arranque`).** El usuario: «Vamos a revisar los 3 avisos menores».
+- Elige arreglar solo «R1-001: errores al cargar (Recomendado)».
+- R1-001: el escenario no podía darse, porque `saveLab` y `readStoredLab` ya tragan los errores del navegador. Aun así:
+  - Se quitó de `loadStartupLab` el `try/catch` que no hacía nada y el comentario que contaba lo contrario.
+  - Un test nuevo fija que, si el navegador rechaza la escritura, la casa se abre actualizada y el texto guardado no cambia.
+- R1-002 (reconocer la casa también por sus equipos) y R1-003 (copia antes de actualizar) se descartan: el alumno no puede dibujar paredes, y una copia no serviría sin un botón para recuperarla.
+- 1256 tests y `tsc` limpio.

@@ -128,6 +128,24 @@ describe('the startup load of a house saved before the sockets (D127, S135)', ()
     expect(fake.writes).toHaveLength(1);
   });
 
+  // R1-001 of review-a107043b2a120c45: a browser that refuses the write-back never costs the
+  // student the lab that was read; it opens upgraded, and the stored text stays as it was.
+  it('opens the upgraded house even when the browser refuses to write it back', () => {
+    const lab = house19BeforeSockets();
+    const raw = serialize(lab);
+    const fake = countingStorage(raw);
+    fake.storage.setItem = () => {
+      throw new DOMException('quota', 'QuotaExceededError');
+    };
+
+    const loaded = loadStartupLab(fake.storage);
+
+    expect(loaded).not.toBeNull();
+    expect(loaded?.removedCables).toBe(1);
+    expect(loaded?.lab.rooms).toEqual(levelOf('la-casa-familiar').startLab.rooms);
+    expect(fake.raw()).toBe(raw);
+  });
+
   it('upgrades a house whose cables are all allowed and says that it removed none', () => {
     const lab = beforeSockets('la-casa-con-oficina');
     const fake = countingStorage(serialize(lab));
