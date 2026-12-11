@@ -118,6 +118,12 @@ export type UiKey =
   | 'canvas.portOccupied'
   // D84: the accessible name of the padlock of a fixed device («Fijo» / "Fixed").
   | 'canvas.fixed'
+  // D120: the words a sentence about a cable between rooms falls back to. `cable-no-socket`
+  // carries the id of a room, and the interface puts its name from the plan of the level in its
+  // place; when there is no plan on screen, or the device is outside every room, the sentence
+  // says one of these two instead.
+  | 'cables.outsideRooms'
+  | 'cables.unknownRoom'
   // Zoom and panning of the canvas (D96–D98): the group in the corner, its four actions and
   // the percentage it announces. The hand is the only way a drag moves the plan (D98).
   | 'canvas.zoomGroup'

@@ -7,6 +7,8 @@ import {
   useState,
   type Dispatch,
   type DragEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import type { DeviceStatus } from '../../domain/diagnostics';
@@ -18,6 +20,7 @@ import {
   type WifiBand,
   type WifiEmitter,
 } from '../../domain/coverage';
+import { cableWaypoints } from '../../domain/cableRoute';
 import { getDevice, portIsFree, type Lab, type Link } from '../../domain/lab';
 import {
   CAPABILITIES,
@@ -26,6 +29,7 @@ import {
   type Point,
   type PortRef,
   type Wall,
+  type WallSocket,
 } from '../../domain/types';
 import { deviceNames } from '../../i18n';
 import { useI18n } from '../../i18n/LanguageProvider';
@@ -51,12 +55,15 @@ import {
   PORT_RADIUS,
   STATUS_TAG_FONT,
   WIFI_LABEL_FONT,
+  cableLegs,
+  cableRoute,
   clampPosition,
-  deviceCenter,
   findPortAt,
+  middleOfRoute,
   portAnchorFor,
   portAnchors,
   renderPosition,
+  routePath,
   wifiLabel,
   type PortAnchor,
   type PortSide,
@@ -91,6 +98,20 @@ const PORT_RING_GAP = 5;
 const DELETE_BADGE_RADIUS = 9;
 /** Dash pattern of the fictitious wireless leg (S23): there is no cable to draw. */
 const WIFI_DASH = '7 6';
+/**
+ * Dash pattern of the leg a cable spends inside the wall (D123). It is the same pattern the CSS of
+ * `.cable--hidden` uses, so the cable and the route of the packet tell the same story.
+ */
+const HIDDEN_DASH = '8 7';
+/**
+ * The wall plate of a socket (D123): small, on the wall, with the hole of the connector on it. It
+ * is drawn to be recognised at the scale of the canvas and never to be pressed: the cable is the
+ * only thing the student picks on the wall.
+ */
+const SOCKET_PLATE_WIDTH = 16;
+const SOCKET_PLATE_HEIGHT = 11;
+const SOCKET_HOLE_WIDTH = 7;
+const SOCKET_HOLE_HEIGHT = 4;
 const TRASH_SELECTOR = '[data-drop="trash"]';
 
 export interface LabCanvasProps {
@@ -166,7 +187,12 @@ export function LabCanvas({
   // drag (D98): it is swallowed once, and any new press clears the debt.
   const swallowClickRef = useRef(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
-  const [cableDrag, setCableDrag] = useState<{ from: Point; to: Point } | null>(null);
+  /**
+   * The cable being dragged out of a port (S13), as the polyline the canvas draws for it: the
+   * anchor of the port it started at, then the pointer — or, when the pointer is over a port of
+   * a room the cable can reach through the wall, the sockets of both rooms (D123).
+   */
+  const [cableDrag, setCableDrag] = useState<Point[] | null>(null);
   /** Port under the pointer or holding the focus: it is ringed and named (D59). */
   const [portHover, setPortHover] = useState<PortRef | null>(null);
   const [marker, setMarker] = useState<Marker | null>(null);
@@ -217,7 +243,7 @@ export function LabCanvas({
   const selectedLink = state.selectedLinkId
     ? lab.links.find((link) => link.id === state.selectedLinkId)
     : undefined;
-  const badge = selectedLink ? cableMidpoint(lab, selectedLink) : null;
+  const badge = selectedLink ? badgeOf(lab, selectedLink) : null;
 
   // One marker, driven by requestAnimationFrame over the round trip (S23). The state of
   // the lab is never touched per frame: only the packet position and its phase move.
@@ -456,7 +482,7 @@ export function LabCanvas({
         from: { deviceId: device.id, portId: anchor.portId },
         anchor: anchor.point,
       };
-      setCableDrag({ from: anchor.point, to: anchor.point });
+      setCableDrag([anchor.point, anchor.point]);
       event.currentTarget.setPointerCapture(event.pointerId);
       return;
     }
@@ -475,7 +501,9 @@ export function LabCanvas({
   function movePointer(event: ReactPointerEvent<SVGGElement>, device: Device) {
     const cable = cableDragRef.current;
     if (cable !== null) {
-      setCableDrag({ from: cable.anchor, to: toCanvasPoint(event.clientX, event.clientY) });
+      setCableDrag(
+        previewRoute(lab, cable.from, cable.anchor, toCanvasPoint(event.clientX, event.clientY)),
+      );
       return;
     }
     const drag = dragRef.current;
@@ -622,68 +650,65 @@ export function LabCanvas({
               cables, taking neither the pointer nor the reader. */}
           <WallsLayer walls={walls} />
 
-          {/* Cables first, so a cable never crosses the face of an icon. They run from port
-              to port, with the device centre only as a fallback (S13, S32). */}
+          {/* D123: the wall sockets of the plan, above the walls and under the cables. They take
+              neither the pointer nor the reader: a socket is a place the cable goes through, and
+              everything the student presses is the cable itself. */}
+          <SocketsLayer sockets={lab.sockets ?? []} />
+
+          {/* Cables first, so a cable never crosses the face of an icon. A cable of a lab with
+              rooms runs port → socket → socket → port (S128, D122, D123); the leg inside the wall
+              is dashed and translucent, and a lab without rooms keeps the single straight line it
+              always had. */}
           <g className="cables">
             {lab.links.map((link) => {
-              const ends = cableEnds(lab, link);
-              if (!ends) return null;
+              const points = cableRoute(lab, link);
+              if (points === null) return null;
               const selected = state.selectedLinkId === link.id;
+              // One target for the whole route (S33, D123): the polyline takes the press, the
+              // focus and the keyboard, never one leg at a time.
+              const pick = cableHitProps(t, lab, link, handIsOn, busy, dispatch);
               return (
                 <g key={link.id}>
-                  <line
-                    className={`cable${selected ? ' cable--selected' : ''}`}
-                    x1={ends.start.x}
-                    y1={ends.start.y}
-                    x2={ends.end.x}
-                    y2={ends.end.y}
-                  />
-                  {/* Wide invisible stroke: picking a 2px cable with the pointer is
-                      otherwise a lottery (S33). */}
-                  <line
-                    className="cable__hit"
-                    x1={ends.start.x}
-                    y1={ends.start.y}
-                    x2={ends.end.x}
-                    y2={ends.end.y}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={t('canvas.cableBetween', {
-                      from: nameOf(t, lab, link.a.deviceId),
-                      to: nameOf(t, lab, link.b.deviceId),
-                    })}
-                    onPointerDown={(event) => {
-                      // D98: with the hand on the press belongs to the plan, so the cable never
-                      // swallows it.
-                      if (handIsOn) return;
-                      event.stopPropagation();
-                    }}
-                    onClick={(event) => {
-                      if (handIsOn) return;
-                      event.stopPropagation();
-                      if (busy) return;
-                      dispatch({ type: 'select-link', linkId: link.id });
-                    }}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Enter' && event.key !== ' ') return;
-                      event.preventDefault();
-                      if (busy) return;
-                      dispatch({ type: 'select-link', linkId: link.id });
-                    }}
-                  />
+                  {cableLegs(points).map((leg, index) => (
+                    <line
+                      key={index}
+                      className={`cable${leg.hidden ? ' cable--hidden' : ''}${selected ? ' cable--selected' : ''}`}
+                      x1={leg.from.x}
+                      y1={leg.from.y}
+                      x2={leg.to.x}
+                      y2={leg.to.y}
+                    />
+                  ))}
+                  {/* Wide invisible stroke: picking a 2px cable with the pointer is otherwise a
+                      lottery (S33). */}
+                  {points.length > 2 ? (
+                    <path className="cable__hit" d={routePath(points)} {...pick} />
+                  ) : (
+                    <line
+                      className="cable__hit"
+                      x1={points[0].x}
+                      y1={points[0].y}
+                      x2={points[1].x}
+                      y2={points[1].y}
+                      {...pick}
+                    />
+                  )}
                 </g>
               );
             })}
-            {cableDrag ? (
-              <line
-                className="cable cable--preview"
-                x1={cableDrag.from.x}
-                y1={cableDrag.from.y}
-                x2={cableDrag.to.x}
-                y2={cableDrag.to.y}
-                pointerEvents="none"
-              />
-            ) : null}
+            {cableDrag
+              ? cableLegs(cableDrag).map((leg, index) => (
+                  <line
+                    key={index}
+                    className={`cable cable--preview${leg.hidden ? ' cable--hidden' : ''}`}
+                    x1={leg.from.x}
+                    y1={leg.from.y}
+                    x2={leg.to.x}
+                    y2={leg.to.y}
+                    pointerEvents="none"
+                  />
+                ))
+              : null}
           </g>
 
           {/* The route the packet travels, behind the devices so the icons stay readable.
@@ -693,9 +718,11 @@ export function LabCanvas({
               {routeLegs.map((leg, index) => (
                 <path
                   key={`${leg.from.x},${leg.from.y}-${leg.to.x},${leg.to.y}-${index}`}
-                  className={`route__stroke${marker?.returning ? ' route__stroke--return' : ''}`}
+                  className={`route__stroke${marker?.returning ? ' route__stroke--return' : ''}${leg.hidden ? ' route__stroke--hidden' : ''}`}
                   d={`M ${leg.from.x} ${leg.from.y} L ${leg.to.x} ${leg.to.y}`}
-                  strokeDasharray={leg.medium === 'wifi' ? WIFI_DASH : undefined}
+                  strokeDasharray={
+                    leg.medium === 'wifi' ? WIFI_DASH : leg.hidden ? HIDDEN_DASH : undefined
+                  }
                   pointerEvents="none"
                 />
               ))}
@@ -1253,21 +1280,113 @@ function FixedMark() {
   );
 }
 
-/** Endpoints of a cable: the port it is plugged into, or the device centre as a fallback. */
-function cableEnds(lab: Lab, link: Link): { start: Point; end: Point } | null {
-  const from = getDevice(lab, link.a.deviceId);
-  const to = getDevice(lab, link.b.deviceId);
-  if (!from || !to) return null;
+/**
+ * Where the badge that deletes the selected cable hangs (S33, D123): the middle of the whole route,
+ * measured by length, so it sits on the cable the student sees — also when that cable crosses a
+ * wall and part of it is hidden.
+ */
+function badgeOf(lab: Lab, link: Link): Point | null {
+  const points = cableRoute(lab, link);
+  return points === null ? null : middleOfRoute(points);
+}
+
+/**
+ * The press, the keyboard and the name of the whole cable (S33, D123): the same props go to the
+ * `<line>` of a straight cable and to the `<path>` of one that crosses a wall, so both are one
+ * single target with one single door.
+ */
+function cableHitProps(
+  t: Translate,
+  lab: Lab,
+  link: Link,
+  handIsOn: boolean,
+  busy: boolean,
+  dispatch: Dispatch<LabAction>,
+) {
   return {
-    start: portAnchorFor(lab, link.a) ?? deviceCenter(from),
-    end: portAnchorFor(lab, link.b) ?? deviceCenter(to),
+    role: 'button' as const,
+    tabIndex: 0,
+    'aria-label': t('canvas.cableBetween', {
+      from: nameOf(t, lab, link.a.deviceId),
+      to: nameOf(t, lab, link.b.deviceId),
+    }),
+    onPointerDown: (event: ReactPointerEvent<SVGElement>) => {
+      // D98: with the hand on the press belongs to the plan, so the cable never swallows it.
+      if (handIsOn) return;
+      event.stopPropagation();
+    },
+    onClick: (event: ReactMouseEvent<SVGElement>) => {
+      if (handIsOn) return;
+      event.stopPropagation();
+      if (busy) return;
+      dispatch({ type: 'select-link', linkId: link.id });
+    },
+    onKeyDown: (event: ReactKeyboardEvent<SVGElement>) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (busy) return;
+      dispatch({ type: 'select-link', linkId: link.id });
+    },
   };
 }
 
-function cableMidpoint(lab: Lab, link: Link): Point | null {
-  const ends = cableEnds(lab, link);
-  if (!ends) return null;
-  return { x: (ends.start.x + ends.end.x) / 2, y: (ends.start.y + ends.end.y) / 2 };
+/**
+ * The polyline a cable being dragged draws (D123), as the points of the canvas.
+ *
+ * The pointer is over a port of another device: the preview goes through the wall sockets of the
+ * two rooms when the domain gives the pair a way through them, exactly as the cable will once it
+ * is dropped — the student sees the cable arrive where it will really run. Everywhere else — the
+ * void, the port it started at, a pair it cannot join, a room without a socket — the preview is
+ * the straight line of S13, which is what a refusal is drawn on before the banner explains it.
+ */
+function previewRoute(lab: Lab, from: PortRef, anchor: Point, pointer: Point): Point[] {
+  const target = findPortAt(lab, pointer);
+  if (target !== null) {
+    const waypoints = cableWaypoints(lab, from, target);
+    if (waypoints.length > 0) {
+      return [anchor, ...waypoints, portAnchorFor(lab, target) ?? pointer];
+    }
+  }
+  return [anchor, pointer];
+}
+
+/**
+ * The wall sockets of the plan (D123): a small plate on the wall of its room, with the hole of the
+ * connector drawn on it. It sits above the walls and below the cables, it takes neither the
+ * pointer nor the reader, and it is drawn only by the labs that carry them (D117).
+ */
+function SocketsLayer({ sockets }: { sockets: readonly WallSocket[] }) {
+  if (sockets.length === 0) return null;
+  return (
+    <g className="sockets" aria-hidden="true" pointerEvents="none">
+      {sockets.map((socket) => (
+        <g
+          key={socket.id}
+          className="socket"
+          data-socket-id={socket.id}
+          data-room-id={socket.roomId}
+          transform={`translate(${socket.x} ${socket.y})`}
+        >
+          <rect
+            className="socket__plate"
+            x={-SOCKET_PLATE_WIDTH / 2}
+            y={-SOCKET_PLATE_HEIGHT / 2}
+            width={SOCKET_PLATE_WIDTH}
+            height={SOCKET_PLATE_HEIGHT}
+            rx={2.5}
+          />
+          <rect
+            className="socket__hole"
+            x={-SOCKET_HOLE_WIDTH / 2}
+            y={-SOCKET_HOLE_HEIGHT / 2}
+            width={SOCKET_HOLE_WIDTH}
+            height={SOCKET_HOLE_HEIGHT}
+            rx={1}
+          />
+        </g>
+      ))}
+    </g>
+  );
 }
 
 /**

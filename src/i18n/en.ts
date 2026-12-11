@@ -116,6 +116,10 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.portOccupied': 'Occupied by {device}',
   // D84: the accessible name of the padlock of a device the level fixed.
   'canvas.fixed': 'Fixed',
+  // D120: the name a room is called when its plan is not on screen, and the space of everything
+  // that stands outside every room (D119).
+  'cables.outsideRooms': 'outside the house',
+  'cables.unknownRoom': 'that room',
   // Zoom and panning of the canvas (D97, D96): the group in the corner, its three actions and
   // the percentage it announces without interrupting.
   'canvas.zoomGroup': 'Canvas zoom',

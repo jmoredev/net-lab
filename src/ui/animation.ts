@@ -1,7 +1,8 @@
+import { cableWaypoints } from '../domain/cableRoute';
 import { getDevice, type Lab, type Link } from '../domain/lab';
 import { findHops, type Hop } from '../domain/path';
-import type { Point } from '../domain/types';
-import { deviceCenter, portAnchorFor } from './geometry';
+import type { Point, PortRef } from '../domain/types';
+import { cableLegs, deviceCenter, portAnchorFor } from './geometry';
 
 /** Total visible round trip of the packet (S23): out in half the time, back in the other half. */
 export const ROUND_TRIP_MS = 2400;
@@ -18,6 +19,12 @@ export interface RouteSegment {
   from: Point;
   to: Point;
   medium: 'cable' | 'wifi';
+  /**
+   * D123: the leg of a cable that runs inside the wall, from the socket of one room to the socket
+   * of the other. It is present and true only there, so a route without rooms is exactly the one
+   * of before, field for field; the canvas paints it dashed and translucent like the cable.
+   */
+  hidden?: boolean;
 }
 
 /**
@@ -26,6 +33,11 @@ export interface RouteSegment {
  * between the two ports and a short stub into the destination box); a wireless hop adds a
  * single leg between the two centres, because there is no cable. `null` when the two
  * devices are not connected.
+ *
+ * A cable that crosses a wall runs through the sockets of the two rooms (D122, D123), so the leg
+ * between its ports is not one stretch but three: port → socket of this room, socket → socket
+ * (the hidden one, dashed like the cable), socket → port of the other room. The packet therefore
+ * goes through the wall exactly where the student sees the cable go through it.
  */
 export function routeSegments(lab: Lab, fromId: string, toId: string): RouteSegment[] | null {
   const hops = findHops(lab, fromId, toId);
@@ -56,12 +68,30 @@ export function routeSegments(lab: Lab, fromId: string, toId: string): RouteSegm
     const destinationAnchor = anchorOfSide(lab, link, hop.to) ?? destinationCenter;
 
     segments.push({ from: previous, to: sourceAnchor, medium: 'cable' });
-    segments.push({ from: sourceAnchor, to: destinationAnchor, medium: 'cable' });
+    for (const leg of cableLegs([sourceAnchor, ...waypointsOf(lab, link, hop.from), destinationAnchor])) {
+      segments.push({
+        from: leg.from,
+        to: leg.to,
+        medium: 'cable',
+        ...(leg.hidden ? { hidden: true } : {}),
+      });
+    }
     segments.push({ from: destinationAnchor, to: destinationCenter, medium: 'cable' });
     previous = destinationCenter;
   }
 
   return segments;
+}
+
+/**
+ * The sockets a cable of a hop goes through (D122, D123), in the direction the packet travels: the
+ * waypoints of the domain, or none at all when the hop stays in one space.
+ */
+function waypointsOf(lab: Lab, link: Link | undefined, from: string): Point[] {
+  if (!link) return [];
+  const source: PortRef = link.a.deviceId === from ? link.a : link.b;
+  const destination: PortRef = source === link.a ? link.b : link.a;
+  return cableWaypoints(lab, source, destination);
 }
 
 /**

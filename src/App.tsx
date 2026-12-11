@@ -23,6 +23,7 @@ import { LanguageSwitch } from './ui/components/LanguageSwitch';
 import { floorPlanOf } from './ui/floorPlans';
 import { initialLabState, labReducer, labStateWith } from './ui/labReducer';
 import { needsReplaceConfirmation } from './ui/labComparison';
+import { withRoomName } from './ui/roomNames';
 import {
   loadLevelProgress,
   saveLevelProgress,
@@ -412,10 +413,14 @@ function NetLab() {
       {state.message !== null ? (
         <div className="banner" role="status">
           {/* The reducer keeps the Spanish fallback of the failure; the catalogue writes it
-              again in the active language (S38, S40). */}
+              again in the active language (S38, S40). D120: a refusal carries the id of a room,
+              which becomes its name here, before the sentence is written. */}
           <p className="banner__text">
             {state.messageCode
-              ? t(state.messageCode, state.messageParams)
+              ? t(
+                  state.messageCode,
+                  withRoomName(t, activeLevel?.id ?? null, state.messageParams),
+                )
               : resolveStoredMessage(lang, state.message)}
           </p>
           <button
@@ -533,6 +538,7 @@ function NetLab() {
             inLevel={inLevel}
             onQuizChange={refreshQuiz}
             lockedIds={lockedIds}
+            levelId={activeLevel?.id ?? null}
           />
         </div>
       </div>
