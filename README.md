@@ -79,6 +79,24 @@ Las cinco casas traen sus paredes: las exteriores y las interiores, con un hueco
 
 Las paredes son del laboratorio: se guardan en este navegador y viajan en el caso exportado, y el alumnado no puede crearlas, moverlas ni borrarlas. Solo las traen las cinco casas: los diecisiete desafíos clásicos y el modo libre siguen exactamente como estaban. Las casas están recolocadas para que, con las paredes, cada lección siga en pie: el piso de estudiantes se resuelve sin material, la casa familiar necesita un repetidor para el dormitorio del fondo, la casa con oficina un switch para los cinco PCs y un repetidor para el móvil del jardín, la casa de los abuelos un repetidor a mitad de la casa para el dormitorio del fondo, y el piso compartido grande un switch para los cinco ordenadores del salón, sin repetidor.
 
+### Paso de cables: las tomas de pared
+
+En una casa de verdad el cable no atraviesa la pared por donde quiere: entra y sale por una toma. En las cinco casas pasa lo mismo. Cada casa trae puestas sus **tomas de pared** —una placa pequeña sobre la pared, dibujada en el plano— y el alumnado no las coloca ni las mueve: las ve y decide.
+
+La regla se lee en el lienzo y es una sola: **un cable entre equipos de habitaciones distintas solo se puede tender si las dos habitaciones tienen toma**. Cuando la hay, el cable entra por la toma de una habitación y sale por la de la otra; el tramo que va por dentro de la pared —o por el techo, es indiferente— se dibuja **discontinuo y translúcido**, porque es el cable que no se ve. Dos habitaciones con toma se pueden unir siempre, sin emparejarlas: es el cableado de una casa real que llega a un cuadro común, y por una toma pasan todos los cables que hagan falta. Un cable dentro de la misma habitación no necesita toma, y el de la fibra al WAN del router tampoco: la fibra entra a la casa por su cuenta.
+
+Si una habitación **no tiene toma**, sus equipos solo pueden conectarse por WiFi. Al intentar el cable, el aviso del lienzo y el bloque de conexiones del panel dicen cuál es el problema, con el nombre de la habitación que no la tiene: «No se puede pasar el cable de *Portátil-1* a *Router*: el dormitorio no tiene toma de pared. Conéctalo por WiFi.» Y un equipo ya cableado no puede mudarse a una habitación desde la que alguno de sus cables se quedaría sin camino.
+
+Dónde está cada toma y qué habitación se queda sin ella:
+
+- **El piso de estudiantes**: salón y recibidor, que es el cable que pide el objetivo de diseño de la Smart TV. Los dos dormitorios se quedan sin toma, así que **Ana y Leo solo pueden entrar por WiFi**.
+- **La casa familiar**: salón y estudio, el cable de los dos PCs. El dormitorio del fondo no tiene toma: **su portátil va por WiFi**, y por eso la casa necesita el repetidor del pasillo.
+- **La casa con oficina**: recibidor (donde se deja el switch), salón (el router), la oficina y los dos dormitorios de los PCs, que son las cinco habitaciones que cruzan sus cables. La cocina y el jardín se quedan sin toma; en el jardín solo hay un móvil, y un móvil no admite cable. Esta es la única casa sin un equipo de cable condenado al WiFi, y no es un olvido: los cinco PCs de sobremesa no tienen radio y son obligatorios, así que una habitación sin toma dejaría su PC sin red para siempre —un cable que se queda dentro de su propia habitación no llega al router de otra—. La regla se sigue viendo en el piso de estudiantes, en la casa familiar, en la de los abuelos y en el piso compartido.
+- **La casa de los abuelos**: salón y cocina, la pareja que un cable podría cruzar (la impresora podría ir por cable, aunque su objetivo de diseño no lo pida). El dormitorio del fondo se queda sin toma: **su portátil va por WiFi y por el repetidor**, que es la lección de la casa.
+- **El piso compartido grande**: salón y dormitorio del fondo. La consola del primer dormitorio y el portátil del dormitorio del medio se quedan sin toma, así que **solo pueden entrar por WiFi** —y el del medio es, además, el que conserva el 5 GHz—. El del fondo sí la tiene, con su móvil.
+
+Las tomas, como las paredes, son del laboratorio: se guardan en este navegador, viajan en el caso exportado y se conservan al deshacer y rehacer. Solo las traen las cinco casas; los diecisiete desafíos clásicos y el modo libre no las tienen, así que en ellos la regla no se aplica y todo sigue exactamente como estaba.
+
 ## Publicación
 
 La web de este proyecto es estática y está destinada a publicarse en <https://jmoredev.github.io/net-lab/> desde la rama `main`. El flujo de trabajo [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) es el que la publica: instala las dependencias, pasa los tests, compila y sube `dist/` a GitHub Pages.

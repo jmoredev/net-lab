@@ -26,6 +26,7 @@ import {
 } from '../lab';
 import { validateLab } from '../labSchema';
 import {
+  MIN_ROOM_SIDE,
   SOCKET_WALL_TOLERANCE,
   WALL_BOUNDS,
   type Room,
@@ -172,6 +173,32 @@ describe('rooms and sockets: the validator reads them (D118)', () => {
     expect(validateLab(at(40 - SOCKET_WALL_TOLERANCE - 0.5)).ok).toBe(false);
     // Hanging off a corner, but only the tolerance away in each axis.
     expect(validateLab(at(40 - SOCKET_WALL_TOLERANCE, 100 - SOCKET_WALL_TOLERANCE)).ok).toBe(true);
+  });
+
+  it(`rejects a room narrower or shorter than ${MIN_ROOM_SIDE}, which is 4 × the wall tolerance (R3-001)`, () => {
+    const base = sampleLab();
+    const plan = (rect: Room['rect'], sockets: WallSocket[] = []) =>
+      withPlan(base, [{ id: 'tiny', rect }], sockets);
+    const narrow = { x: 40, y: 100, width: 2 * SOCKET_WALL_TOLERANCE, height: 300 };
+    const short = { x: 40, y: 100, width: 300, height: 2 * SOCKET_WALL_TOLERANCE };
+
+    // The minimum is the tolerance four times over: half of a room that size is two tolerances,
+    // so the middle of the floor is out of reach of every one of its four walls.
+    expect(MIN_ROOM_SIDE).toBe(4 * SOCKET_WALL_TOLERANCE);
+
+    // A room of 2 × 12 per side: every point of it is at most one tolerance from a wall, so the
+    // middle of its floor reads as a wall and `socketOnWall` would accept a socket no cable can
+    // use. The room itself is what the plan refuses now (R3-001).
+    expect(
+      issueOf(plan(narrow, [{ id: 'toma', roomId: 'tiny', x: 40 + SOCKET_WALL_TOLERANCE, y: 250 }])).path,
+    ).toBe('lab.rooms[0].rect.width');
+    expect(issueOf(plan(short)).path).toBe('lab.rooms[0].rect.height');
+    // One unit under the minimum is still not a room of a plan, in either direction.
+    expect(validateLab(plan({ ...narrow, width: MIN_ROOM_SIDE - 1 })).ok).toBe(false);
+    expect(validateLab(plan({ ...short, height: MIN_ROOM_SIDE - 1 })).ok).toBe(false);
+    // The minimum itself is a room, and one of the five houses is far above it.
+    expect(validateLab(plan({ x: 40, y: 100, width: MIN_ROOM_SIDE, height: MIN_ROOM_SIDE })).ok).toBe(true);
+    expect(validateLab(plan(SALON.rect)).ok).toBe(true);
   });
 
   it('writes at most the rooms and sockets a plan may carry', () => {

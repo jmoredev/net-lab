@@ -332,6 +332,16 @@ export const MAX_SOCKETS = 64;
 export const SOCKET_WALL_TOLERANCE = 12;
 
 /**
+ * The smallest side a room of a plan may have (R3-001), in viewBox units: four times the wall
+ * tolerance. A room narrower than this has its whole floor within the tolerance of a wall, so the
+ * middle of it would read as a wall and `socketOnWall` would accept a socket no cable can use. At
+ * exactly this size the centre of the floor is two tolerances — 24 units — from its four walls, so
+ * a socket in the middle is refused, as in any other room. `labSchema` is the reader: a plan with a
+ * smaller room is not a plan.
+ */
+export const MIN_ROOM_SIDE = 4 * SOCKET_WALL_TOLERANCE;
+
+/**
  * Side of the box of a device, in viewBox units (D119). It mirrors `DEVICE_SIZE` of
  * `src/ui/geometry.ts`, which the domain may not import, exactly like `WALL_BOUNDS` mirrors the
  * canvas: a test keeps both numbers in step. The domain needs it to read the centre of a device —

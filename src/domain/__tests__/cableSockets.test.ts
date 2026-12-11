@@ -70,8 +70,10 @@ interface House {
 
 /**
  * A router and a desktop in the salon, a laptop in the estudio. `rooms` and `sockets` are written
- * only when they are given — `null` leaves the field out — so `house(null, null)` is exactly a lab
- * of today and an explicit `undefined` is not mistaken for the default.
+ * only when they are given: `null` leaves the field out, so `house(null, null)` is exactly a lab of
+ * today, and the two defaults are the house of the fixtures. Passing `undefined` on purpose still
+ * takes the default (that is what a default parameter does in JavaScript), so a caller that wants a
+ * lab with no plan asks for `null` on both sides.
  */
 function house(rooms: Room[] | null = ROOMS, sockets: WallSocket[] | null = SOCKETS): House {
   let lab = unwrap(addDevice(createLab(), 'router', AT.router));
