@@ -7,6 +7,17 @@ export const CANVAS = { width: 1240, height: 800 };
 export const DEVICE_SIZE = 88;
 
 /**
+ * The wall plate of a socket (D123, S133): the rectangle drawn centred on the point of the socket.
+ *
+ * It is 22 × 18 viewBox units because the canvas can be zoomed out to 60 % (D96) and a plate of
+ * 16 × 11 — what it was before S133 — was lost on the wall at that scale: 22 units put a 13-pixel
+ * orange plate on the screen, which is the size of the icon of a device and reads at a glance. The
+ * data of a socket is its point; the plate is decoration around it, so nothing of the lab depends
+ * on these two numbers.
+ */
+export const SOCKET_PLATE = { width: 22, height: 18 } as const;
+
+/**
  * Radius of the port dot drawn on the border of the device box (S32, D59 as amended in L17).
  * The router sockets are 17.6 units apart and their positions are frozen, so the dot stays at 8:
  * two neighbours never overlap, and the 20-unit hit zone below is what makes them easy to aim.
@@ -284,20 +295,62 @@ export interface CableLeg {
 }
 
 /**
- * The legs of a route (D123): a leg is hidden when both of its ends are waypoints, which is the
- * socket-to-socket stretch — the part of the cable that goes through the wall, the ceiling or the
- * floor. A route of two points has one solid leg and no hidden one.
+ * Where the hidden stretch of a cable runs (D123, S132).
+ *
+ * - `sockets`: between the two sockets, in the middle of a cable that crosses from one room to
+ *   another. It is the part nobody sees, the inside of the wall, the ceiling or the floor.
+ * - `internet-at-start` / `internet-at-end`: between the socket of the room of the router and the
+ *   Internet node, at whichever end of the route the Internet node stands. The fibre leaves the
+ *   house through the wall, and that stretch is just as invisible as the one of two rooms.
  */
-export function cableLegs(points: readonly Point[]): CableLeg[] {
+export type HiddenStretch = 'sockets' | 'internet-at-start' | 'internet-at-end';
+
+/**
+ * The hidden stretch of a cable, read from the kinds of its two ends (S132, D123): the fibre hides
+ * the stretch that leaves the house, and every other cable hides the one between two sockets.
+ */
+export function hiddenStretchOf(fromKind: DeviceKind | undefined, toKind: DeviceKind | undefined): HiddenStretch {
+  if (fromKind === 'internet') return 'internet-at-start';
+  if (toKind === 'internet') return 'internet-at-end';
+  return 'sockets';
+}
+
+/**
+ * The legs of a route (D123, S132): a leg is hidden when it is the stretch that runs inside the
+ * wall — the part of the cable that goes through the wall, the ceiling or the floor. `stretch`
+ * says which one that is; by default it is the socket-to-socket middle of the route, which leaves
+ * a route of two points with one solid leg and no hidden one.
+ */
+export function cableLegs(points: readonly Point[], stretch: HiddenStretch = 'sockets'): CableLeg[] {
   const legs: CableLeg[] = [];
-  for (let index = 0; index + 1 < points.length; index += 1) {
+  const last = points.length - 1;
+  for (let index = 0; index < last; index += 1) {
     legs.push({
       from: { ...points[index] },
       to: { ...points[index + 1] },
-      hidden: index >= 1 && index <= points.length - 3,
+      hidden: isHiddenLeg(index, last, stretch),
     });
   }
   return legs;
+}
+
+/**
+ * Whether the leg between `index` and `index + 1` is the hidden one. A route of two points has none:
+ * with no waypoint the cable stays in one space, and the fibre of a lab without rooms is the plain
+ * straight line of before (D117).
+ */
+function isHiddenLeg(index: number, last: number, stretch: HiddenStretch): boolean {
+  if (last < 2) return false;
+
+  switch (stretch) {
+    case 'internet-at-start':
+      return index === 0;
+    case 'internet-at-end':
+      return index === last - 1;
+    case 'sockets':
+      // Both ends of the leg are waypoints: the middle of the route.
+      return index >= 1 && index <= last - 2;
+  }
 }
 
 /**

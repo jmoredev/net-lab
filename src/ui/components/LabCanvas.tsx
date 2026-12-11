@@ -53,18 +53,21 @@ import {
   PORT_HIT_RADIUS,
   PORT_LABEL_FONT,
   PORT_RADIUS,
+  SOCKET_PLATE,
   STATUS_TAG_FONT,
   WIFI_LABEL_FONT,
   cableLegs,
   cableRoute,
   clampPosition,
   findPortAt,
+  hiddenStretchOf,
   middleOfRoute,
   portAnchorFor,
   portAnchors,
   renderPosition,
   routePath,
   wifiLabel,
+  type HiddenStretch,
   type PortAnchor,
   type PortSide,
 } from '../geometry';
@@ -104,14 +107,15 @@ const WIFI_DASH = '7 6';
  */
 const HIDDEN_DASH = '8 7';
 /**
- * The wall plate of a socket (D123): small, on the wall, with the hole of the connector on it. It
- * is drawn to be recognised at the scale of the canvas and never to be pressed: the cable is the
+ * The wall plate of a socket (D123, S133): a big orange plate on the wall with the icon of the
+ * connector on it — the hole of the jack, its notch and the four contacts. It is drawn to be
+ * recognised at the smallest zoom of the canvas (D96) and never to be pressed: the cable is the
  * only thing the student picks on the wall.
  */
-const SOCKET_PLATE_WIDTH = 16;
-const SOCKET_PLATE_HEIGHT = 11;
-const SOCKET_HOLE_WIDTH = 7;
-const SOCKET_HOLE_HEIGHT = 4;
+const SOCKET_HOLE_PATH =
+  'M -6 4.5 L -6 -1.5 L -2.2 -1.5 L -1.4 -4.5 L 1.4 -4.5 L 2.2 -1.5 L 6 -1.5 L 6 4.5 Z';
+/** The four contacts of the jack, at the bottom of the hole. */
+const SOCKET_CONTACTS = [-3.6, -1.2, 1.2, 3.6];
 const TRASH_SELECTOR = '[data-drop="trash"]';
 
 export interface LabCanvasProps {
@@ -190,9 +194,10 @@ export function LabCanvas({
   /**
    * The cable being dragged out of a port (S13), as the polyline the canvas draws for it: the
    * anchor of the port it started at, then the pointer — or, when the pointer is over a port of
-   * a room the cable can reach through the wall, the sockets of both rooms (D123).
+   * a room the cable can reach through the wall, the sockets of both rooms (D123) — and which
+   * stretch of that polyline is the hidden one (S132).
    */
-  const [cableDrag, setCableDrag] = useState<Point[] | null>(null);
+  const [cableDrag, setCableDrag] = useState<{ points: Point[]; stretch: HiddenStretch } | null>(null);
   /** Port under the pointer or holding the focus: it is ringed and named (D59). */
   const [portHover, setPortHover] = useState<PortRef | null>(null);
   const [marker, setMarker] = useState<Marker | null>(null);
@@ -482,7 +487,9 @@ export function LabCanvas({
         from: { deviceId: device.id, portId: anchor.portId },
         anchor: anchor.point,
       };
-      setCableDrag([anchor.point, anchor.point]);
+      // A drag that has not reached a port yet is a two-point line with no hidden stretch: only the
+      // preview of `movePointer` knows where the cable is going (S132, D123).
+      setCableDrag({ points: [anchor.point, anchor.point], stretch: 'sockets' });
       event.currentTarget.setPointerCapture(event.pointerId);
       return;
     }
@@ -650,10 +657,10 @@ export function LabCanvas({
               cables, taking neither the pointer nor the reader. */}
           <WallsLayer walls={walls} />
 
-          {/* D123: the wall sockets of the plan, above the walls and under the cables. They take
-              neither the pointer nor the reader: a socket is a place the cable goes through, and
-              everything the student presses is the cable itself. */}
-          <SocketsLayer sockets={lab.sockets ?? []} />
+          {/* D123, S133: the wall sockets of the plan, above the walls and under the cables. They
+              take neither the pointer nor the reader: a socket is a place the cable goes through,
+              and everything the student presses is the cable itself. */}
+          <SocketsLayer sockets={lab.sockets ?? []} t={t} />
 
           {/* Cables first, so a cable never crosses the face of an icon. A cable of a lab with
               rooms runs port → socket → socket → port (S128, D122, D123); the leg inside the wall
@@ -664,12 +671,18 @@ export function LabCanvas({
               const points = cableRoute(lab, link);
               if (points === null) return null;
               const selected = state.selectedLinkId === link.id;
+              // S132: the fibre hides the stretch that leaves the house, and every other cable
+              // hides the one between two sockets (D123).
+              const stretch = hiddenStretchOf(
+                getDevice(lab, link.a.deviceId)?.kind,
+                getDevice(lab, link.b.deviceId)?.kind,
+              );
               // One target for the whole route (S33, D123): the polyline takes the press, the
               // focus and the keyboard, never one leg at a time.
               const pick = cableHitProps(t, lab, link, handIsOn, busy, dispatch);
               return (
                 <g key={link.id}>
-                  {cableLegs(points).map((leg, index) => (
+                  {cableLegs(points, stretch).map((leg, index) => (
                     <line
                       key={index}
                       className={`cable${leg.hidden ? ' cable--hidden' : ''}${selected ? ' cable--selected' : ''}`}
@@ -697,7 +710,7 @@ export function LabCanvas({
               );
             })}
             {cableDrag
-              ? cableLegs(cableDrag).map((leg, index) => (
+              ? cableLegs(cableDrag.points, cableDrag.stretch).map((leg, index) => (
                   <line
                     key={index}
                     className={`cable cable--preview${leg.hidden ? ' cable--hidden' : ''}`}
@@ -1331,31 +1344,44 @@ function cableHitProps(
 }
 
 /**
- * The polyline a cable being dragged draws (D123), as the points of the canvas.
+ * The polyline a cable being dragged draws (D123), as the points of the canvas and the stretch of
+ * them that is the hidden one.
  *
  * The pointer is over a port of another device: the preview goes through the wall sockets of the
  * two rooms when the domain gives the pair a way through them, exactly as the cable will once it
- * is dropped — the student sees the cable arrive where it will really run. Everywhere else — the
- * void, the port it started at, a pair it cannot join, a room without a socket — the preview is
- * the straight line of S13, which is what a refusal is drawn on before the banner explains it.
+ * is dropped — the student sees the cable arrive where it will really run. The fibre is one more
+ * cable (S132): its preview enters by the socket of the room of the router and hides the stretch
+ * that leaves the house. Everywhere else — the void, the port it started at, a pair it cannot
+ * join, a room without a socket — the preview is the straight line of S13, which is what a refusal
+ * is drawn on before the banner explains it.
  */
-function previewRoute(lab: Lab, from: PortRef, anchor: Point, pointer: Point): Point[] {
+function previewRoute(
+  lab: Lab,
+  from: PortRef,
+  anchor: Point,
+  pointer: Point,
+): { points: Point[]; stretch: HiddenStretch } {
   const target = findPortAt(lab, pointer);
   if (target !== null) {
     const waypoints = cableWaypoints(lab, from, target);
     if (waypoints.length > 0) {
-      return [anchor, ...waypoints, portAnchorFor(lab, target) ?? pointer];
+      const stretch = hiddenStretchOf(getDevice(lab, from.deviceId)?.kind, getDevice(lab, target.deviceId)?.kind);
+      return { points: [anchor, ...waypoints, portAnchorFor(lab, target) ?? pointer], stretch };
     }
   }
-  return [anchor, pointer];
+  return { points: [anchor, pointer], stretch: 'sockets' };
 }
 
 /**
- * The wall sockets of the plan (D123): a small plate on the wall of its room, with the hole of the
- * connector drawn on it. It sits above the walls and below the cables, it takes neither the
- * pointer nor the reader, and it is drawn only by the labs that carry them (D117).
+ * The wall sockets of the plan (D123, S133): a big orange plate on the wall of its room, with the
+ * border of the connector, the hole of the jack, its notch and its four contacts.
+ *
+ * It sits above the walls and below the cables, it takes neither the pointer nor the reader — a
+ * socket says nothing the cable does not say — and it is drawn only by the labs that carry them
+ * (D117). The plate is told apart from the wall by its colour and by its size, and it carries a
+ * `<title>` with its name, so the pointer resting on it says what it is (S133).
  */
-function SocketsLayer({ sockets }: { sockets: readonly WallSocket[] }) {
+function SocketsLayer({ sockets, t }: { sockets: readonly WallSocket[]; t: Translate }) {
   if (sockets.length === 0) return null;
   return (
     <g className="sockets" aria-hidden="true" pointerEvents="none">
@@ -1369,20 +1395,19 @@ function SocketsLayer({ sockets }: { sockets: readonly WallSocket[] }) {
         >
           <rect
             className="socket__plate"
-            x={-SOCKET_PLATE_WIDTH / 2}
-            y={-SOCKET_PLATE_HEIGHT / 2}
-            width={SOCKET_PLATE_WIDTH}
-            height={SOCKET_PLATE_HEIGHT}
-            rx={2.5}
+            x={-SOCKET_PLATE.width / 2}
+            y={-SOCKET_PLATE.height / 2}
+            width={SOCKET_PLATE.width}
+            height={SOCKET_PLATE.height}
+            rx={3}
           />
-          <rect
-            className="socket__hole"
-            x={-SOCKET_HOLE_WIDTH / 2}
-            y={-SOCKET_HOLE_HEIGHT / 2}
-            width={SOCKET_HOLE_WIDTH}
-            height={SOCKET_HOLE_HEIGHT}
-            rx={1}
-          />
+          {/* The hole of the connector, with the notch of the jack cut into its top edge. */}
+          <path className="socket__hole" d={SOCKET_HOLE_PATH} />
+          {/* The four contacts of the RJ45, drawn over the hole in the colour of the plate. */}
+          {SOCKET_CONTACTS.map((x) => (
+            <line key={x} className="socket__contacts" x1={x} y1={-1} x2={x} y2={2} />
+          ))}
+          <title>{t('canvas.wallSocket')}</title>
         </g>
       ))}
     </g>

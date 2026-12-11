@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { cableWaypoints } from '../cableRoute';
 import { decodeCase, encodeCase } from '../case';
-import { addDevice, connectCable, createLab, type Lab, type Result } from '../lab';
+import { INTERNET_ID, addDevice, connectCable, createLab, type Lab, type Result } from '../lab';
 import { validateLab } from '../labSchema';
 import { OUTSIDE_ROOMS } from '../rooms';
 import { ES } from '../../i18n/es';
@@ -30,6 +31,17 @@ function withCable(lab: Lab, router: string, printer: string): Lab {
     ...lab,
     links: [
       { id: `l${lab.seq}`, a: { deviceId: router, portId: 'lan2' }, b: { deviceId: printer, portId: 'eth' } },
+    ],
+    seq: lab.seq + 1,
+  };
+}
+
+/** The same lab with the fibre of the router written into the file as a hand edit would write it. */
+function withWanCable(lab: Lab, router: string): Lab {
+  return {
+    ...lab,
+    links: [
+      { id: `l${lab.seq}`, a: { deviceId: router, portId: 'wan' }, b: { deviceId: INTERNET_ID, portId: 'wan' } },
     ],
     seq: lab.seq + 1,
   };
@@ -80,6 +92,32 @@ describe('the rule of D120, pinned', () => {
     document.lab.tomas = document.lab.tomas.slice(0, 1);
     expect(decodeCase(encoded.json).ok).toBe(true);
     expect(decodeCase(JSON.stringify(document)).ok).toBe(false);
+  });
+
+  it('rejects a loaded fibre cable whose room of the router has no socket (S132)', () => {
+    const { lab, router } = house([SALON, OFICINA], [T_OFICINA]);
+    const fibre = withWanCable(lab, router);
+    // The salon, the room of the router, has no plate: the fibre cannot enter the house.
+    expect(connectCable(lab, { deviceId: router, portId: 'wan' }, { deviceId: INTERNET_ID, portId: 'wan' }).ok).toBe(
+      false,
+    );
+    const loaded = validateLab(JSON.parse(JSON.stringify(fibre)));
+    expect(loaded.ok).toBe(false);
+    if (!loaded.ok) {
+      expect(loaded.issue.path).toBe('lab.links[0]');
+      expect(loaded.issue.code).toBe('cable-no-socket');
+      expect(loaded.issue.params).toEqual({ from: 'Router', to: 'Internet', room: 'salon' });
+    }
+    expect(encodeCase({ meta: null, lab: fibre }).ok).toBe(false);
+
+    // With the plate of the salon the very same file loads, and the fibre runs through it.
+    const withSocket: Lab = { ...fibre, sockets: [T_SALON] };
+    const accepted = validateLab(JSON.parse(JSON.stringify(withSocket)));
+    expect(accepted.ok).toBe(true);
+    if (!accepted.ok) return;
+    expect(
+      cableWaypoints(accepted.lab, { deviceId: router, portId: 'wan' }, { deviceId: INTERNET_ID, portId: 'wan' }),
+    ).toEqual([{ x: T_SALON.x, y: T_SALON.y }]);
   });
 
   it('keeps loading a cable between two rooms that both have a socket', () => {

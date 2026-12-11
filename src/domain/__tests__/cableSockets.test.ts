@@ -1,7 +1,11 @@
 /**
- * The cable through the wall sockets (S127–S130, D119–D122): where a device is, when a cable may
- * cross from one room to another, when a cabled device may move and which two sockets the hidden
+ * The cable through the wall sockets (S127–S130, S132, D119–D122): where a device is, when a cable
+ * may cross from one room to another, when a cabled device may move and which sockets the hidden
  * stretch of the cable joins.
+ *
+ * From S132 the fibre is no exception: a cable with the Internet node at one end goes through the
+ * socket of the room of the other end, and a room with no socket refuses it like any other cable
+ * that would have to cross a wall. Only a lab with no rooms keeps the plain straight line.
  *
  * Every rule is asked through the public functions of the domain, so the geometry and the rule
  * cannot drift apart from what the canvas and the panel will draw.
@@ -226,15 +230,76 @@ describe('a cable between two rooms (D120, S127)', () => {
     }
   });
 
-  it('lets the WAN cable of the Internet node through, sockets or not', () => {
-    // The Internet node stands outside every room: without the exemption of D119 it would be a
-    // space with no socket and the fibre could never enter the house.
-    const { lab, router } = house(ROOMS, []);
+  it('sends the fibre through the socket of the room of the router (S132, D119)', () => {
+    const { lab, router } = house();
+    const before = structuredClone(lab);
 
     const next = unwrap(connectCable(lab, { deviceId: router, portId: 'wan' }, { deviceId: INTERNET_ID, portId: 'wan' }));
 
     expect(next.links).toHaveLength(1);
     expect(next.router?.wanIp).not.toBeNull();
+    // The route runs port → socket of the room of the router → Internet, in either direction.
+    const there = cableWaypoints(next, { deviceId: router, portId: 'wan' }, { deviceId: INTERNET_ID, portId: 'wan' });
+    const back = cableWaypoints(next, { deviceId: INTERNET_ID, portId: 'wan' }, { deviceId: router, portId: 'wan' });
+    expect(there).toEqual([{ x: TOMA_SALON.x, y: TOMA_SALON.y }]);
+    expect(back).toEqual([{ x: TOMA_SALON.x, y: TOMA_SALON.y }]);
+    // The cable is added to the lab the student has; the one it was built from never changes.
+    expect(lab).toEqual(before);
+  });
+
+  it('is refused when the room of the router has no socket, in both directions', () => {
+    // S132: the fibre enters the house through a socket too, so a hall with no plate keeps the
+    // router off the Internet exactly like any other cable that would have to cross a wall.
+    const { lab, router } = house(ROOMS, [TOMA_ESTUDIO]);
+    const before = structuredClone(lab);
+
+    const forward = refusal(connectCable(lab, { deviceId: router, portId: 'wan' }, { deviceId: INTERNET_ID, portId: 'wan' }));
+    const backward = refusal(
+      connectCable(lab, { deviceId: INTERNET_ID, portId: 'wan' }, { deviceId: router, portId: 'wan' }),
+    );
+
+    expect(forward.code).toBe('cable-no-socket');
+    expect(forward.error).toBe(
+      'No se puede pasar el cable de Router a Internet: esa habitación no tiene toma de pared. Conéctalo por WiFi.',
+    );
+    expect(forward.params).toEqual({ from: 'Router', to: 'Internet', room: 'salon' });
+    expect(backward.code).toBe('cable-no-socket');
+    expect(backward.params).toEqual({ from: 'Internet', to: 'Router', room: 'salon' });
+    // The refusal leaves the lab where it was: no cable, no counter, no WAN address.
+    expect(lab).toEqual(before);
+    expect(lab.links).toHaveLength(0);
+    expect(lab.seq).toBe(before.seq);
+    expect(lab.router?.wanIp).toBeNull();
+  });
+
+  it('counts a router outside every room as the space with no socket (D119)', () => {
+    const { lab, router } = house();
+    const outside = moveDevice(lab, router, AT.outside);
+
+    const failure = refusal(
+      connectCable(outside, { deviceId: router, portId: 'wan' }, { deviceId: INTERNET_ID, portId: 'wan' }),
+    );
+
+    expect(failure.code).toBe('cable-no-socket');
+    expect(failure.params).toEqual({ from: 'Router', to: 'Internet', room: OUTSIDE_ROOMS });
+  });
+
+  it('keeps the fibre of a lab with no rooms exactly as it was', () => {
+    // D117: the classic challenges and the free lab carry no plan, so the rule never applies to
+    // them — the fibre is the straight line it always was.
+    for (const [rooms, sockets] of [
+      [null, null],
+      [[], []],
+    ] as Array<[Room[] | null, WallSocket[] | null]>) {
+      const { lab, router } = house(rooms, sockets);
+
+      const next = unwrap(connectCable(lab, { deviceId: router, portId: 'wan' }, { deviceId: INTERNET_ID, portId: 'wan' }));
+
+      expect(next.links).toHaveLength(1);
+      expect(
+        cableWaypoints(next, { deviceId: router, portId: 'wan' }, { deviceId: INTERNET_ID, portId: 'wan' }),
+      ).toEqual([]);
+    }
   });
 
   it('treats a device outside every room as one more space with no socket', () => {
@@ -331,8 +396,23 @@ describe('moving a cabled device (D121)', () => {
     expect(moved.devices.find((device) => device.id === classic.desktop)?.position).toEqual(AT.studyLaptop);
   });
 
-  it('moves the router whose only cable is the fibre, sockets or not', () => {
-    const { lab, router } = house(ROOMS, []);
+  it('refuses to move the router with the fibre into a room without a socket (S132)', () => {
+    const { lab, router } = house(ROOMS, [TOMA_SALON]);
+    const withWan = unwrap(connectCable(lab, { deviceId: router, portId: 'wan' }, { deviceId: INTERNET_ID, portId: 'wan' }));
+    const before = structuredClone(withWan);
+
+    const result = moveDeviceChecked(withWan, router, AT.studyLaptop);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.code).toBe('cable-no-socket');
+    expect(result.params).toEqual({ from: 'Router', to: 'Internet', room: 'estudio' });
+    expect(withWan).toEqual(before);
+    expect(moveDevice(withWan, router, AT.studyLaptop)).toBe(withWan);
+  });
+
+  it('moves the router with the fibre into a room that has a socket', () => {
+    const { lab, router } = house();
     const withWan = unwrap(connectCable(lab, { deviceId: router, portId: 'wan' }, { deviceId: INTERNET_ID, portId: 'wan' }));
 
     const moved = unwrap(moveDeviceChecked(withWan, router, AT.studyLaptop));
@@ -422,11 +502,26 @@ describe('the waypoints of a cable (D122, S128)', () => {
     });
   });
 
-  it('are none for the fibre, and none for a device that is gone', () => {
+  it('are the socket of the room of the router for the fibre (S132)', () => {
     const { lab, router } = house();
 
-    expect(cableWaypoints(lab, { deviceId: router, portId: 'wan' }, { deviceId: INTERNET_ID, portId: 'wan' })).toEqual([]);
+    expect(
+      cableWaypoints(lab, { deviceId: router, portId: 'wan' }, { deviceId: INTERNET_ID, portId: 'wan' }),
+    ).toEqual([{ x: TOMA_SALON.x, y: TOMA_SALON.y }]);
+    // In the other direction the list is the same: a single socket is its own reverse.
+    expect(
+      cableWaypoints(lab, { deviceId: INTERNET_ID, portId: 'wan' }, { deviceId: router, portId: 'wan' }),
+    ).toEqual([{ x: TOMA_SALON.x, y: TOMA_SALON.y }]);
+  });
+
+  it('are none for a device that is gone, and none for the fibre of a lab with no rooms', () => {
+    const { lab, router } = house();
+    const classic = house(null, null);
+
     expect(cableWaypoints(lab, { deviceId: router, portId: 'lan1' }, { deviceId: 'nobody', portId: 'eth' })).toEqual([]);
+    expect(
+      cableWaypoints(classic.lab, { deviceId: classic.router, portId: 'wan' }, { deviceId: INTERNET_ID, portId: 'wan' }),
+    ).toEqual([]);
   });
 
   it('are none when a room of the crossing has no socket: that cable cannot exist', () => {

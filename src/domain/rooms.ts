@@ -120,27 +120,43 @@ export function socketOnWall(room: Room, point: Point, tolerance: number): boole
  * message can say which room is the one to fix; a device outside every room answers
  * `OUTSIDE_ROOMS`.
  *
- * The Internet node is exempt (D119): the fibre enters the house on its own, so the WAN cable of
- * the router is never a cable between rooms.
+ * The fibre is one of those cables (S132, D119). It enters the house through the socket of the room
+ * of the router, so a cable with the Internet node at one end needs a socket in the room of the
+ * other end — the Internet node stands outside every room, and the outside is one more space with
+ * no socket — and a room without one refuses it with its own id. Only a lab with no plan at all is
+ * untouched by any of this (D117): the classic challenges and the free lab keep their straight
+ * cables and their fibre.
  *
  * It reads the plan only, so the validator can ask it about the rooms and the sockets it has just
  * read, with no lab around them (R2-001).
  */
 export function missingSocketBetween(plan: LabPlan, a: Device, b: Device): string | null {
   if (roomsOf(plan).length === 0) return null;
-  if (a.kind === 'internet' || b.kind === 'internet') return null;
 
   const roomA = deviceRoom(plan, a);
   const roomB = deviceRoom(plan, b);
+
+  // S132: the fibre goes through the socket of the room it enters by, and that room is the one of
+  // the device that is not the Internet node — or the outside, which never has a socket.
+  if (a.kind === 'internet' || b.kind === 'internet') {
+    const room = a.kind === 'internet' ? roomB : roomA;
+    return spaceHasSocket(plan, room) ? null : (room?.id ?? OUTSIDE_ROOMS);
+  }
+
   if (roomA?.id === roomB?.id) return null;
 
   const spaceA = roomA?.id ?? OUTSIDE_ROOMS;
-  if (roomA === undefined || roomSockets(plan, spaceA).length === 0) return spaceA;
+  if (!spaceHasSocket(plan, roomA)) return spaceA;
 
   const spaceB = roomB?.id ?? OUTSIDE_ROOMS;
-  if (roomB === undefined || roomSockets(plan, spaceB).length === 0) return spaceB;
+  if (!spaceHasSocket(plan, roomB)) return spaceB;
 
   return null;
+}
+
+/** Whether a space a device stands in has a wall socket to run a cable through (D119, D120). */
+function spaceHasSocket(plan: LabPlan, room: Room | undefined): boolean {
+  return room !== undefined && roomSockets(plan, room.id).length > 0;
 }
 
 /** Whether a point falls inside the rectangle of a room, its four borders included. */

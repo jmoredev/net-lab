@@ -15,10 +15,13 @@
  *    desktop of the level stands in every room that has one, and a room without a socket would make
  *    its mandatory goal impossible, so its sockets are the five of its plan and no more. Its
  *    refusal is pinned with a laptop in the kitchen, the room of the plan that has no device.
+ * 4. That the fibre enters through the socket of the room of the router in every house (S132), which
+ *    is what keeps the five levels solvable and their three stars reachable.
  */
 import { describe, expect, it } from 'vitest';
 import { cableWaypoints } from '../cableRoute';
-import { connectCable, addDevice, type Lab, type PortRef, type Result } from '../lab';
+import { INTERNET_ID, connectCable, addDevice, type Lab, type PortRef, type Result } from '../lab';
+import { validateLab } from '../labSchema';
 import { levelsIn, type Level, type LevelId } from '../levels';
 import { deviceRoom, roomSockets, roomsOf, socketsOf } from '../rooms';
 import { CAPABILITIES, DEVICE_BOX, SOCKET_WALL_TOLERANCE, type Device, type Point, type Room, type Wall } from '../types';
@@ -375,6 +378,44 @@ describe('the device a house leaves to the WiFi (S131, D124)', () => {
         if (deviceRoom(lab, device)?.id !== roomId) continue;
         expect(CAPABILITIES[device.kind].ports, `${roomId}: ${device.name}`).toEqual([]);
       }
+    }
+  });
+});
+
+/* ------------------------------------------------------------------------------------
+ * 4 — the fibre enters through a socket too (S132, D119)
+ * ---------------------------------------------------------------------------------- */
+
+describe('the fibre of a house (S132, D119)', () => {
+  it('enters through a socket of the room of the router, in each of the five houses', () => {
+    for (const id of HOUSES) {
+      const lab = house(id).startLab;
+      const router = routerOf(lab);
+      const room = deviceRoom(lab, router);
+      expect(room, id).toBeDefined();
+      if (room === undefined) continue;
+
+      // Every house keeps a plate in the room of the router, which is what keeps the level
+      // solvable: without one the WAN cable of the level could not be run at all.
+      const sockets = roomSockets(lab, room.id);
+      expect(sockets.length, `${id}: the room of the router has no socket`).toBeGreaterThan(0);
+      expect(sockets.map((socket) => socket.roomId), id).toEqual([room.id]);
+
+      const there = port(router, 'wan');
+      const internet: PortRef = { deviceId: INTERNET_ID, portId: 'wan' };
+      const answer = connectCable(lab, there, internet);
+      expect(answer.ok, `${id}: the fibre was refused`).toBe(true);
+      if (!answer.ok) continue;
+      expect(answer.value.links, id).toHaveLength(lab.links.length + 1);
+      expect(answer.value.router?.wanIp, id).not.toBeNull();
+
+      // The cable runs port → socket of the room of the router → Internet, in either direction,
+      // and the whole lab is saved and read back without a complaint.
+      const at = { x: sockets[0].x, y: sockets[0].y };
+      expect(cableWaypoints(answer.value, there, internet), id).toEqual([at]);
+      expect(cableWaypoints(answer.value, internet, there), id).toEqual([at]);
+      const loaded = validateLab(JSON.parse(JSON.stringify(answer.value)));
+      expect(loaded.ok, id).toBe(true);
     }
   });
 });

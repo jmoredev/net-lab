@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { levelsIn, type LevelId } from '../../domain/levels';
 import type { Room } from '../../domain/types';
 import { floorPlanOf } from '../floorPlans';
+import { DEVICE_SIZE, SOCKET_PLATE, renderPosition } from '../geometry';
 
 const HOUSES: readonly LevelId[] = [
   'el-piso-de-estudiantes',
@@ -53,6 +54,41 @@ describe('the rooms of a house and the rooms of its plan (D117)', () => {
       if (HOUSES.includes(level.id)) continue;
       expect(level.startLab.rooms, level.id).toBeUndefined();
       expect(level.startLab.sockets, level.id).toBeUndefined();
+    }
+  });
+});
+
+/* ------------------------------------------------------------------------------------
+ * The plates of the wall, clear of the devices (S133)
+ * ---------------------------------------------------------------------------------- */
+
+describe('the plates of the wall and the boxes of the devices (S133)', () => {
+  it('never hides a plate under a device box in the five houses', () => {
+    for (const id of HOUSES) {
+      const level = LEVELS.find((candidate) => candidate.id === id);
+      if (level === undefined) throw new Error(`${id} is not a level`);
+      const sockets = level.startLab.sockets ?? [];
+      expect(sockets.length, id).toBeGreaterThan(0);
+
+      for (const socket of sockets) {
+        const plate = {
+          left: socket.x - SOCKET_PLATE.width / 2,
+          right: socket.x + SOCKET_PLATE.width / 2,
+          top: socket.y - SOCKET_PLATE.height / 2,
+          bottom: socket.y + SOCKET_PLATE.height / 2,
+        };
+        for (const device of level.startLab.devices) {
+          // The Internet node stands off the plan, and its own box is drawn elsewhere (S27).
+          if (device.kind === 'internet') continue;
+          const at = renderPosition(device);
+          const overlaps =
+            plate.left < at.x + DEVICE_SIZE &&
+            plate.right > at.x &&
+            plate.top < at.y + DEVICE_SIZE &&
+            plate.bottom > at.y;
+          expect(overlaps, `${id}: the plate ${socket.id} stands under ${device.name}`).toBe(false);
+        }
+      }
     }
   });
 });

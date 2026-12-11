@@ -19,6 +19,14 @@
   --level-medium: #b45309;
   --level-hard: #c62828;
   --level-project: #6b21a8;
+  /* S133: la toma de pared. Naranja sobre el lienzo blanco, con un borde más oscuro y la boca del
+     conector en marrón: la placa se distingue de la pared gris y del cable sin depender del tamaño,
+     y se sigue leyendo al 60 % de zoom, que es el suelo del lienzo (D96). Los tres colores están
+     elegidos por su contraste sobre el blanco: 3,2 : 1 el relleno, 9,4 : 1 el borde y 4,9 : 1 la
+     boca del conector sobre el relleno (S133). */
+  --socket-fill: #d97706;
+  --socket-border: #7c2d12;
+  --socket-hole: #431407;
   --radius: 10px;
   --space: 8px;
 
@@ -644,18 +652,25 @@ body {
   stroke-opacity: 0.8;
 }
 
-/* The wall sockets of a plan (D123): a small plate on the wall, above the walls and below the
-   cables, with the hole of the connector drawn on it. It says nothing and takes nothing: the
-   cable is what the student presses. */
+/* The wall sockets of a plan (D123, S133): a big orange plate on the wall, above the walls and
+   below the cables, with the icon of the connector drawn on it — the hole of the jack with its
+   notch and its four contacts. It says nothing and takes nothing: the cable is what the student
+   presses. */
 .socket__plate {
-  fill: var(--surface);
-  stroke: var(--text-muted);
-  stroke-width: 1.6;
+  fill: var(--socket-fill);
+  stroke: var(--socket-border);
+  stroke-width: 2;
+  stroke-linejoin: round;
 }
 
 .socket__hole {
-  fill: var(--text-muted);
-  fill-opacity: 0.55;
+  fill: var(--socket-hole);
+}
+
+.socket__contacts {
+  stroke: var(--socket-fill);
+  stroke-width: 1.2;
+  stroke-linecap: round;
 }
 
 .cable {

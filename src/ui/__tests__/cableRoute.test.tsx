@@ -13,13 +13,16 @@
  *
  * The labs here are built by the test, room by room: the houses of `levels.ts` and the plans of
  * `floorPlans.ts` belong to another task of this change.
+ *
+ * The fibre is no exception either (S132): a cable between the router and the Internet node draws
+ * port → socket of the room of the router → Internet, with the socket-to-Internet stretch hidden.
  */
 import { useMemo, useReducer } from 'react';
 import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../../App';
 import { computeStatus } from '../../domain/diagnostics';
-import { addDevice, connectCable, createLab, type Lab } from '../../domain/lab';
+import { addDevice, connectCable, createLab, INTERNET_ID, type Lab } from '../../domain/lab';
 import type { LevelId } from '../../domain/levels';
 import { findHops } from '../../domain/path';
 import { OUTSIDE_ROOMS } from '../../domain/rooms';
@@ -29,12 +32,14 @@ import { LanguageProvider } from '../../i18n/LanguageProvider';
 import { ES } from '../../i18n/es';
 import { LANG_STORAGE_KEY } from '../../i18n/storage';
 import { routeSegments, type Travel } from '../animation';
+import { SOCKET_PLATE } from '../geometry';
 import { makeQuizGate } from '../quiz';
 import { DevicePanel } from '../components/DevicePanel';
 import { LabCanvas } from '../components/LabCanvas';
 import { labReducer, labStateWith, type LabState } from '../labReducer';
 import { saveLab } from '../storage';
 import { installCanvasLayout, restoreCanvasLayout } from './canvasFrame';
+import { propertyOf } from './cssSheet';
 import { createFakes, installPointerFakes } from './domFakes';
 import { startWithWelcomeSeen } from './storageSetup';
 
@@ -55,6 +60,10 @@ const STUDY_SOCKET: WallSocket = { id: 'sb', roomId: 'study', x: 400, y: 300 };
 
 /** The port anchors and the sockets, as the canvas must draw them, in viewBox units. */
 const ROUTER_LAN_1: Point = { x: 117.6, y: 188 };
+/** The WAN of the same router: the middle of the top edge of its box (S32). */
+const ROUTER_WAN: Point = { x: 144, y: 100 };
+/** The WAN of the Internet node: the middle of the bottom edge of its own fixed box (S27, S32). */
+const INTERNET_WAN: Point = { x: 1134, y: 128 };
 const LAPTOP_ETH: Point = { x: 500, y: 144 };
 
 function deviceOfKind(lab: Lab, kind: Device['kind']): Device {
@@ -86,6 +95,24 @@ function withoutPlan(): Lab {
   delete bare.rooms;
   delete bare.sockets;
   return bare;
+}
+
+/**
+ * The router of the living room cabled to the Internet node (S132): the fibre enters the house
+ * through the socket of the living room, so the route is port → socket → Internet and the stretch
+ * from that socket out of the house is the hidden one. `from` picks the end the cable was drawn
+ * from, which is the end the route starts at.
+ */
+function fibreAcrossTwoRooms(from: 'router' | 'internet' = 'router'): { lab: Lab; router: string } {
+  const withRouter = unwrap(addDevice(createLab(), 'router', { x: 100, y: 100 }, deviceNames('es')));
+  const router = deviceOfKind(withRouter, 'router').id;
+  const withPlan: Lab = { ...withRouter, rooms: [LIVING, STUDY], sockets: [LIVING_SOCKET, STUDY_SOCKET] };
+  const both = { deviceId: router, portId: 'wan' } as const;
+  const internet = { deviceId: INTERNET_ID, portId: 'wan' } as const;
+  const lab = unwrap(
+    connectCable(withPlan, from === 'router' ? both : internet, from === 'router' ? internet : both),
+  );
+  return { lab, router };
 }
 
 /* ------------------------------------------------------------------------------------
@@ -145,6 +172,37 @@ function middleByLength(points: Point[]): Point {
     walked += length;
   }
   return { ...points[points.length - 1] };
+}
+
+/** The three channels of a `#rrggbb` colour. */
+function channelsOf(colour: string): [number, number, number] {
+  const match = /^#([0-9a-f]{6})$/i.exec(colour.trim());
+  if (match === null) throw new Error(`not a colour: ${colour}`);
+  const value = Number.parseInt(match[1], 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+/** The relative luminance of a colour, from 0 to 1, the way WCAG 2 computes it. */
+function luminanceOf(colour: string): number {
+  const [r, g, b] = channelsOf(colour).map((value) => {
+    const unit = value / 255;
+    return unit <= 0.03928 ? unit / 12.92 : ((unit + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** The contrast ratio of two colours, from 1 : 1 to 21 : 1. */
+function contrast(a: string, b: string): number {
+  const first = luminanceOf(a);
+  const second = luminanceOf(b);
+  const [light, dark] = first >= second ? [first, second] : [second, first];
+  return (light + 0.05) / (dark + 0.05);
+}
+
+/** How red a colour is: the share of its red channel over the three, from 0 to 1. */
+function redness(colour: string): number {
+  const [r, g, b] = channelsOf(colour);
+  return r / (r + g + b);
 }
 
 /* ------------------------------------------------------------------------------------
@@ -350,6 +408,76 @@ describe('the route of a cable through the wall sockets (S128, D122, D123)', () 
     fireEvent.keyDown(hit, { key: 'Enter' });
     expect(container.querySelector('.cable__badge')).not.toBeNull();
   });
+
+  it('draws the fibre from the port to the socket and hides the stretch out of the house (S132)', () => {
+    const { lab } = fibreAcrossTwoRooms();
+    const { container } = render(<Harness lab={lab} />);
+
+    const legs = legsOf(container);
+    expect(legs).toHaveLength(2);
+    const drawn = legs.map(attributes);
+    // Port of the router → socket of the living room, solid.
+    expect(drawn[0].x1).toBeCloseTo(ROUTER_WAN.x, 1);
+    expect(drawn[0].y1).toBeCloseTo(ROUTER_WAN.y, 1);
+    expect(drawn[0].x2).toBeCloseTo(LIVING_SOCKET.x, 1);
+    expect(drawn[0].y2).toBeCloseTo(LIVING_SOCKET.y, 1);
+    // Socket → Internet, the stretch that runs inside the wall and leaves the house.
+    expect(drawn[1].x1).toBeCloseTo(LIVING_SOCKET.x, 1);
+    expect(drawn[1].y1).toBeCloseTo(LIVING_SOCKET.y, 1);
+    expect(drawn[1].x2).toBeCloseTo(INTERNET_WAN.x, 1);
+    expect(drawn[1].y2).toBeCloseTo(INTERNET_WAN.y, 1);
+
+    expect(legs[0].getAttribute('class') ?? '').not.toContain('cable--hidden');
+    expect(legs[1].getAttribute('class') ?? '').toContain('cable--hidden');
+
+    // One hit area for the whole route (D123), and the badge at the middle of it.
+    const hits = elements(container, '.cable__hit');
+    expect(hits).toHaveLength(1);
+    expect(hits[0].tagName.toLowerCase()).toBe('path');
+    expect(pathPoints(hits[0])).toHaveLength(3);
+
+    fireEvent.click(hits[0]);
+    const badge = container.querySelector('.cable__badge');
+    expect(badge).not.toBeNull();
+    const expected = middleByLength([ROUTER_WAN, LIVING_SOCKET, INTERNET_WAN]);
+    const at = transformOf(badge as Element);
+    expect(at.x).toBeCloseTo(expected.x, 1);
+    expect(at.y).toBeCloseTo(expected.y, 1);
+  });
+
+  it('hides the same stretch when the fibre was drawn from the Internet side (S132)', () => {
+    const { lab } = fibreAcrossTwoRooms('internet');
+    const { container } = render(<Harness lab={lab} />);
+
+    const legs = legsOf(container);
+    expect(legs).toHaveLength(2);
+    const drawn = legs.map(attributes);
+    // Internet → socket, hidden; socket → port of the router, solid: the hidden stretch is the one
+    // between the socket and the Internet node, whichever way the cable was taken.
+    expect(drawn[0].x1).toBeCloseTo(INTERNET_WAN.x, 1);
+    expect(drawn[0].y1).toBeCloseTo(INTERNET_WAN.y, 1);
+    expect(drawn[0].x2).toBeCloseTo(LIVING_SOCKET.x, 1);
+    expect(drawn[0].y2).toBeCloseTo(LIVING_SOCKET.y, 1);
+    expect(drawn[1].x1).toBeCloseTo(LIVING_SOCKET.x, 1);
+    expect(drawn[1].x2).toBeCloseTo(ROUTER_WAN.x, 1);
+    expect(drawn[1].y2).toBeCloseTo(ROUTER_WAN.y, 1);
+
+    expect(legs[0].getAttribute('class') ?? '').toContain('cable--hidden');
+    expect(legs[1].getAttribute('class') ?? '').not.toContain('cable--hidden');
+  });
+
+  it('keeps the fibre a plain straight line in a lab with no rooms (D117)', () => {
+    const { lab } = fibreAcrossTwoRooms();
+    const bare: Lab = { ...lab };
+    delete bare.rooms;
+    delete bare.sockets;
+    const { container } = render(<Harness lab={bare} />);
+
+    const legs = legsOf(container);
+    expect(legs).toHaveLength(1);
+    expect(legs[0].getAttribute('class')).toBe('cable');
+    expect(container.querySelector('.cable--hidden')).toBeNull();
+  });
 });
 
 /* ------------------------------------------------------------------------------------
@@ -397,6 +525,53 @@ describe('the wall sockets of the canvas (D123)', () => {
     expect(container.querySelector('.sockets')).toBeNull();
     expect(elements(container, '.socket')).toHaveLength(0);
   });
+
+  it('draws a big orange plate with the icon of the connector and a name (S133)', () => {
+    const { lab } = acrossTwoRooms();
+    const { container } = render(<Harness lab={lab} />);
+
+    const plates = elements(container, '.socket');
+    expect(plates).toHaveLength(2);
+    for (const plate of plates) {
+      const body = plate.querySelector('.socket__plate');
+      expect(body).not.toBeNull();
+      // The plate of S133: about 22 × 18 viewBox units, read at the smallest zoom of the canvas.
+      expect(Number(body?.getAttribute('width'))).toBe(SOCKET_PLATE.width);
+      expect(Number(body?.getAttribute('height'))).toBe(SOCKET_PLATE.height);
+      expect(SOCKET_PLATE.width).toBeGreaterThanOrEqual(20);
+      expect(SOCKET_PLATE.height).toBeGreaterThanOrEqual(16);
+      // Centred on the socket point, which is what keeps it on its wall.
+      expect(Number(body?.getAttribute('x'))).toBeCloseTo(-SOCKET_PLATE.width / 2, 1);
+      expect(Number(body?.getAttribute('y'))).toBeCloseTo(-SOCKET_PLATE.height / 2, 1);
+      // The icon of the connector: the hole with its notch and the four contacts of the jack.
+      expect(plate.querySelector('.socket__hole')).not.toBeNull();
+      expect(plate.querySelectorAll('.socket__contacts')).toHaveLength(4);
+      // And its name, for whoever cannot see the colour (S133).
+      expect(plate.querySelector('title')?.textContent).toBe(ES['canvas.wallSocket']);
+    }
+  });
+
+  it('paints the plate in the orange of the sheet, with contrast on the white canvas (S133)', () => {
+    // The three colours are variables of `src/styles.css`, so a plate is an orange plate and not a
+    // colour picked here, and they are checked for contrast because the point of S133 is that the
+    // socket is seen at a glance (WCAG asks 3 : 1 for a graphic element).
+    expect(propertyOf('.socket__plate', 'fill')).toBe('var(--socket-fill)');
+    expect(propertyOf('.socket__plate', 'stroke')).toBe('var(--socket-border)');
+    expect(propertyOf('.socket__hole', 'fill')).toBe('var(--socket-hole)');
+
+    const fill = propertyOf(':root', '--socket-fill');
+    const border = propertyOf(':root', '--socket-border');
+    const hole = propertyOf(':root', '--socket-hole');
+    if (fill === undefined || border === undefined || hole === undefined) {
+      throw new Error('the sheet declares no colour for the wall socket');
+    }
+    expect(luminanceOf(fill)).toBeLessThan(0.5); // it is a saturated orange, not a pastel
+    expect(contrast(fill, '#ffffff')).toBeGreaterThanOrEqual(3);
+    expect(contrast(border, '#ffffff')).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hole, fill)).toBeGreaterThanOrEqual(3);
+    // And it is an orange: more red than green, and more green than blue.
+    expect(redness(fill)).toBeGreaterThan(0.5);
+  });
 });
 
 /* ------------------------------------------------------------------------------------
@@ -443,6 +618,36 @@ describe('the packet travels through the sockets (S23, D123)', () => {
     // The visible legs of the cable keep their solid stroke.
     const solid = strokes.filter((stroke) => stroke.getAttribute('stroke-dasharray') === null);
     expect(solid.length).toBe(strokes.length - 1);
+  });
+
+  it('runs out of the house through the socket of the router (S132)', () => {
+    const { lab, router } = fibreAcrossTwoRooms();
+    const segments = routeSegments(lab, router, INTERNET_ID);
+    expect(segments).not.toBeNull();
+
+    const cable = segments!.filter((segment) => segment.medium === 'cable');
+    const hidden = cable.filter((segment) => segment.hidden === true);
+    // One hidden stretch, and it is the one between the socket and the Internet node.
+    expect(hidden).toHaveLength(1);
+    expect(hidden[0].from.x).toBeCloseTo(LIVING_SOCKET.x, 1);
+    expect(hidden[0].from.y).toBeCloseTo(LIVING_SOCKET.y, 1);
+    expect(hidden[0].to.x).toBeCloseTo(INTERNET_WAN.x, 1);
+    expect(hidden[0].to.y).toBeCloseTo(INTERNET_WAN.y, 1);
+
+    // The packet visits the socket before it leaves the house.
+    const visited = cable.flatMap((segment) => [segment.from, segment.to]);
+    const socketAt = visited.findIndex((point) => Math.hypot(point.x - LIVING_SOCKET.x, point.y - LIVING_SOCKET.y) < 0.05);
+    const internetAt = visited.findIndex((point) => Math.hypot(point.x - INTERNET_WAN.x, point.y - INTERNET_WAN.y) < 0.05);
+    expect(socketAt).toBeGreaterThanOrEqual(0);
+    expect(socketAt).toBeLessThan(internetAt);
+
+    // And the reverse direction hides the same stretch, at the start of the route.
+    const back = routeSegments(lab, INTERNET_ID, router);
+    expect(back).not.toBeNull();
+    const hiddenBack = back!.filter((segment) => segment.hidden === true);
+    expect(hiddenBack).toHaveLength(1);
+    expect(hiddenBack[0].from.x).toBeCloseTo(INTERNET_WAN.x, 1);
+    expect(hiddenBack[0].to.x).toBeCloseTo(LIVING_SOCKET.x, 1);
   });
 });
 
@@ -499,6 +704,28 @@ describe('the preview of a cable drag (D123)', () => {
     expect(drawn.x1).toBeCloseTo(LAPTOP_ETH.x, 1);
     expect(drawn.x2).toBeCloseTo(ROUTER_LAN_1.x, 1);
     expect(drawn.y2).toBeCloseTo(ROUTER_LAN_1.y, 1);
+  });
+
+  it('shows the fibre through the socket of the room of the router (S132)', () => {
+    const { lab } = fibreAcrossTwoRooms();
+    const { container } = render(<Harness lab={{ ...lab, links: [] }} />);
+
+    const from = portButton(container, 'Router, WAN');
+    pointer('pointerDown', from, ROUTER_WAN);
+    pointer('pointerMove', from, INTERNET_WAN);
+
+    const previews = previewsOf(container);
+    expect(previews).toHaveLength(2);
+    const drawn = previews.map(attributes);
+    expect(drawn[0].x1).toBeCloseTo(ROUTER_WAN.x, 1);
+    expect(drawn[0].x2).toBeCloseTo(LIVING_SOCKET.x, 1);
+    expect(drawn[0].y2).toBeCloseTo(LIVING_SOCKET.y, 1);
+    expect(drawn[1].x2).toBeCloseTo(INTERNET_WAN.x, 1);
+    expect(drawn[1].y2).toBeCloseTo(INTERNET_WAN.y, 1);
+
+    const hidden = previews.filter((line) => (line.getAttribute('class') ?? '').includes('cable--hidden'));
+    expect(hidden).toHaveLength(1);
+    expect(previews.indexOf(hidden[0])).toBe(1);
   });
 });
 

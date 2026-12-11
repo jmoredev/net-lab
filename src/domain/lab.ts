@@ -173,7 +173,9 @@ export function moveDevice(lab: Lab, deviceId: string, position: Point): Lab {
  *
  * The same rule as `connectCable`, read over every cable of the device at the position it would
  * take, so no move can ever create a cable that crosses a wall with no socket. A device with no
- * cable, a device of a lab with no rooms and a device whose only cable is the fibre move freely.
+ * cable and a device of a lab with no rooms move freely. The fibre is a cable like the others
+ * (S132): moving the router of a house into a room with no socket while its WAN cable exists is
+ * refused, and the room that lacks one is the one the answer names.
  */
 export function moveDeviceChecked(lab: Lab, deviceId: string, position: Point): Result<Lab> {
   const device = getDevice(lab, deviceId);
@@ -227,7 +229,8 @@ export function connectCable(lab: Lab, a: PortRef, b: PortRef): Result<Lab> {
     }
   }
   // D120, last of all refusals so every answer that existed before keeps its own code: a cable
-  // that changes room needs a wall socket in each of the two rooms it joins.
+  // that changes room needs a wall socket in each of the two rooms it joins, and the fibre enters
+  // through the socket of the room of the router (S132).
   const missingSocket = missingSocketBetween(lab, deviceA, deviceB);
   if (missingSocket !== null) return cableNoSocket(deviceA, deviceB, missingSocket);
 

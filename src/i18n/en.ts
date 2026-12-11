@@ -105,6 +105,8 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.wifiOnline': 'WiFi connected',
   'canvas.wifiOff': 'WiFi switched off',
   'canvas.wifiDisconnected': 'WiFi not joined',
+  // S133: the name of a wall socket, written on its plate.
+  'canvas.wallSocket': 'Wall socket',
   // D60: the tag under each device carries the symbol and the word, never the colour alone.
   'canvas.tagOnline': '✓ Online',
   'canvas.tagOffline': '✕ No Internet',

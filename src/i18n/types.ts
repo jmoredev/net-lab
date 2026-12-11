@@ -107,6 +107,8 @@ export type UiKey =
   | 'canvas.wifiOnline'
   | 'canvas.wifiOff'
   | 'canvas.wifiDisconnected'
+  // S133: the name of a wall socket, written on its plate.
+  | 'canvas.wallSocket'
   // State and sockets written in words on the canvas (D59, D60): the tag under each device,
   // the state inside its accessible name, and the floating label of a port.
   | 'canvas.tagOnline'

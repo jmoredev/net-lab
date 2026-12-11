@@ -5,8 +5,10 @@ import {
   DEVICE_SIZE,
   PORT_HIT_RADIUS,
   PORT_RADIUS,
+  cableLegs,
   deviceCenter,
   findPortAt,
+  hiddenStretchOf,
   internetPosition,
   nextFreePosition,
   portAnchorFor,
@@ -35,6 +37,45 @@ describe('geometry', () => {
   it('centres a device box on its position', () => {
     const device = { position: { x: 100, y: 50 } } as never;
     expect(deviceCenter(device)).toEqual({ x: 100 + DEVICE_SIZE / 2, y: 50 + DEVICE_SIZE / 2 });
+  });
+
+  /* ----------------------------------------------------------------------------------
+   * The legs of a drawn cable and the hidden stretch of each shape (D123, S132)
+   * -------------------------------------------------------------------------------- */
+
+  const A = { x: 0, y: 0 };
+  const B = { x: 100, y: 0 };
+  const C = { x: 200, y: 0 };
+  const D = { x: 300, y: 0 };
+
+  it('hides the socket-to-socket stretch of a cable between two rooms', () => {
+    // The shape of before (S128): port → socket → socket → port, and only the middle is hidden.
+    expect(cableLegs([A, B, C, D]).map((leg) => leg.hidden)).toEqual([false, true, false]);
+    // And the legs themselves, in the order of the route.
+    expect(cableLegs([A, B, C, D]).map((leg) => [leg.from, leg.to])).toEqual([
+      [A, B],
+      [B, C],
+      [C, D],
+    ]);
+  });
+
+  it('hides the stretch that reaches the Internet node, at whichever end it stands (S132)', () => {
+    expect(cableLegs([A, B, C], 'internet-at-end').map((leg) => leg.hidden)).toEqual([false, true]);
+    expect(cableLegs([A, B, C], 'internet-at-start').map((leg) => leg.hidden)).toEqual([true, false]);
+  });
+
+  it('has no hidden leg on a route of two points, whatever the stretch says', () => {
+    // A cable of one space, and the fibre of a lab with no rooms (D117): one solid line of before.
+    for (const stretch of ['sockets', 'internet-at-start', 'internet-at-end'] as const) {
+      expect(cableLegs([A, B], stretch)).toEqual([{ from: A, to: B, hidden: false }]);
+    }
+  });
+
+  it('reads the hidden stretch of a cable from the kinds of its two ends', () => {
+    expect(hiddenStretchOf('internet', 'router')).toBe('internet-at-start');
+    expect(hiddenStretchOf('router', 'internet')).toBe('internet-at-end');
+    expect(hiddenStretchOf('laptop', 'router')).toBe('sockets');
+    expect(hiddenStretchOf(undefined, undefined)).toBe('sockets');
   });
 
   it('keeps the Internet node at its own fixed place', () => {

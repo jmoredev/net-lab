@@ -2,7 +2,7 @@ import { cableWaypoints } from '../domain/cableRoute';
 import { getDevice, type Lab, type Link } from '../domain/lab';
 import { findHops, type Hop } from '../domain/path';
 import type { Point, PortRef } from '../domain/types';
-import { cableLegs, deviceCenter, portAnchorFor } from './geometry';
+import { cableLegs, deviceCenter, hiddenStretchOf, portAnchorFor } from './geometry';
 
 /** Total visible round trip of the packet (S23): out in half the time, back in the other half. */
 export const ROUND_TRIP_MS = 2400;
@@ -37,7 +37,9 @@ export interface RouteSegment {
  * A cable that crosses a wall runs through the sockets of the two rooms (D122, D123), so the leg
  * between its ports is not one stretch but three: port → socket of this room, socket → socket
  * (the hidden one, dashed like the cable), socket → port of the other room. The packet therefore
- * goes through the wall exactly where the student sees the cable go through it.
+ * goes through the wall exactly where the student sees the cable go through it. The fibre of the
+ * router is one more cable (S132): port → socket of the room of the router, and the stretch from
+ * that socket out to the Internet node is the hidden one.
  */
 export function routeSegments(lab: Lab, fromId: string, toId: string): RouteSegment[] | null {
   const hops = findHops(lab, fromId, toId);
@@ -68,7 +70,8 @@ export function routeSegments(lab: Lab, fromId: string, toId: string): RouteSegm
     const destinationAnchor = anchorOfSide(lab, link, hop.to) ?? destinationCenter;
 
     segments.push({ from: previous, to: sourceAnchor, medium: 'cable' });
-    for (const leg of cableLegs([sourceAnchor, ...waypointsOf(lab, link, hop.from), destinationAnchor])) {
+    const stretch = hiddenStretchOf(source?.kind, destination.kind);
+    for (const leg of cableLegs([sourceAnchor, ...waypointsOf(lab, link, hop.from), destinationAnchor], stretch)) {
       segments.push({
         from: leg.from,
         to: leg.to,

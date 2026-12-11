@@ -176,7 +176,10 @@ describe('rooms and sockets: the validator reads them (D118)', () => {
   });
 
   it(`rejects a room narrower or shorter than ${MIN_ROOM_SIDE}, which is 4 × the wall tolerance (R3-001)`, () => {
-    const base = sampleLab();
+    // A lab with its devices and no cable at all: the fibre of `sampleLab` would now ask for a
+    // socket in the room of the router (S132), and a room of 48 × 48 around nothing is not where
+    // that room is. What this test is about is the size of a room, so the cable is left out.
+    const base = unwrap(addDevice(createLab(), 'router', { x: 350, y: 150 }));
     const plan = (rect: Room['rect'], sockets: WallSocket[] = []) =>
       withPlan(base, [{ id: 'tiny', rect }], sockets);
     const narrow = { x: 40, y: 100, width: 2 * SOCKET_WALL_TOLERANCE, height: 300 };

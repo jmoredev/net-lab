@@ -112,6 +112,8 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.wifiOnline': 'WiFi conectado',
   'canvas.wifiOff': 'WiFi desactivado',
   'canvas.wifiDisconnected': 'WiFi sin conectar',
+  // S133: el nombre de una toma de pared, escrito en su placa.
+  'canvas.wallSocket': 'Toma de pared',
   // D60: la etiqueta bajo cada equipo lleva el símbolo y la palabra, nunca solo el color.
   'canvas.tagOnline': '✓ Navega',
   'canvas.tagOffline': '✕ Sin Internet',

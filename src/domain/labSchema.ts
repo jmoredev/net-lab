@@ -468,7 +468,9 @@ function checkCableRoutes(
 ): true | LabProblem {
   if (rooms === undefined || rooms.length === 0) return true;
   // The plan of the lab, as the rule of D120 reads it: the rooms, their sockets and nothing else
-  // (R2-001). No device list, no links and no cast: `missingSocketBetween` asks the plan only.
+  // (R2-001). No device list, no links and no cast: `missingSocketBetween` asks the plan only. The
+  // fibre is one more cable of the file (S132), so a saved lab whose router stands in a room with
+  // no socket does not load either.
   const plan: LabPlan = { rooms, sockets: sockets ?? [] };
   const byId = new Map(devices.map((device) => [device.id, device]));
   for (const [index, link] of links.entries()) {
