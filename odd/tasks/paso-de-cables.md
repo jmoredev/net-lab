@@ -89,10 +89,10 @@ T1 se hace en un commit propio, con verificador independiente y revisión nativa
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 — Dominio: `rooms` y `sockets`, validación, guardado, casos y comparación; habitación de un punto; regla en `connectCable` y `moveDevice`; recorrido del cable; mensajes es/en | S127–S130, D117–D122, D125 | worker + verificador + revisión | — |
-| T2 — Interfaz: tomas en el lienzo, cable en polilínea con el tramo oculto discontinuo y translúcido, clic y borrado, vista previa, animación del paquete y rechazo en el panel | S128, D122, D123 | worker (worktree) | — |
-| T3 — Casas 18–22: habitaciones y tomas, test de coincidencia con el plano, soluciones y estrellas, una habitación sin toma por casa, README | S129–S131, D117, D124 | worker (worktree) | — |
-| T4 — Comprobación en el navegador | S127–S131 | verificador | — |
+| T1 — Dominio: `rooms` y `sockets`, validación, guardado, casos y comparación; habitación de un punto; regla en `connectCable` y `moveDevice`; recorrido del cable; mensajes es/en | S127–S130, D117–D122, D125 | worker + verificador + revisión | d1d5297, 340f2cc |
+| T2 — Interfaz: tomas en el lienzo, cable en polilínea con el tramo oculto discontinuo y translúcido, clic y borrado, vista previa, animación del paquete y rechazo en el panel | S128, D122, D123 | worker (worktree) | 9606100, 9d95df1 |
+| T3 — Casas 18–22: habitaciones y tomas, test de coincidencia con el plano, soluciones y estrellas, una habitación sin toma por casa, README | S129–S131, D117, D124 | worker (worktree) | 5d4cab5 (merge cae425f) |
+| T4 — Comprobación en el navegador | S127–S131 | inline (el verificador no arrancó, L6) | — |
 
 ## Log
 
@@ -127,3 +127,37 @@ La parte del cable que se queda "oculta" (que va por la pared,techo o suelo, es 
   - R2-003: `roomsRuleExtra.test.ts:68` reutiliza los ids de otra casa.
   - R3-001: `socketOnWall` acepta una toma en el centro de una habitación muy pequeña (de 2 × 12 o menos).
 - 1180 tests y `tsc` limpio.
+
+**L5 — T2 y T3, en paralelo en `.worktrees/`, integradas sin conflictos (`cae425f`).**
+- **T2 (`9606100`).**
+  - Placas de toma en la capa `.sockets`, entre las paredes y los cables.
+  - El cable es una polilínea: un `line.cable` por tramo, con el tramo de la pared en `cable--hidden` (`stroke-dasharray` 8 7 y opacidad 0,45), y un solo elemento de clic (un `path` si el cable tiene recorrido).
+  - El botón de borrar va en el punto medio del recorrido, y la animación del paquete y la vista previa siguen las tomas.
+  - El mensaje traduce `room` con `src/ui/roomNames.ts`.
+  - `move-device` usa `moveDeviceChecked`.
+- **T3 (`5d4cab5`).**
+  - Las cinco casas tienen `rooms` (iguales que las del plano, y hay un test que lo comprueba) y `sockets`, declarados después de `walls`.
+  - Sin toma:
+    - 18: los dormitorios (los portátiles van por WiFi).
+    - 19: el dormitorio del fondo (el portátil va por WiFi; el caso «cablear el portátil es posible pero no basta» pasa a ser «se rechaza»).
+    - 21: el dormitorio.
+    - 22: los dormitorios delantero y del medio (la consola y el Portátil-1).
+  - Se arreglaron los avisos de T1:
+    - R2-001: el tipo `LabPlan` y `missingSocketBetween` sin cast.
+    - R2-002 y R2-003, en los tests.
+    - R3-001: `MIN_ROOM_SIDE` = 48.
+  - README: sección «Paso de cables».
+- **Decisión del orquestador sobre D124, para la casa 20.** No hay ningún cliente obligado a usar WiFi: el router está en el salón, y los cinco ordenadores, que solo van por cable, están en la oficina y en los dos dormitorios, así que todas las habitaciones con equipos necesitan toma. La cocina y el jardín se quedan sin toma. El rechazo de esa casa se comprueba con un portátil que el test pone en la cocina. S131 («alguna habitación») se cumple en las casas 18, 19, 21 y 22.
+- Ajuste del texto (`9d95df1`): fuera de las habitaciones, el mensaje dice «el exterior» / "the outside", en lugar de «fuera de la casa no tiene toma». Antes se vio el test en RED.
+- 1207 tests y `tsc` limpio.
+
+**L6 — T4, en el navegador (inline: el verificador no pudo arrancar porque pide la política de subagentes en segundo plano).** Con ego-browser, solo con el DOM:
+- Casa 19: 2 placas. El cable PC-1 → Router se acepta y se dibuja con 3 tramos y 1 zona de clic; el tramo oculto tiene `stroke-dasharray` «8px, 7px» y `stroke-opacity` 0,45.
+- Casa 19: Portátil-1 → Router se rechaza y no añade ningún cable. El panel dice: «No se puede pasar el cable de Portátil-1 a Router: Dormitorio no tiene toma de pared. Conéctalo por WiFi.»
+- Casa 22: Consola-1 → Router se rechaza con el mismo texto y «Dormitorio».
+- Casa 18: Smart TV-1 → Router se acepta, con 3 tramos y el oculto discontinuo.
+- Nivel 1: no hay capa de tomas.
+- Sin errores de consola.
+- No se comprobó en el navegador:
+  - la animación del paquete (la cubren los tests);
+  - el arrastre de un equipo hacia una habitación sin toma, que se frena en el borde con el aviso en pleno arrastre.
