@@ -14,6 +14,10 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'case.label': 'Case brief',
   'case.untitled': 'Untitled case',
   'case.by': 'By {author}',
+  // S140 and D132: the panel of a teacher's mission and its notice, with and without stars.
+  'mission.panelTitle': 'Mission goals',
+  'mission.done': 'Mission complete!',
+  'mission.doneStars': 'Mission complete! You have earned {stars}.',
   'header.clearLab': 'Clear lab',
   'header.shareCase': 'Share case',
   'header.importCase': 'Open case',

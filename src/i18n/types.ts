@@ -24,6 +24,11 @@ export type UiKey =
   | 'case.label'
   | 'case.untitled'
   | 'case.by'
+  // The panel of a teacher's mission (S140, D132, D134): its name, and the notice of a mission well
+  // done, with and without the stars of its goals of «buen diseño».
+  | 'mission.panelTitle'
+  | 'mission.done'
+  | 'mission.doneStars'
   | 'header.clearLab'
   | 'header.shareCase'
   | 'header.importCase'

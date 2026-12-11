@@ -25,8 +25,11 @@ import { StarsMark } from './StarsMark';
  * the one the level asks for, `stays-put` names every device it holds in place, `band-is` names
  * the device and the band, and `wifi-via` names the device and the emitter that serves it. A goal whose device is gone falls back to the unknown-device word, so a
  * broken level reads as a sentence and never as a crash.
+ *
+ * Exported for the mission panel of a teacher's case (D132): the goals of a mission are the goals of
+ * a level, so they read with the same sentences and nothing of the level's panel changes for it.
  */
-function goalSentence(
+export function goalSentence(
   t: (key: MessageKey, params?: MessageParams) => string,
   goal: Goal,
   lab: Lab,
@@ -94,8 +97,11 @@ function namesWithAnd(
  * 1 repeater" instead of dropping the zero, because D94 asks the line for how much material each
  * house admits. A house that allows none of either keeps its «Sin switches ni repetidores». The
  * conjunction is the one the catalogue already has for lists (D22).
+ *
+ * Exported with `goalSentence` for the mission panel (D132): the cap of a teacher's case is the cap
+ * of a house, written with the same words.
  */
-function materialSentence(
+export function materialSentence(
   t: (key: MessageKey, params?: MessageParams) => string,
   limit: MaterialLimit,
 ): string {
@@ -141,8 +147,11 @@ function quantitySentence(
  * D95 keeps every piece of the line the student already had (the step, the sentence and the state
  * word) and only changes where they sit: the chip is one row of the band, so four goals share a
  * row across the whole width instead of stacking four rows on the left half.
+ *
+ * Exported for the mission panel (D132), which draws the goals of a teacher's case with exactly
+ * this line, so a goal reads the same in a level and in a mission.
  */
-function GoalLine({
+export function GoalLine({
   sentence,
   stateWord,
   met,

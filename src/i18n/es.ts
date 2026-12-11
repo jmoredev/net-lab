@@ -18,6 +18,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'case.label': 'Enunciado del caso',
   'case.untitled': 'Caso sin título',
   'case.by': 'Por {author}',
+  // S140 y D132: el panel de la misión de un caso del docente y su aviso, con estrellas y sin ellas.
+  'mission.panelTitle': 'Objetivos de la misión',
+  'mission.done': '¡Misión cumplida!',
+  'mission.doneStars': '¡Misión cumplida! Has conseguido {stars}.',
   'header.clearLab': 'Vaciar laboratorio',
   'header.shareCase': 'Compartir caso',
   'header.importCase': 'Abrir caso',

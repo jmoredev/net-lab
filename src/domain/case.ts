@@ -221,6 +221,26 @@ interface PayloadMission {
   fijos?: number[];
 }
 
+/**
+ * The same mission block as the stored case keeps it (D130), with one difference: a goal and a
+ * fixed device name their device by its id and not by its index in `dispositivos`. The lab stored
+ * next to the case keeps its ids while the order of the payload may change — a device deleted
+ * before the reload closes the gap — so an index would point at another device and an id cannot.
+ */
+export interface StoredMissionGoal {
+  k: MissionGoalKind;
+  d: string;
+  banda?: WifiBand;
+  n?: string;
+}
+
+export interface StoredMission {
+  objetivos: StoredMissionGoal[];
+  diseno?: StoredMissionGoal[];
+  material?: PayloadMaterial;
+  fijos?: string[];
+}
+
 interface Payload {
   v: number;
   caso?: CaseMeta;
@@ -351,12 +371,50 @@ function toPayloadGoals(
   for (const [index, goal] of goals.entries()) {
     const position = indexById.get(goal.deviceId);
     if (position === undefined) return invalidMission(`mission.${list}[${index}].deviceId`);
-
-    if (goal.kind === 'band-is') payload.push({ k: goal.kind, d: position, banda: goal.band });
-    else if (goal.kind === 'device-named') payload.push({ k: goal.kind, d: position, n: goal.name });
-    else payload.push({ k: goal.kind, d: position });
+    payload.push(goalBlock(goal, position));
   }
   return { ok: true, value: payload };
+}
+
+/**
+ * One goal of the block, with the datum its kind asks for (D128): the kind and the device always
+ * travel and `banda` and `n` only when the kind has them. The payload and the stored case share it,
+ * so the two can never spell a goal differently.
+ */
+function goalBlock<D>(goal: MissionGoal, d: D): { k: MissionGoalKind; d: D; banda?: WifiBand; n?: string } {
+  if (goal.kind === 'band-is') return { k: goal.kind, d, banda: goal.band };
+  if (goal.kind === 'device-named') return { k: goal.kind, d, n: goal.name };
+  return { k: goal.kind, d };
+}
+
+/**
+ * Writes the mission of the stored case (D130), in the vocabulary of the payload and naming each
+ * device by id. It is the block `readStoredMission` reads, and the same `goalBlock` the payload
+ * writer uses, so the two vocabularies cannot drift apart.
+ */
+export function writeStoredMission(mission: Mission): StoredMission {
+  const material = mission.materialLimit;
+  return {
+    objetivos: mission.goals.map((goal) => goalBlock(goal, goal.deviceId)),
+    ...(mission.designGoals.length === 0
+      ? {}
+      : { diseno: mission.designGoals.map((goal) => goalBlock(goal, goal.deviceId)) }),
+    ...(material === undefined
+      ? {}
+      : { material: { switch: material.switch, repetidor: material.repeater } }),
+    ...(mission.lockedIds.length === 0 ? {} : { fijos: [...mission.lockedIds] }),
+  };
+}
+
+/**
+ * Reads the mission of a stored case (D130) against the lab it travels with: `null` on any doubt,
+ * which for the stored case means "this case has no mission". The rules are the ones of the payload
+ * — the kinds, the caps, the material and D131 — and the ids have to be devices of that lab, so a
+ * mission that outlived the devices it talks about is not the mission of the lab on screen.
+ */
+export function readStoredMission(value: unknown, lab: Lab): Mission | null {
+  const read = readMissionBlock(value, byDeviceId(lab));
+  return read.ok ? read.value : null;
 }
 
 function toPayloadWalls(walls: readonly Wall[]): PayloadWall[] {
@@ -569,17 +627,44 @@ function readCase(value: unknown): Read<CaseData> {
  * reject an empty mission rather than dropping it.
  */
 function readMission(value: unknown, devices: Device[]): Read<Mission | null> {
+  return readMissionBlock(value, byPayloadIndex(devices));
+}
+
+/**
+ * How a goal block names the device it talks about (D128, D130): its index in `dispositivos` when the
+ * block comes from a payload, its id when it comes from the stored case. Everything else about a
+ * mission — the kinds, the caps, the rules of D131 — is read once, here, for both vocabularies.
+ */
+type DeviceLookup = (raw: unknown) => Device | undefined;
+
+/** Index 0 of `dispositivos` is the first user device: the Internet node is implicit (S46). */
+function byPayloadIndex(devices: Device[]): DeviceLookup {
+  return (raw) => {
+    if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0) return undefined;
+    return devices[raw + 1];
+  };
+}
+
+/** The ids the domain gives a rebuilt lab: `d1`, `d2`… in the order the payload lists them (S61). */
+function byDeviceId(lab: Lab): DeviceLookup {
+  return (raw) => {
+    if (typeof raw !== 'string' || raw === '') return undefined;
+    return lab.devices.find((device) => device.id === raw);
+  };
+}
+
+function readMissionBlock(value: unknown, lookup: DeviceLookup): Read<Mission | null> {
   if (value === undefined || value === null) return { ok: true, value: null };
   if (!isRecord(value)) return invalidMission('mission');
 
-  const goals = readMissionGoals(value.objetivos, 'goals', MAX_MISSION_GOALS, devices, true);
+  const goals = readMissionGoals(value.objetivos, 'goals', MAX_MISSION_GOALS, lookup, true);
   if (!goals.ok) return goals;
-  const designGoals = readMissionGoals(value.diseno, 'designGoals', MAX_MISSION_DESIGN_GOALS, devices, false);
+  const designGoals = readMissionGoals(value.diseno, 'designGoals', MAX_MISSION_DESIGN_GOALS, lookup, false);
   if (!designGoals.ok) return designGoals;
 
   const material = readMissionMaterial(value.material);
   if (!material.ok) return material;
-  const lockedIds = readMissionLockedIds(value.fijos, devices.length - 1);
+  const lockedIds = readMissionLockedIds(value.fijos, lookup);
   if (!lockedIds.ok) return lockedIds;
 
   return {
@@ -597,7 +682,7 @@ function readMissionGoals(
   value: unknown,
   list: 'goals' | 'designGoals',
   max: number,
-  devices: Device[],
+  lookup: DeviceLookup,
   required: boolean,
 ): Read<MissionGoal[]> {
   const path = `mission.${list}`;
@@ -609,7 +694,7 @@ function readMissionGoals(
 
   const goals: MissionGoal[] = [];
   for (const [index, raw] of value.entries()) {
-    const goal = readMissionGoal(raw, list, index, devices);
+    const goal = readMissionGoal(raw, list, index, lookup);
     if (!goal.ok) return goal;
     goals.push(goal.value);
   }
@@ -617,15 +702,15 @@ function readMissionGoals(
 }
 
 /**
- * One goal of a mission (D128, D131): its kind, the device it names — by index in the payload, by
- * id in the domain — and the datum the kind asks for. The device has to admit the goal, which is
- * the same rule the dialog offers devices with, read here from `goalAcceptsDevice`.
+ * One goal of a mission (D128, D131): its kind, the device it names — by index in a payload, by id in
+ * the stored case — and the datum the kind asks for. The device has to admit the goal, which is the
+ * same rule the dialog offers devices with, read here from `goalAcceptsDevice`.
  */
 function readMissionGoal(
   value: unknown,
   list: 'goals' | 'designGoals',
   index: number,
-  devices: Device[],
+  lookup: DeviceLookup,
 ): Read<MissionGoal> {
   const path = `mission.${list}[${index}]`;
   if (!isRecord(value)) return invalidMission(path);
@@ -633,12 +718,7 @@ function readMissionGoal(
   const kind = value.k;
   if (typeof kind !== 'string' || !isMissionGoalKind(kind)) return invalidMission(`${path}.kind`);
 
-  const position = value.d;
-  if (typeof position !== 'number' || !Number.isInteger(position) || position < 0) {
-    return invalidMission(`${path}.deviceId`);
-  }
-  // Index 0 of `dispositivos` is the first user device: the Internet node is implicit (S46).
-  const device = devices[position + 1];
+  const device = lookup(value.d);
   if (device === undefined) return invalidMission(`${path}.deviceId`);
   if (!goalAcceptsDevice(kind, device)) return invalidMission(`${path}.deviceId`);
 
@@ -674,24 +754,20 @@ function readMissionMaterial(value: unknown): Read<MaterialLimit | undefined> {
 }
 
 /**
- * The devices the teacher locks in place (D128, S139), as the payload indexes of `dispositivos`.
- * Each one has to name a device of the payload and no device may be locked twice: a lock on
- * nothing, or on the same device written twice, is a payload that says something impossible.
+ * The devices the teacher locks in place (D128, S139), as the devices the block names: a payload
+ * names them by index, the stored case by id, and no device may be locked twice. A lock on nothing,
+ * or on the same device written twice, is a payload that says something impossible.
  */
-function readMissionLockedIds(value: unknown, deviceCount: number): Read<string[]> {
+function readMissionLockedIds(value: unknown, lookup: DeviceLookup): Read<string[]> {
   if (value === undefined || value === null) return { ok: true, value: [] };
   if (!Array.isArray(value)) return invalidMission('mission.lockedIds');
 
   const lockedIds: string[] = [];
-  const seen = new Set<number>();
   for (const [index, raw] of value.entries()) {
-    const path = `mission.lockedIds[${index}]`;
-    if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw >= deviceCount) {
-      return invalidMission(path);
-    }
-    if (seen.has(raw)) return invalidMission(path);
-    seen.add(raw);
-    lockedIds.push(`d${raw + 1}`);
+    const device = lookup(raw);
+    if (device === undefined) return invalidMission(`mission.lockedIds[${index}]`);
+    if (lockedIds.includes(device.id)) return invalidMission(`mission.lockedIds[${index}]`);
+    lockedIds.push(device.id);
   }
   return { ok: true, value: lockedIds };
 }

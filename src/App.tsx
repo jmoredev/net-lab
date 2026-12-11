@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useState } from 'react';
+import type { CaseData } from './domain/case';
 import { computeStatus } from './domain/diagnostics';
 import { createExampleLab } from './domain/example';
 import { getDevice } from './domain/lab';
@@ -15,6 +16,7 @@ import { ExportDialog } from './ui/components/ExportDialog';
 import { GoalsPanel } from './ui/components/GoalsPanel';
 import { ImportDialog } from './ui/components/ImportDialog';
 import { LevelsDialog } from './ui/components/LevelsDialog';
+import { MissionPanel } from './ui/components/MissionPanel';
 import { MoreOptionsMenu } from './ui/components/MoreOptionsMenu';
 import { WelcomeDialog, firstLevelIn } from './ui/components/WelcomeDialog';
 import { DevicePalette } from './ui/components/DevicePalette';
@@ -36,7 +38,7 @@ import {
 import { makeQuizGate, reasonHidden } from './ui/quiz';
 import { clearFragment, readCaseFromHash, type StartupCase } from './ui/startup';
 import { clearLab, loadLab, loadStartupLab, saveLab } from './ui/storage';
-import { useStoredCase } from './ui/useStoredCase';
+import { EMPTY_STORED_CASE, useStoredCase } from './ui/useStoredCase';
 import { markWelcomeSeen, shouldShowWelcome } from './ui/welcome';
 
 /**
@@ -85,6 +87,9 @@ function nextLevelOf(level: Level, levels: Level[]): Level | null {
   return index === -1 ? null : (ordered[index + 1] ?? null);
 }
 
+/** No device locked at all (D84): the free editor, and a case without a mission (D132). */
+const NO_LOCKS: readonly string[] = [];
+
 /**
  * True while the keystroke belongs to a text field: an input, a textarea or anything being
  * edited in place (S82). There the browser's own undo owns Ctrl+Z, as in any other app, so
@@ -114,8 +119,11 @@ function NetLab() {
   const { t, lang } = useI18n();
   const [state, dispatch] = useReducer(labReducer, null, initialState);
   const [travel, setTravel] = useState<Travel | null>(null);
-  /** The brief the case carries, if any: it has its own key and survives a reload (D32). */
-  const [caseMeta, setCaseMeta] = useStoredCase();
+  /**
+   * The case of the lab on screen, if any: its brief, its mission and the devices it handed over.
+   * It has its own key and survives a reload (D32, D130).
+   */
+  const [storedCase, setStoredCase] = useStoredCase(state.lab);
   /** The export dialog of S50 is open: a native `<dialog>`, so no library and no portal (S63). */
   const [exportOpen, setExportOpen] = useState(false);
   /** The import dialog of S53 opens on the lab on screen, which it may replace (S55, S56). */
@@ -174,11 +182,13 @@ function NetLab() {
    */
   const inLevel = activeLevel !== null;
   /**
-   * D84 and D85: what the active level fixes and what it draws behind the devices. Both are
-   * derived from the level and neither enters the lab, so the save format and the case payload
-   * are untouched. Outside a project level the list is empty and there is no plan at all.
+   * D84, D85 and D132: what the level on screen — or the mission of the case — fixes and what it
+   * draws behind the devices. Both are derived from the level or the mission and neither enters the
+   * lab, so the save format and the case payload are untouched. Outside a project level and outside
+   * a mission the list is empty and there is no plan at all.
    */
-  const lockedIds = lockedDeviceIds(activeLevel);
+  const lockedIds =
+    activeLevel !== null ? lockedDeviceIds(activeLevel) : (storedCase.mission?.lockedIds ?? NO_LOCKS);
   const floorPlan = activeLevel === null ? undefined : floorPlanOf(activeLevel.id);
   // The animation state lives here and never enters the reducer (S23).
   const busy = travel !== null;
@@ -208,9 +218,22 @@ function NetLab() {
     if (needsReplaceConfirmation(state.lab) && !window.confirm(t('import.confirmReplace'))) return;
 
     dispatch({ type: 'load', lab: startup.data.lab });
-    setCaseMeta(startup.data.meta);
+    openCase(startup.data);
     resetCanvasZoom();
   }, []);
+
+  /**
+   * The case of a lab that has just been put on screen: its brief, its mission and the devices it
+   * handed over. The list of ids is read from the lab as it arrives — the ids the codec derived for
+   * it (S61) — and it is what the material cap of the mission counts against (D129, D132).
+   */
+  function openCase(data: CaseData): void {
+    setStoredCase({
+      meta: data.meta,
+      mission: data.mission,
+      startingIds: data.lab.devices.map((device) => device.id),
+    });
+  }
 
   /**
    * D100: every door that puts a new lab on screen tells the canvas, which goes back to
@@ -349,7 +372,7 @@ function NetLab() {
     setTravel(null);
     setActiveLevelId(level.id);
     setLevelsOpen(false);
-    setCaseMeta(null);
+    setStoredCase(EMPTY_STORED_CASE);
     remember(withLastLevel(progress, level.id));
     resetCanvasZoom();
   }
@@ -475,7 +498,19 @@ function NetLab() {
         </div>
       ) : null}
 
-      {caseMeta === null ? null : <CasePanel meta={caseMeta} />}
+      {storedCase.mission === null ? (
+        // A case with no mission is the case of today: its brief alone (S141).
+        storedCase.meta === null ? null : <CasePanel meta={storedCase.meta} />
+      ) : (
+        // S140 and D132: the mission of the case on screen, above the canvas like the band of a
+        // level, with its brief, its goals, its design and its cap of material.
+        <MissionPanel
+          meta={storedCase.meta}
+          mission={storedCase.mission}
+          lab={state.lab}
+          startingIds={storedCase.startingIds}
+        />
+      )}
 
       {/* The live goals of the level on screen (S69): the panel appears only while a level is
           active, and the free editor below is untouched either way (S70). */}
@@ -496,9 +531,9 @@ function NetLab() {
       <ExportDialog
         open={exportOpen}
         lab={state.lab}
-        initialMeta={caseMeta}
+        initialMeta={storedCase.meta}
         onClose={() => setExportOpen(false)}
-        onExported={setCaseMeta}
+        onExported={(meta) => setStoredCase({ ...storedCase, meta })}
       />
 
       {/* Importing is all or nothing (S56): the case arrives decoded, `load` replaces the
@@ -510,8 +545,8 @@ function NetLab() {
         onClose={() => setImportOpen(false)}
         onImport={(data) => {
           dispatch({ type: 'load', lab: data.lab });
-          setCaseMeta(data.meta);
-          // The case of the file is what the student works on now, not the level (S70).
+          openCase(data);
+          // The case of the file is what the student works on now, not the level (S70, D132).
           leaveLevel();
           resetCanvasZoom();
         }}
