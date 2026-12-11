@@ -668,8 +668,10 @@ function previewsOf(container: HTMLElement): Element[] {
   return elements(container, 'line.cable--preview');
 }
 
-describe('the preview of a cable drag (D123)', () => {
-  it('shows the route through the sockets over a device of another room', () => {
+describe('the preview of a cable drag (D123, L8)', () => {
+  // L8: until the cable is dropped it stays a visible straight line, even over a port of another
+  // room that the sockets would join; only the dropped cable goes through the sockets.
+  it('stays straight over a device of another room until the cable is dropped', () => {
     const { lab } = acrossTwoRooms();
     // The cable is taken out so the drag is the only one on the canvas.
     const { container } = render(<Harness lab={{ ...lab, links: [] }} />);
@@ -677,14 +679,13 @@ describe('the preview of a cable drag (D123)', () => {
     dragCableTo(container, ROUTER_LAN_1);
 
     const previews = previewsOf(container);
-    expect(previews).toHaveLength(3);
-    const hidden = previews.filter((line) => (line.getAttribute('class') ?? '').includes('cable--hidden'));
-    expect(hidden).toHaveLength(1);
-    const middle = attributes(hidden[0]);
-    expect(middle.x1).toBeCloseTo(STUDY_SOCKET.x, 1);
-    expect(middle.y1).toBeCloseTo(STUDY_SOCKET.y, 1);
-    expect(middle.x2).toBeCloseTo(LIVING_SOCKET.x, 1);
-    expect(middle.y2).toBeCloseTo(LIVING_SOCKET.y, 1);
+    expect(previews).toHaveLength(1);
+    expect(previews[0].getAttribute('class')).toBe('cable cable--preview');
+    const drawn = attributes(previews[0]);
+    expect(drawn.x1).toBeCloseTo(LAPTOP_ETH.x, 1);
+    expect(drawn.y1).toBeCloseTo(LAPTOP_ETH.y, 1);
+    expect(drawn.x2).toBeCloseTo(ROUTER_LAN_1.x, 1);
+    expect(drawn.y2).toBeCloseTo(ROUTER_LAN_1.y, 1);
   });
 
   it('keeps the straight preview when the target room has no socket', () => {
@@ -706,7 +707,7 @@ describe('the preview of a cable drag (D123)', () => {
     expect(drawn.y2).toBeCloseTo(ROUTER_LAN_1.y, 1);
   });
 
-  it('shows the fibre through the socket of the room of the router (S132)', () => {
+  it('keeps the fibre straight and visible until it is dropped (S132, L8)', () => {
     const { lab } = fibreAcrossTwoRooms();
     const { container } = render(<Harness lab={{ ...lab, links: [] }} />);
 
@@ -715,17 +716,13 @@ describe('the preview of a cable drag (D123)', () => {
     pointer('pointerMove', from, INTERNET_WAN);
 
     const previews = previewsOf(container);
-    expect(previews).toHaveLength(2);
-    const drawn = previews.map(attributes);
-    expect(drawn[0].x1).toBeCloseTo(ROUTER_WAN.x, 1);
-    expect(drawn[0].x2).toBeCloseTo(LIVING_SOCKET.x, 1);
-    expect(drawn[0].y2).toBeCloseTo(LIVING_SOCKET.y, 1);
-    expect(drawn[1].x2).toBeCloseTo(INTERNET_WAN.x, 1);
-    expect(drawn[1].y2).toBeCloseTo(INTERNET_WAN.y, 1);
-
-    const hidden = previews.filter((line) => (line.getAttribute('class') ?? '').includes('cable--hidden'));
-    expect(hidden).toHaveLength(1);
-    expect(previews.indexOf(hidden[0])).toBe(1);
+    expect(previews).toHaveLength(1);
+    expect(previews[0].getAttribute('class')).toBe('cable cable--preview');
+    const drawn = attributes(previews[0]);
+    expect(drawn.x1).toBeCloseTo(ROUTER_WAN.x, 1);
+    expect(drawn.y1).toBeCloseTo(ROUTER_WAN.y, 1);
+    expect(drawn.x2).toBeCloseTo(INTERNET_WAN.x, 1);
+    expect(drawn.y2).toBeCloseTo(INTERNET_WAN.y, 1);
   });
 });
 

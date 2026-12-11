@@ -20,7 +20,6 @@ import {
   type WifiBand,
   type WifiEmitter,
 } from '../../domain/coverage';
-import { cableWaypoints } from '../../domain/cableRoute';
 import { getDevice, portIsFree, type Lab, type Link } from '../../domain/lab';
 import {
   CAPABILITIES,
@@ -62,7 +61,6 @@ import {
   findPortAt,
   hiddenStretchOf,
   middleOfRoute,
-  portAnchorFor,
   portAnchors,
   renderPosition,
   routePath,
@@ -509,7 +507,7 @@ export function LabCanvas({
     const cable = cableDragRef.current;
     if (cable !== null) {
       setCableDrag(
-        previewRoute(lab, cable.from, cable.anchor, toCanvasPoint(event.clientX, event.clientY)),
+        previewRoute(cable.anchor, toCanvasPoint(event.clientX, event.clientY)),
       );
       return;
     }
@@ -1347,28 +1345,12 @@ function cableHitProps(
  * The polyline a cable being dragged draws (D123), as the points of the canvas and the stretch of
  * them that is the hidden one.
  *
- * The pointer is over a port of another device: the preview goes through the wall sockets of the
- * two rooms when the domain gives the pair a way through them, exactly as the cable will once it
- * is dropped — the student sees the cable arrive where it will really run. The fibre is one more
- * cable (S132): its preview enters by the socket of the room of the router and hides the stretch
- * that leaves the house. Everywhere else — the void, the port it started at, a pair it cannot
- * join, a room without a socket — the preview is the straight line of S13, which is what a refusal
- * is drawn on before the banner explains it.
+ * L8: until the cable is dropped it is the visible straight line of S13, from the port it started
+ * at to the pointer, even over a port of another room that the wall sockets would join — the
+ * student keeps the cable in sight while aiming at the other socket. Only the dropped cable goes
+ * through the sockets and hides its stretch inside the wall (D122).
  */
-function previewRoute(
-  lab: Lab,
-  from: PortRef,
-  anchor: Point,
-  pointer: Point,
-): { points: Point[]; stretch: HiddenStretch } {
-  const target = findPortAt(lab, pointer);
-  if (target !== null) {
-    const waypoints = cableWaypoints(lab, from, target);
-    if (waypoints.length > 0) {
-      const stretch = hiddenStretchOf(getDevice(lab, from.deviceId)?.kind, getDevice(lab, target.deviceId)?.kind);
-      return { points: [anchor, ...waypoints, portAnchorFor(lab, target) ?? pointer], stretch };
-    }
-  }
+function previewRoute(anchor: Point, pointer: Point): { points: Point[]; stretch: HiddenStretch } {
   return { points: [anchor, pointer], stretch: 'sockets' };
 }
 
