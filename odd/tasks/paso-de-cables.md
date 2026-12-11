@@ -35,6 +35,8 @@ Dormitorio (sin toma) → solo WiFi
 
 **S134 — El cable se ve hasta soltarlo.** Literal del usuario: «He conectado televisor con el router y funciona, lo que no me gusta es sin terminar de soltar el cable en el router ya se pasa por la canaleta, haciendo que se pierda la visión del cable. Hasta que no se suelte el cable en la otra conexión que no se pase por la canaleta para tener el cable visible»
 
+**S135 — Las casas guardadas antes de las tomas.** Al cargar un laboratorio guardado de una casa que no trae habitaciones ni tomas, recibe las de su casa. Si trae cables que ya no se permiten, la respuesta elegida es «Quitarlos y avisar (Recomendado)». Descripción aceptada: «Se quitan solo esos cables y aparece un aviso: «Se han quitado 2 cables que no pueden pasar entre habitaciones sin toma». Lo demás se conserva.»
+
 ## Decisiones
 
 **D117 — Las habitaciones y las tomas viajan con el laboratorio.** Se sigue el patrón de las paredes (D101):
@@ -93,6 +95,15 @@ T1 se hace en un commit propio, con verificador independiente y revisión nativa
 - Después, T2 (la interfaz) y T3 (las casas) en paralelo, cada una con un worker en su worktree dentro de `.worktrees/` (no dentro de `.git`, para que carguen los tests de jsdom). Las dos tocan ficheros distintos; el README solo lo toca T3.
 - T4, la comprobación en el navegador, con el verificador.
 
+**D127 — La actualización de un guardado antiguo (S135).**
+- Al cargar el laboratorio guardado en el navegador, una función pura de dominio reconoce la casa cuando el laboratorio no tiene `rooms` ni `sockets` y sus paredes coinciden, en orden canónico, con las de una casa (18–22).
+- Si la reconoce, le pone las habitaciones y las tomas de esa casa y quita solo los cables que la regla rechaza, incluida la fibra.
+- Lo demás se conserva: equipos, posiciones, IP, nombres y el resto de los cables.
+- Se avisa una vez con un mensaje nuevo, en español de España: «Se han quitado {count} cables que no pueden pasar entre habitaciones sin toma.», y en singular cuando es 1: «Se ha quitado 1 cable que no puede pasar entre habitaciones sin toma.». Va con su equivalente en inglés y se muestra en el aviso del lienzo. Si no se quita ningún cable, no hay aviso.
+- El laboratorio actualizado se vuelve a guardar.
+- Los laboratorios que no son de una casa, y los que ya tienen habitaciones, no cambian.
+- Riesgo: ítem 1, porque reescribe datos guardados y puede quitar cables. Lleva verificador independiente y una evaluación escalada.
+
 ## Tasks
 
 | ID | Specs | Ruta | Commit |
@@ -103,6 +114,7 @@ T1 se hace en un commit propio, con verificador independiente y revisión nativa
 | T4 — Comprobación en el navegador | S127–S131 | inline (el verificador no arrancó, L6) | — |
 | T5 — L7: la fibra pasa por la toma de la habitación del router; tomas naranjas, más grandes y con icono; README | S132, S133, D119, D122, D123 | worker | 69df928 |
 | T6 — L8: la vista previa sigue recta y visible hasta soltar el cable | S134, D123 | inline | ac8946c |
+| T7 — S135: casas guardadas antes de las tomas, con sus tomas y sin los cables imposibles, más un aviso | S135, D127 | worker + verificador | — |
 
 ## Log
 
@@ -189,3 +201,5 @@ La parte del cable que se queda "oculta" (que va por la pared,techo o suelo, es 
 - El usuario: «He conectado televisor con el router y funciona, lo que no me gusta es sin terminar de soltar el cable en el router ya se pasa por la canaleta, haciendo que se pierda la visión del cable. Hasta que no se suelte el cable en la otra conexión que no se pase por la canaleta para tener el cable visible» (S134).
 - Cambio: la vista previa de arrastre vuelve a ser siempre recta (D123 reescrita, T6).
 - T6 (`ac8946c`): `previewRoute` devuelve siempre la recta del puerto al puntero. Los dos tests de la vista previa con ruta pasan a fijar la recta; se vio el RED antes del cambio. 1226 tests y `tsc` limpio.
+
+**L9 — Pendiente que pide el usuario: «Hacemos la pendiente 1».** Son las casas guardadas antes de este cambio, que se recargan sin tomas. Para los cables imposibles elige «Quitarlos y avisar (Recomendado)» (S135). Va en la misma rama, dentro del PR #32, que todavía no está mergeado.
