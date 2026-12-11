@@ -409,8 +409,8 @@ export function writeStoredMission(mission: Mission): StoredMission {
 /**
  * Reads the mission of a stored case (D130) against the lab it travels with: `null` on any doubt,
  * which for the stored case means "this case has no mission". The rules are the ones of the payload
- * — the kinds, the caps, the material and D131 — and the ids have to be devices of that lab, so a
- * mission that outlived the devices it talks about is not the mission of the lab on screen.
+ * — the kinds, the caps, the material and D131 — over the lab it travels with, and it outlives the
+ * devices it talks about: a goal whose device the student deleted stays as it is, and reads unmet.
  */
 export function readStoredMission(value: unknown, lab: Lab): Mission | null {
   const read = readMissionBlock(value, byDeviceId(lab));
@@ -633,9 +633,13 @@ function readMission(value: unknown, devices: Device[]): Read<Mission | null> {
 /**
  * How a goal block names the device it talks about (D128, D130): its index in `dispositivos` when the
  * block comes from a payload, its id when it comes from the stored case. Everything else about a
- * mission — the kinds, the caps, the rules of D131 — is read once, here, for both vocabularies.
+ * mission — the kinds, the caps, the rules of D131 — is read once, here, for both vocabularies, and
+ * a payload never resolves to a `MissingDevice`: an index with no device is a broken payload.
  */
-type DeviceLookup = (raw: unknown) => Device | undefined;
+type DeviceLookup = (raw: unknown) => Device | MissingDevice | undefined;
+
+/** A device the stored case names and the lab no longer has (D130): the goal keeps it, unmet. */
+type MissingDevice = { id: string };
 
 /** Index 0 of `dispositivos` is the first user device: the Internet node is implicit (S46). */
 function byPayloadIndex(devices: Device[]): DeviceLookup {
@@ -649,7 +653,7 @@ function byPayloadIndex(devices: Device[]): DeviceLookup {
 function byDeviceId(lab: Lab): DeviceLookup {
   return (raw) => {
     if (typeof raw !== 'string' || raw === '') return undefined;
-    return lab.devices.find((device) => device.id === raw);
+    return lab.devices.find((device) => device.id === raw) ?? { id: raw };
   };
 }
 
@@ -720,7 +724,8 @@ function readMissionGoal(
 
   const device = lookup(value.d);
   if (device === undefined) return invalidMission(`${path}.deviceId`);
-  if (!goalAcceptsDevice(kind, device)) return invalidMission(`${path}.deviceId`);
+  // D130: the goal of a deleted device stays as it is; D131 is only asked of a device that exists.
+  if ('kind' in device && !goalAcceptsDevice(kind, device)) return invalidMission(`${path}.deviceId`);
 
   if (kind === 'band-is') {
     const band = value.banda;
@@ -766,6 +771,8 @@ function readMissionLockedIds(value: unknown, lookup: DeviceLookup): Read<string
   for (const [index, raw] of value.entries()) {
     const device = lookup(raw);
     if (device === undefined) return invalidMission(`mission.lockedIds[${index}]`);
+    // D130: a lock on a device the student deleted goes with the device, not with the mission.
+    if (!('kind' in device)) continue;
     if (lockedIds.includes(device.id)) return invalidMission(`mission.lockedIds[${index}]`);
     lockedIds.push(device.id);
   }

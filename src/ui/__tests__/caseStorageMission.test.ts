@@ -9,7 +9,6 @@
  */
 import { describe, expect, it } from 'vitest';
 import { MAX_CASE_TITLE, type CaseMeta } from '../../domain/case';
-import { createLab } from '../../domain/lab';
 import { levelsIn } from '../../domain/levels';
 import type { Mission } from '../../domain/mission';
 import { deviceNames } from '../../i18n';
@@ -156,7 +155,7 @@ describe('caseStorage: the mission travels with the case (D130)', () => {
     const stored = {
       version: 1,
       caso: meta,
-      mision: { objetivos: [{ k: 'online', d: 'd99' }] },
+      mision: { objetivos: [] },
       equipos: ['d1', 'd2'],
     };
 
@@ -181,10 +180,12 @@ describe('caseStorage: the mission travels with the case (D130)', () => {
     expect(parseJson(stored)?.mission).toBeNull();
   });
 
-  it('drops a mission whose devices the loaded lab does not have', () => {
+  it('keeps the mission when a device a goal names is gone (D130)', () => {
     const stored = JSON.parse(serializeCase(missionCase)) as unknown;
+    // The student deleted the laptop, which is no fixed device, and comes back to the lab.
+    const withoutLaptop = { ...lab, devices: lab.devices.filter((device) => device.id !== laptopId) };
 
-    expect(parseJson(stored, createLab())?.mission).toBeNull();
+    expect(parseJson(stored, withoutLaptop)?.mission).toEqual(mission);
   });
 
   it('reads a case with no meta but with a mission, and writes the brief only when there is one', () => {

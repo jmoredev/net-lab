@@ -368,6 +368,25 @@ describe('the devices a mission locks (S139, D84)', () => {
  * ---------------------------------------------------------------------------------- */
 
 describe('reloading the case (D130)', () => {
+  it('keeps the mission when the student deletes the device a goal names (D130)', async () => {
+    const user = userEvent.setup();
+    const view = render(<App />);
+    await openCase(user, missionCase(designed()));
+
+    // The laptop is no fixed device of the case, so deleting it is the student's to do.
+    selectDevice('Portátil-1');
+    await user.click(screen.getByRole('button', { name: ES['action.deleteDevice'] }));
+    const gone = onlineSentence(ES['canvas.unknownDevice']);
+    expect(metOf(missionRegion(), gone)).toBe('false');
+    view.unmount();
+    render(<App />);
+
+    const panel = await screen.findByRole('region', { name: ES['mission.panelTitle'] });
+    expect(within(panel).getByText(progress(ES, 0, 1))).toBeTruthy();
+    expect(metOf(panel, gone)).toBe('false');
+    expect(screen.getAllByRole('img', { name: ES['canvas.fixed'] })).toHaveLength(1);
+  });
+
   it('keeps the mission, its fixed devices and its material cap', async () => {
     const user = userEvent.setup();
     const view = render(<App />);

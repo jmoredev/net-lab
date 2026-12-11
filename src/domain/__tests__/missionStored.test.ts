@@ -6,11 +6,12 @@
  * not by its index in `dispositivos`, because the lab saved next to the case keeps its ids while
  * the order of the payload may change (a device deleted before the reload closes the gap). The
  * reader is the same one that reads a payload, so the caps, the kinds and the rules of D131 cannot
- * drift, and it validates the ids against the lab the block travels with.
+ * drift, and it reads the ids against the lab it travels with: a gone device keeps its goal (D130).
  */
 import { describe, expect, it } from 'vitest';
 import { readStoredMission, writeStoredMission } from '../case';
 import { INTERNET_ID, addDevice, connectCable, createLab, type Lab, type Result } from '../lab';
+import { evaluateGoals } from '../levels';
 import { MAX_MISSION_GOALS, type Mission } from '../mission';
 import { MAX_NAME_LENGTH } from '../types';
 
@@ -122,10 +123,12 @@ describe('the stored mission block (D130)', () => {
     expect(readStoredMission({ objetivos: [{ k: 'online', d: 0 }] }, lab)).toBeNull();
   });
 
-  it('refuses a goal on a device the lab does not have, or one that does not admit it (D131)', () => {
+  it('keeps a goal on a device the lab does not have, and refuses one that does not admit it (D131)', () => {
     const { lab, routerId, laptopId } = storedLab();
 
-    expect(readStoredMission({ objetivos: [{ k: 'online', d: 'd99' }] }, lab)).toBeNull();
+    expect(readStoredMission({ objetivos: [{ k: 'online', d: 'd99' }] }, lab)).toEqual(
+      missionWith([{ kind: 'online', deviceId: 'd99' }]),
+    );
     // The router is infrastructure: no client goal accepts it.
     expect(readStoredMission({ objetivos: [{ k: 'online', d: routerId }] }, lab)).toBeNull();
     expect(readStoredMission({ objetivos: [{ k: 'band-is', d: routerId, banda: '5' }] }, lab)).toBeNull();
@@ -166,7 +169,7 @@ describe('the stored mission block (D130)', () => {
     ).toBeNull();
   });
 
-  it('refuses a device locked twice and reads a missing list of fixed devices as none', () => {
+  it('refuses a device locked twice, reads no list as none and drops a lock on a gone device', () => {
     const { lab, routerId, laptopId } = storedLab();
     const goals = [{ k: 'online', d: laptopId }];
 
@@ -176,6 +179,31 @@ describe('the stored mission block (D130)', () => {
     expect(
       readStoredMission({ objetivos: goals, fijos: [routerId, routerId] }, lab),
     ).toBeNull();
-    expect(readStoredMission({ objetivos: goals, fijos: ['d99'] }, lab)).toBeNull();
+    // D130: a lock on a device the student deleted goes with the device, not with the mission.
+    expect(readStoredMission({ objetivos: goals, fijos: ['d99'] }, lab)?.lockedIds).toEqual([]);
+  });
+
+  it('keeps the goals of the devices the student deleted, and answers them as unmet (D130)', () => {
+    const { lab, routerId, laptopId } = storedLab();
+    // The case was written with the laptop on the lab; the student then deletes it.
+    const after = { ...lab, devices: lab.devices.filter((device) => device.id !== laptopId) };
+    const block = {
+      objetivos: [{ k: 'online', d: laptopId }, { k: 'band-is', d: laptopId, banda: '5' }],
+      diseno: [{ k: 'wired-online', d: laptopId }],
+      fijos: [laptopId, routerId],
+    };
+
+    const mission = readStoredMission(block, after);
+    expect(mission).toEqual({
+      goals: [{ kind: 'online', deviceId: laptopId }, { kind: 'band-is', deviceId: laptopId, band: '5' }],
+      designGoals: [{ kind: 'wired-online', deviceId: laptopId }],
+      lockedIds: [routerId],
+    });
+    // The goal is still a goal of the mission: it counts, and it is simply not met.
+    const met = evaluateGoals(after, mission?.goals ?? []).map((state) => state.met);
+    expect(met).toEqual([false, false]);
+    // Everything else about the goal is still read, device or no device.
+    expect(readStoredMission({ objetivos: [{ k: 'band-is', d: 'd99', banda: '6' }] }, lab)).toBeNull();
+    expect(readStoredMission({ objetivos: [{ k: 'device-named', d: 'd99', n: '' }] }, lab)).toBeNull();
   });
 });
