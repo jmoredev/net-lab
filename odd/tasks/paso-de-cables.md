@@ -114,7 +114,7 @@ T1 se hace en un commit propio, con verificador independiente y revisión nativa
 | T4 — Comprobación en el navegador | S127–S131 | inline (el verificador no arrancó, L6) | — |
 | T5 — L7: la fibra pasa por la toma de la habitación del router; tomas naranjas, más grandes y con icono; README | S132, S133, D119, D122, D123 | worker | 69df928 |
 | T6 — L8: la vista previa sigue recta y visible hasta soltar el cable | S134, D123 | inline | ac8946c |
-| T7 — S135: casas guardadas antes de las tomas, con sus tomas y sin los cables imposibles, más un aviso | S135, D127 | worker + verificador | — |
+| T7 — S135: casas guardadas antes de las tomas, con sus tomas y sin los cables imposibles, más un aviso | S135, D127 | worker + revisión escalada (el verificador no arrancó) | 8fbbedd, 6e3e3af |
 
 ## Log
 
@@ -203,3 +203,18 @@ La parte del cable que se queda "oculta" (que va por la pared,techo o suelo, es 
 - T6 (`ac8946c`): `previewRoute` devuelve siempre la recta del puerto al puntero. Los dos tests de la vista previa con ruta pasan a fijar la recta; se vio el RED antes del cambio. 1226 tests y `tsc` limpio.
 
 **L9 — Pendiente que pide el usuario: «Hacemos la pendiente 1».** Son las casas guardadas antes de este cambio, que se recargan sin tomas. Para los cables imposibles elige «Quitarlos y avisar (Recomendado)» (S135). Va en la misma rama, dentro del PR #32, que todavía no está mergeado.
+
+**L10 — T7 (`8fbbedd` y `6e3e3af`).**
+- Qué hace:
+  - `src/domain/planUpgrade.ts` (`upgradeHousePlan`) reconoce la casa por sus paredes, comparadas como conjunto, le pone sus `rooms` y `sockets` y quita, con `disconnectCable`, solo los cables que la regla rechaza.
+  - `loadStartupLab` (`storage.ts`) la aplica al arrancar y la vuelve a guardar una sola vez.
+  - `App` muestra el aviso «Se ha quitado 1 cable…» o «Se han quitado {count} cables…».
+- Diferencial del worker contra `e6e935f`: solo cambian las casas a las que se les quitaron las tomas, y se les añade su plan con una sola escritura.
+- El verificador independiente no pudo arrancar: pide la política de subagentes en segundo plano, y no se cambió. En su lugar, una revisión nativa escalada al ítem 1 (`review-a107043b2a120c45`, riesgo y fiabilidad):
+  - Pidió una corrección, R3-001 (CRITICAL): con un caso en el enlace, la casa guardada se actualizaba y se reescribía antes de decidir, y el aviso se perdía.
+  - Se corrigió en `6e3e3af`, con el test en RED primero: con un caso pendiente, la casa guardada solo se lee. Si el caso se rechaza, la casa se actualiza, con su aviso, la próxima vez que se abra.
+  - El validador dirigido la aceptó y la revisión quedó **aprobada y reconocida**.
+- Avisos que no bloquean, para más adelante:
+  - R1-001: el `catch` de la carga de arranque. `saveLab` ya traga sus errores, así que solo afectaría a un fallo de lectura.
+  - R1-002: reconocer la casa solo por sus paredes.
+  - R1-003: no se guarda una copia del laboratorio anterior.
