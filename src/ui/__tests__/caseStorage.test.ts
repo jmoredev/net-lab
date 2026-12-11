@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { MAX_CASE_TITLE, type CaseMeta } from '../../domain/case';
-import { CASE_STORAGE_KEY, clearCase, loadCase, parseCase, saveCase, serializeCase } from '../caseStorage';
+import { createLab } from '../../domain/lab';
+import {
+  CASE_STORAGE_KEY,
+  clearCase,
+  loadCase,
+  parseCase,
+  saveCase,
+  serializeCase,
+  type StoredCase,
+} from '../caseStorage';
 
 /** Small in-memory stand-in for the browser `Storage` of `localStorage`. */
 class MemoryStorage implements Storage {
@@ -37,38 +46,46 @@ const meta: CaseMeta = {
   autor: 'Pareja 7 — Ana y Luis',
 };
 
-const parseJson = (value: unknown): CaseMeta | null => parseCase(JSON.stringify(value));
+/** The lab the stored case travels with: no devices, which is enough for a case with no mission. */
+const lab = createLab();
+
+/** A stored case with a brief and no mission, which is the case of today (D130). */
+const stored: StoredCase = { meta, mission: null, startingIds: [] };
+
+const parseJson = (value: unknown): StoredCase | null => parseCase(JSON.stringify(value), lab);
 
 describe('caseStorage: round trip (D32)', () => {
   it('keeps the three fields, accents included', () => {
-    expect(parseCase(serializeCase(meta))).toEqual(meta);
-    expect(parseCase(serializeCase({ ...meta, autor: 'Portátil de Nuño' }))?.autor).toBe('Portátil de Nuño');
+    expect(parseCase(serializeCase(stored), lab)).toEqual(stored);
+    expect(parseCase(serializeCase({ ...stored, meta: { ...meta, autor: 'Portátil de Nuño' } }), lab)?.meta?.autor).toBe(
+      'Portátil de Nuño',
+    );
   });
 
   it('stores under its own key and reads it back', () => {
     const storage = new MemoryStorage();
-    saveCase(meta, storage);
+    saveCase(stored, storage);
 
-    expect(storage.getItem(CASE_STORAGE_KEY)).toBe(serializeCase(meta));
-    expect(loadCase(storage)).toEqual(meta);
+    expect(storage.getItem(CASE_STORAGE_KEY)).toBe(serializeCase(stored));
+    expect(loadCase(lab, storage)).toEqual(stored);
   });
 
   it('clears the stored case', () => {
     const storage = new MemoryStorage();
-    saveCase(meta, storage);
+    saveCase(stored, storage);
 
     clearCase(storage);
     expect(storage.getItem(CASE_STORAGE_KEY)).toBeNull();
-    expect(loadCase(storage)).toBeNull();
+    expect(loadCase(lab, storage)).toBeNull();
   });
 });
 
 describe('caseStorage: discarded data (D32, S60)', () => {
   it('discards broken JSON, an empty value and a missing payload', () => {
-    expect(parseCase('{ not json')).toBeNull();
-    expect(parseCase('')).toBeNull();
-    expect(parseCase(null)).toBeNull();
-    expect(parseCase(undefined)).toBeNull();
+    expect(parseCase('{ not json', lab)).toBeNull();
+    expect(parseCase('', lab)).toBeNull();
+    expect(parseCase(null, lab)).toBeNull();
+    expect(parseCase(undefined, lab)).toBeNull();
     expect(parseJson([1, 2])).toBeNull();
   });
 
@@ -90,9 +107,9 @@ describe('caseStorage: discarded data (D32, S60)', () => {
 
   it('accepts a case with empty fields: the three are optional (S51)', () => {
     expect(parseJson({ version: 1, caso: { titulo: '', consigna: '', autor: '' } })).toEqual({
-      titulo: '',
-      consigna: '',
-      autor: '',
+      meta: { titulo: '', consigna: '', autor: '' },
+      mission: null,
+      startingIds: [],
     });
   });
 });
@@ -114,8 +131,8 @@ describe('caseStorage: a browser with storage disabled never breaks the app', ()
   } as Storage;
 
   it('loads null and ignores a write that throws', () => {
-    expect(loadCase(throwing)).toBeNull();
-    expect(() => saveCase(meta, throwing)).not.toThrow();
+    expect(loadCase(lab, throwing)).toBeNull();
+    expect(() => saveCase(stored, throwing)).not.toThrow();
     expect(() => clearCase(throwing)).not.toThrow();
   });
 });

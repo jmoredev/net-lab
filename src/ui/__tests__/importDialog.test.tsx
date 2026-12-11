@@ -202,7 +202,14 @@ describe('ImportDialog: one field accepts four forms (S53)', () => {
     const onImport = vi.fn();
     render(
       <LanguageProvider>
-        <ExportDialog open lab={example} initialMeta={meta} onClose={vi.fn()} onExported={vi.fn()} />
+        <ExportDialog
+          open
+          lab={example}
+          initialMeta={meta}
+          initialMission={null}
+          onClose={vi.fn()}
+          onExported={vi.fn()}
+        />
         <ImportDialog open lab={createLab()} onClose={vi.fn()} onImport={onImport} />
       </LanguageProvider>,
     );

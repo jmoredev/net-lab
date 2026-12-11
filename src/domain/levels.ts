@@ -316,24 +316,50 @@ export type Stars = 0 | 1 | 2 | 3;
  * D89 lives here and not only in the panel (R2-002): a level that is not one of the projects has no
  * stars at all, however solved it is, so a classic challenge never rates three from the domain just
  * because it declares no design goals and no material limit. Zero is the domain's answer for it.
+ *
+ * The rating itself is `starsFor` (D129), so a mission of a teacher's case — which is not a level
+ * and has no `id` — rates exactly like a project does.
  */
 export function starsOf(level: Level, lab: Lab): Stars {
   if (!isProjectLevel(level)) return 0;
-  if (!isLevelComplete(evaluateGoals(lab, level.goals))) return 0;
-  if (!evaluateGoals(lab, level.designGoals ?? []).every((state) => state.met)) return 1;
-  return materialFits(level, lab) ? 3 : 2;
+  return starsFor(level, lab, level.startLab.devices.map((device) => device.id));
 }
 
 /**
- * Whether the switches and repeaters the student added stay within the cap (D92). Only what is
- * not in the `startLab` is counted — a switch the level gave away is not material the student
- * brought — and cables are not counted at all (S112).
+ * The work a rating is read from (D129): what must be met, what rates the second star and the cap
+ * of the third. A level and a mission both have these three pieces, so both are rated here.
  */
-function materialFits(level: Level, lab: Lab): boolean {
-  const limit = level.materialLimit;
+export interface StarredWork {
+  goals: Goal[];
+  designGoals?: Goal[];
+  materialLimit?: MaterialLimit;
+}
+
+/**
+ * How good a piece of work is out of three (S112, S139, D129), whether it is a project or a mission
+ * of a teacher's case: the same three accumulating steps as ★, ★★ and ★★★.
+ *
+ * `startingIds` are the devices the work handed over. Only the switches and repeaters that are not
+ * among them are material the student brought (D92); cables are not material at all (S112).
+ *
+ * Nothing here asks what kind of work it is: a classic challenge asks for no stars through
+ * `starsOf`, which is the one place that decides a level of the walk has none (D89).
+ */
+export function starsFor(work: StarredWork, lab: Lab, startingIds: readonly string[]): Stars {
+  if (!isLevelComplete(evaluateGoals(lab, work.goals))) return 0;
+  if (!evaluateGoals(lab, work.designGoals ?? []).every((state) => state.met)) return 1;
+  return materialFits(work.materialLimit, startingIds, lab) ? 3 : 2;
+}
+
+/**
+ * Whether the switches and repeaters the student added stay within the cap (D92, D129). Only what
+ * is not in the starting lab is counted — a switch the level or the teacher gave away is not
+ * material the student brought — and cables are not counted at all (S112).
+ */
+function materialFits(limit: MaterialLimit | undefined, startingIds: readonly string[], lab: Lab): boolean {
   if (limit === undefined) return true;
 
-  const starting = new Set(level.startLab.devices.map((device) => device.id));
+  const starting = new Set(startingIds);
   let switches = 0;
   let repeaters = 0;
   for (const device of lab.devices) {

@@ -37,8 +37,10 @@ import {
   encodeCase,
   type CaseData,
   type CaseFailure,
+  type CaseInput,
   type CaseMeta,
 } from '../case';
+import type { Mission } from '../mission';
 import { MAX_DEVICES, MAX_NAME_LENGTH, type Device, type Link, type RouterSettings } from '../types';
 
 /* ------------------------------------------------------------------------------------
@@ -50,7 +52,7 @@ function unwrap<T>(result: Result<T>): T {
   return result.value;
 }
 
-function encode(value: CaseData): string {
+function encode(value: CaseInput): string {
   const result = encodeCase(value);
   if (!result.ok) throw new Error(`expected ok, got: ${result.failure.code}`);
   return result.payload;
@@ -493,7 +495,7 @@ describe('case codec: the three shapes of a link', () => {
 
 describe('case codec: determinism', () => {
   it('produces the same string for the same lab, twice and after a trip', () => {
-    const value: CaseData = { meta: META, lab: createExampleLab() };
+    const value: CaseInput = { meta: META, lab: createExampleLab() };
     const first = encode(value);
 
     expect(encode(value)).toBe(first);
@@ -692,7 +694,7 @@ describe('case codec: the limits', () => {
 
 describe('case codec: the indented document', () => {
   it('exports a lab whose document passes the byte cap of its payload, and reads it back', () => {
-    const value: CaseData = { meta: biggestMeta, lab: biggestLab() };
+    const value: CaseInput = { meta: biggestMeta, lab: biggestLab() };
     const result = encodeCase(value);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -706,7 +708,8 @@ describe('case codec: the indented document', () => {
     expect(documentBytes).toBeLessThanOrEqual(MAX_CASE_DOCUMENT_TEXT);
 
     // The downloaded `.json` is one of the four shapes an import accepts, and it is lossless.
-    expect(decode(result.json)).toEqual(value);
+    // A decoded case always says what its mission is — `null` here — so the comparison says it too.
+    expect(decode(result.json)).toEqual({ ...value, mission: null });
   });
 
   it('writes the document with newlines and two-space indentation (S50)', () => {
@@ -814,6 +817,25 @@ const DEVICE_FIELDS: Record<keyof Device, true> = {
 
 const LINK_FIELDS: Record<keyof Link, true> = { id: true, a: true, b: true };
 
+/**
+ * D128: the mission a case may carry. It is a field of `CaseData` like `meta` and `lab`, so it is
+ * pinned here too: a mission field added without a mapping in the codec breaks this build.
+ */
+const MISSION_FIELDS: Record<keyof Mission, true> = {
+  goals: true,
+  designGoals: true,
+  materialLimit: true,
+  lockedIds: true,
+};
+
+/** The four fields a goal of a mission may carry, whatever its kind (D128). */
+const MISSION_GOAL_FIELDS: Record<'kind' | 'deviceId' | 'band' | 'name', true> = {
+  kind: true,
+  deviceId: true,
+  band: true,
+  name: true,
+};
+
 const ROUTER_FIELDS: Record<keyof RouterSettings, true> = {
   deviceId: true,
   lanIp: true,
@@ -828,5 +850,10 @@ describe('case codec: the mapping covers the domain', () => {
     expect(Object.keys(DEVICE_FIELDS)).toHaveLength(11);
     expect(Object.keys(LINK_FIELDS)).toHaveLength(3);
     expect(Object.keys(ROUTER_FIELDS)).toHaveLength(6);
+  });
+
+  it('lists every field of a mission and of its goals', () => {
+    expect(Object.keys(MISSION_FIELDS)).toHaveLength(4);
+    expect(Object.keys(MISSION_GOAL_FIELDS)).toHaveLength(4);
   });
 });

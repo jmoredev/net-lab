@@ -1,0 +1,257 @@
+import { useId, useState } from 'react';
+import type { WifiBand } from '../../domain/coverage';
+import type { Lab } from '../../domain/lab';
+import {
+  MISSION_GOAL_KINDS,
+  eligibleDevicesFor,
+  type MissionGoal,
+  type MissionGoalKind,
+} from '../../domain/mission';
+import { MAX_NAME_LENGTH } from '../../domain/types';
+import { useI18n } from '../../i18n/LanguageProvider';
+import { goalSentence } from './GoalsPanel';
+
+/**
+ * The builder of the goals of a teacher's case (S137, D133): the kind, the device and the datum the
+ * kind asks for, «Añadir», and the list of the goals already built, each with its «Quitar».
+ *
+ * The same component builds the objectives of the mission and its goals of «buen diseño» (S139), so
+ * the two lists read and behave the same and the dialog owns only what is different: the title, the
+ * cap and whether the section is on.
+ *
+ * Three rules of the domain are honoured here and nowhere else, because `encodeCase` refuses a case
+ * that breaks them: only the devices `eligibleDevicesFor` offers can be chosen (D131), the list
+ * never holds the same goal twice (`encodeCase` would write it twice, which says nothing) and the
+ * cap of the mission cuts the list at `max` (D128). The device of a goal is named by its id, as
+ * every goal of the domain is, and the codec is the one that turns it into an index (D128).
+ */
+export interface MissionBuilderProps {
+  /** The title of the section, which is also its accessible name. */
+  title: string;
+  /** The line under the title: what the list is for. */
+  hint: string;
+  /** The goals built so far, in the order they will be read. */
+  goals: MissionGoal[];
+  /** How many goals the list admits (D128): twelve, or six for the goals of «buen diseño». */
+  max: number;
+  lab: Lab;
+  /**
+   * True while the whole section is off: D133 exports the extras only on top of a real objective,
+   * so with no objective of the mission the goals of «buen diseño» are built nowhere.
+   */
+  disabled?: boolean;
+  onChange: (goals: MissionGoal[]) => void;
+}
+
+/** What the three controls of the builder hold while a goal has not been added yet. */
+interface Draft {
+  kind: MissionGoalKind;
+  deviceId: string;
+  band: WifiBand;
+  name: string;
+}
+
+const DEFAULT_BAND: WifiBand = '2.4';
+
+export function MissionBuilder({
+  title,
+  hint,
+  goals,
+  max,
+  lab,
+  disabled = false,
+  onChange,
+}: MissionBuilderProps) {
+  const { t } = useI18n();
+  const [draft, setDraft] = useState<Draft>(() => draftFor('online', lab, DEFAULT_BAND));
+
+  /**
+   * The devices the kind of the draft accepts (D131), and the one the select is really on: a device
+   * that left the lab — or that the teacher switched to a kind it cannot answer — falls back to the
+   * first one the kind offers, so the form never shows a device it cannot add.
+   */
+  const eligible = eligibleDevicesFor(draft.kind, lab);
+  const device = eligible.find((candidate) => candidate.id === draft.deviceId) ?? eligible[0] ?? null;
+  const goal = device === null ? null : goalOf(draft, device.id);
+  const duplicate = goal !== null && goals.some((existing) => sameMissionGoal(existing, goal));
+  const full = goals.length >= max;
+  const missingName = draft.kind === 'device-named' && draft.name.trim() === '';
+  const blocked = disabled || goal === null || full || duplicate || missingName;
+
+  const titleId = useId();
+  const kindId = useId();
+  const deviceId = useId();
+  const bandId = useId();
+  const nameId = useId();
+
+  /** A new kind resets the device to the first one that accepts it, and the name to its own (D131). */
+  function chooseKind(kind: MissionGoalKind): void {
+    setDraft(draftFor(kind, lab, draft.band));
+  }
+
+  /** Choosing another device rewrites the name of a naming goal with the one it has now (D133). */
+  function chooseDevice(id: string): void {
+    setDraft((current) => ({
+      ...current,
+      deviceId: id,
+      name: lab.devices.find((candidate) => candidate.id === id)?.name ?? '',
+    }));
+  }
+
+  function add(): void {
+    if (goal === null || blocked) return;
+    onChange([...goals, goal]);
+  }
+
+  return (
+    <section className="mission-builder" aria-labelledby={titleId}>
+      <h3 className="mission-builder__title" id={titleId}>
+        {title}
+      </h3>
+      <p className="mission-builder__hint">{hint}</p>
+
+      <div className="mission-builder__form">
+        <label className="field mission-builder__field" htmlFor={kindId}>
+          <span className="field__label">{t('mission.fieldKind')}</span>
+          <select
+            id={kindId}
+            className="field__input"
+            value={draft.kind}
+            disabled={disabled}
+            onChange={(event) => chooseKind(event.target.value as MissionGoalKind)}
+          >
+            {MISSION_GOAL_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {t(`mission.kind.${kind}`)}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="field mission-builder__field" htmlFor={deviceId}>
+          <span className="field__label">{t('mission.fieldDevice')}</span>
+          <select
+            id={deviceId}
+            className="field__input"
+            value={device?.id ?? ''}
+            disabled={disabled || eligible.length === 0}
+            onChange={(event) => chooseDevice(event.target.value)}
+          >
+            {eligible.map((candidate) => (
+              <option key={candidate.id} value={candidate.id}>
+                {candidate.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        {/* The extra datum of the kind (D131): the band of a WiFi goal, the name of a naming one. */}
+        {draft.kind === 'band-is' ? (
+          <label className="field mission-builder__field" htmlFor={bandId}>
+            <span className="field__label">{t('mission.fieldBand')}</span>
+            <select
+              id={bandId}
+              className="field__input"
+              value={draft.band}
+              disabled={disabled}
+              onChange={(event) =>
+                setDraft({ ...draft, band: event.target.value === '5' ? '5' : '2.4' })
+              }
+            >
+              <option value="2.4">{t('band.24')}</option>
+              <option value="5">{t('band.5')}</option>
+            </select>
+          </label>
+        ) : null}
+
+        {draft.kind === 'device-named' ? (
+          <label className="field mission-builder__field" htmlFor={nameId}>
+            <span className="field__label">{t('mission.fieldName')}</span>
+            <input
+              id={nameId}
+              className="field__input"
+              type="text"
+              maxLength={MAX_NAME_LENGTH}
+              value={draft.name}
+              disabled={disabled}
+              onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+            />
+          </label>
+        ) : null}
+
+        <button
+          type="button"
+          className="button mission-builder__add"
+          disabled={blocked}
+          onClick={add}
+        >
+          {/* The «+» of the accepted preview of S137 is decoration: the name of the button is
+              «Añadir», which is what a screen reader reads and what the tests click. */}
+          <span aria-hidden="true">+ </span>
+          {t('mission.add')}
+        </button>
+      </div>
+
+      {/* Why the button is off, when the reason is not the cap: the cap has its own line below. */}
+      {eligible.length === 0 ? (
+        <p className="mission-builder__note">{t('mission.noEligible')}</p>
+      ) : duplicate ? (
+        <p className="mission-builder__note">{t('mission.duplicate')}</p>
+      ) : null}
+
+      <p className="mission-builder__cap">{t('mission.cap', { max })}</p>
+
+      <ul className="goals__list mission-builder__list">
+        {goals.map((built, index) => {
+          const sentence = goalSentence(t, built, lab);
+          return (
+            <li className="goals__item mission-builder__item" key={`${index}-${built.deviceId}`}>
+              <span className="goals__text">{sentence}</span>
+              {/* The sentence is the accessible name because two goals can share the word
+                  «Quitar» and a screen reader has to know which one it removes (D133). */}
+              <button
+                type="button"
+                className="button mission-builder__remove"
+                aria-label={`${t('mission.remove')} — ${sentence}`}
+                onClick={() => onChange(goals.filter((_, position) => position !== index))}
+              >
+                {t('mission.remove')}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+/** The draft of a kind: the first device it accepts, and the name that device has right now. */
+function draftFor(kind: MissionGoalKind, lab: Lab, band: WifiBand): Draft {
+  const device = eligibleDevicesFor(kind, lab)[0];
+  return { kind, deviceId: device?.id ?? '', band, name: device?.name ?? '' };
+}
+
+/** The goal the draft describes, with only the datum its kind asks for (D128). */
+function goalOf(draft: Draft, deviceId: string): MissionGoal {
+  switch (draft.kind) {
+    case 'band-is':
+      return { kind: 'band-is', deviceId, band: draft.band };
+    case 'device-named':
+      return { kind: 'device-named', deviceId, name: draft.name.trim() };
+    case 'online':
+    case 'manual-online':
+    case 'wired-online':
+      return { kind: draft.kind, deviceId };
+  }
+}
+
+/**
+ * Whether two goals ask for exactly the same thing. The list never holds it twice: a repeated goal
+ * says nothing a student could do twice, and `encodeCase` would write it out without a word.
+ */
+export function sameMissionGoal(one: MissionGoal, other: MissionGoal): boolean {
+  if (one.kind !== other.kind || one.deviceId !== other.deviceId) return false;
+  if (one.kind === 'band-is' && other.kind === 'band-is') return one.band === other.band;
+  if (one.kind === 'device-named' && other.kind === 'device-named') return one.name === other.name;
+  return true;
+}

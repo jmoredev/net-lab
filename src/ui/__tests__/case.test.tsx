@@ -2,8 +2,9 @@
 import { cleanup, render, renderHook, screen, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { CaseMeta } from '../../domain/case';
+import { createLab } from '../../domain/lab';
 import { LanguageProvider } from '../../i18n/LanguageProvider';
-import { CASE_STORAGE_KEY, parseCase } from '../caseStorage';
+import { CASE_STORAGE_KEY, parseCase, type StoredCase } from '../caseStorage';
 import { CasePanel } from '../components/CasePanel';
 import { useStoredCase } from '../useStoredCase';
 
@@ -13,34 +14,39 @@ const meta: CaseMeta = {
   autor: 'Pareja 7 — Ana y Luis',
 };
 
+/** The lab the hook is given: the case of these tests has no mission to validate (D130). */
+const lab = createLab();
+const stored: StoredCase = { meta, mission: null, startingIds: [] };
+const empty: StoredCase = { meta: null, mission: null, startingIds: [] };
+
 beforeEach(() => window.localStorage.clear());
 afterEach(cleanup);
 
 describe('useStoredCase: the case survives a reload (D32)', () => {
   it('starts empty and persists what it is given', () => {
-    const { result } = renderHook(() => useStoredCase());
-    expect(result.current[0]).toBeNull();
+    const { result } = renderHook(() => useStoredCase(lab));
+    expect(result.current[0]).toEqual(empty);
 
-    act(() => result.current[1](meta));
+    act(() => result.current[1](stored));
 
-    expect(result.current[0]).toEqual(meta);
-    expect(parseCase(window.localStorage.getItem(CASE_STORAGE_KEY))).toEqual(meta);
+    expect(result.current[0]).toEqual(stored);
+    expect(parseCase(window.localStorage.getItem(CASE_STORAGE_KEY), lab)).toEqual(stored);
   });
 
-  it('starts from the stored case and forgets it when set to null', () => {
-    const first = renderHook(() => useStoredCase());
-    act(() => first.result.current[1](meta));
+  it('starts from the stored case and forgets it when set to nothing', () => {
+    const first = renderHook(() => useStoredCase(lab));
+    act(() => first.result.current[1](stored));
 
-    const second = renderHook(() => useStoredCase());
-    expect(second.result.current[0]).toEqual(meta);
+    const second = renderHook(() => useStoredCase(lab));
+    expect(second.result.current[0]).toEqual(stored);
 
-    act(() => second.result.current[1](null));
+    act(() => second.result.current[1](empty));
     expect(window.localStorage.getItem(CASE_STORAGE_KEY)).toBeNull();
   });
 
   it('does not touch the lab key', () => {
-    const { result } = renderHook(() => useStoredCase());
-    act(() => result.current[1](meta));
+    const { result } = renderHook(() => useStoredCase(lab));
+    act(() => result.current[1](stored));
 
     expect(window.localStorage.getItem('net-lab:lab:v1')).toBeNull();
   });

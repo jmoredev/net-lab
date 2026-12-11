@@ -5,7 +5,7 @@
  * read back byte for byte.
  */
 import { describe, expect, it } from 'vitest';
-import { decodeCase, encodeCase, type CaseData } from '../case';
+import { decodeCase, encodeCase, type CaseData, type CaseInput } from '../case';
 import {
   INTERNET_ID,
   addDevice,
@@ -268,7 +268,7 @@ describe('rooms and sockets: every mutation keeps them (D117)', () => {
  * The case codec (D118)
  * ---------------------------------------------------------------------------------- */
 
-function encode(value: CaseData): string {
+function encode(value: CaseInput): string {
   const result = encodeCase(value);
   if (!result.ok) throw new Error(`expected ok, got ${result.failure.code}`);
   return result.payload;
@@ -292,7 +292,7 @@ const LEGACY_PAYLOAD = { v: 1, lab: { dispositivos: [], cables: [] } };
 describe('rooms and sockets: the case codec keeps them (D118)', () => {
   it('round-trips a house through the link and through the file', () => {
     const lab = withPlan(sampleLab(), [SALON, ESTUDIO], [TOMA_SALON, TOMA_ESTUDIO]);
-    const data: CaseData = { meta: null, lab };
+    const data: CaseInput = { meta: null, lab };
 
     expect(decode(encode(data)).lab).toEqual(lab);
 
