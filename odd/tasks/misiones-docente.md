@@ -130,7 +130,7 @@ En el diálogo:
 | T2 — Alumno: `caseStorage` con misión, estado de misión en `App`, panel de misión con progreso, diseño, estrellas, material, aviso y candados | S139–S141, D130, D132, D134 | worker + revisión escalada | 762a378, 8083e85 |
 | T3 — Docente: constructor de objetivos en el diálogo de exportar, extras y reexportar con la misión cargada | S137–S139, S141, D133, D134 | worker | 14ca2b3 |
 | T4 — Navegador (el docente exporta, el alumno abre y la cumple) y README | S136–S141 | inline | inline (browse) |
-| T5 — S142: aviso de objetivos imposibles o que obligan a mover un equipo, en el diálogo de compartir | S142, D137 | worker | — |
+| T5 — S142: aviso de objetivos imposibles o que obligan a mover un equipo, en el diálogo de compartir | S142, D137 | worker | cc40da5 |
 
 ## Log
 
@@ -190,3 +190,13 @@ En el diálogo:
 - La evaluación de RDD (`8083e85..`) no pide revisión.
 
 **L6 — PR #34 mergeado. El usuario: «Merge hecho, haz la pendiente 1, de la mejora posible».** Nueva rama `feat/misiones-avisos` desde `main` (`1953d36`), con S142, D137 y T5.
+
+**L7 — T5 (`cc40da5`).**
+- `goalFeasibility(goal, lab, lockedIds)` en `mission.ts` reutiliza `missingSocketBetween`, también para la fibra de S132, y no comprueba la cobertura WiFi.
+- `MissionBuilder` muestra el aviso con `role="note"` y `aria-describedby`, con el nombre de la habitación por `roomName`. Lo recalcula al cambiar los equipos fijos y nunca bloquea la exportación.
+- 1407 tests y `tsc` limpio.
+- Comprobado en el navegador con `browse`, en la casa 18 abierta como nivel, con el objetivo «Portátil-1 navega por cable»:
+  - Con solo el Router fijo: «Solo se puede cumplir si el alumno mueve un equipo: Dormitorio no tiene toma de pared.»
+  - Con el Router y Portátil-1 fijos: «No se puede cumplir: Dormitorio no tiene toma de pared.»
+  - «Smart TV-1 llega a Internet» no muestra aviso.
+  - Se revisó la captura.
