@@ -5,7 +5,7 @@
  * through the case codec without being healed, so a level is a lab like any other (S70).
  */
 import { describe, expect, it } from 'vitest';
-import { decodeCase, encodeCase, type CaseData } from '../case';
+import { decodeCase, encodeCase, type CaseInput } from '../case';
 import { WIFI_RANGE, isCovered, repeaterUplink, wifiLinkFor } from '../coverage';
 import { computeStatus } from '../diagnostics';
 import {
@@ -533,7 +533,7 @@ describe('the levels (S72, S74, D71)', () => {
 
   it('round-trips every start lab through the case codec without healing it', () => {
     for (const entry of LEVELS) {
-      const encoded = encodeCase({ meta: null, lab: entry.startLab } satisfies CaseData);
+      const encoded = encodeCase({ meta: null, lab: entry.startLab } satisfies CaseInput);
       expect(encoded.ok, entry.id).toBe(true);
       if (!encoded.ok) continue;
       const decoded = decodeCase(encoded.payload);

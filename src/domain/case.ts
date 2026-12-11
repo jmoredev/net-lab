@@ -1,5 +1,18 @@
+import type { WifiBand } from './coverage';
 import { INTERNET_ID, createLab, macFor, type Lab } from './lab';
 import { validateLab, type LabIssue } from './labSchema';
+import type { MaterialLimit } from './levels';
+import {
+  MAX_MISSION_DESIGN_GOALS,
+  MAX_MISSION_GOALS,
+  MAX_MISSION_MATERIAL,
+  MIN_MISSION_MATERIAL,
+  goalAcceptsDevice,
+  isMissionGoalKind,
+  type Mission,
+  type MissionGoal,
+  type MissionGoalKind,
+} from './mission';
 import {
   CAPABILITIES,
   MAX_DEVICES,
@@ -26,6 +39,11 @@ import {
  * is valid live in `src/domain/labSchema.ts` (S60) and are not repeated here: the codec only
  * maps the payload onto the domain and applies the caps of S47.
  *
+ * D128: the payload also carries an optional `mision` block, the goals a teacher's case asks for.
+ * It is read here like every other block, and written only when the case really has a mission, so
+ * a case of today is byte for byte the case of today and an older build — which ignores the block
+ * — opens a mission as a plain lab.
+ *
  * Nothing in this module throws. Every failure is a `CaseFailure` with one of the six stable
  * codes of S57, so the interface can translate it and the current lab stays untouched.
  */
@@ -37,10 +55,25 @@ export interface CaseMeta {
   autor: string;
 }
 
-export interface CaseData {
+/**
+ * What a caller hands to `encodeCase` (D128): a lab, its metadata, and the mission of a teacher's
+ * case. The mission is optional here because most cases carry none — a link without metadata and
+ * a lab built by the student are two of them — so a caller that has no mission says nothing.
+ */
+export interface CaseInput {
   /** `null` when the case has no title, brief or author (S51): a link without metadata. */
   meta: CaseMeta | null;
   lab: Lab;
+  /** The mission of the case, or `null` when it asks for nothing (D128). */
+  mission?: Mission | null;
+}
+
+/**
+ * What `decodeCase` returns: `mission` is always there, a `Mission` or `null`, so whoever reads a
+ * case never has to ask whether the field was written (D128).
+ */
+export interface CaseData extends CaseInput {
+  mission: Mission | null;
 }
 
 export interface CaseFailure {
@@ -160,10 +193,40 @@ interface PayloadLab {
   tomas?: PayloadSocket[];
 }
 
+/**
+ * One goal of a mission (D128). `k` is the kind and `d` the index of the device in `dispositivos`,
+ * the same index `cables` and `tomas` use; `banda` and `n` are the extra datum the kind asks for.
+ */
+interface PayloadMissionGoal {
+  k: MissionGoalKind;
+  d: number;
+  banda?: WifiBand;
+  n?: string;
+}
+
+/** The cap of material of a mission (D128): free switches and free repeaters, both required. */
+interface PayloadMaterial {
+  switch: number;
+  repetidor: number;
+}
+
+/**
+ * The mission of a teacher's case (D128), an optional block of the payload. `fijos` are the
+ * indexes of the devices the student may not move, like the ones a project locks (D84).
+ */
+interface PayloadMission {
+  objetivos: PayloadMissionGoal[];
+  diseno?: PayloadMissionGoal[];
+  material?: PayloadMaterial;
+  fijos?: number[];
+}
+
 interface Payload {
   v: number;
   caso?: CaseMeta;
   lab: PayloadLab;
+  /** Absent in every case that asks for nothing, which is every case without a mission (D128). */
+  mision?: PayloadMission;
 }
 
 /* ------------------------------------------------------------------------------------
@@ -180,7 +243,7 @@ interface Payload {
  * carries the compact form because every byte costs a URL character; the file is indented
  * because someone may open it, read it or fix a typo in it.
  */
-export function encodeCase(value: CaseData): EncodeResult {
+export function encodeCase(value: CaseInput): EncodeResult {
   const built = toPayload(value);
   if (!built.ok) return built;
 
@@ -197,7 +260,7 @@ export function encodeCase(value: CaseData): EncodeResult {
   return { ok: true, payload, json };
 }
 
-function toPayload(value: CaseData): { ok: true; value: Payload } | { ok: false; failure: CaseFailure } {
+function toPayload(value: CaseInput): { ok: true; value: Payload } | { ok: false; failure: CaseFailure } {
   const devices = value.lab.devices.filter((device) => device.kind !== 'internet');
   const indexById = new Map(devices.map((device, index) => [device.id, index]));
 
@@ -214,6 +277,15 @@ function toPayload(value: CaseData): { ok: true; value: Payload } | { ok: false;
   const router: { router?: PayloadRouter } =
     value.lab.router === null ? {} : { router: toPayloadRouter(value.lab.router) };
 
+  // D128: a case with no mission writes no block at all, so its payload is the payload of today.
+  const mission = value.mission ?? null;
+  let mision: PayloadMission | undefined;
+  if (mission !== null) {
+    const built = toPayloadMission(mission, indexById);
+    if (!built.ok) return built;
+    mision = built.value;
+  }
+
   return {
     ok: true,
     value: {
@@ -227,8 +299,64 @@ function toPayload(value: CaseData): { ok: true; value: Payload } | { ok: false;
         ...(value.lab.rooms === undefined ? {} : { habitaciones: value.lab.rooms.map(toPayloadRoom) }),
         ...(value.lab.sockets === undefined ? {} : { tomas: value.lab.sockets.map(toPayloadSocket) }),
       },
+      ...(mision === undefined ? {} : { mision }),
     },
   };
+}
+
+/**
+ * Writes the mission of a case (D128): every goal names its device by its index in `dispositivos`,
+ * and the optional parts travel only when the mission really has them. The block is read back by
+ * `encodeCase` like the rest of the payload, so the limits and the rules of D131 are the reader's
+ * and never a second copy here: this function only maps the domain onto the payload.
+ */
+function toPayloadMission(
+  mission: Mission,
+  indexById: Map<string, number>,
+): { ok: true; value: PayloadMission } | { ok: false; failure: CaseFailure } {
+  const objetivos = toPayloadGoals(mission.goals, 'goals', indexById);
+  if (!objetivos.ok) return objetivos;
+  const diseno = toPayloadGoals(mission.designGoals, 'designGoals', indexById);
+  if (!diseno.ok) return diseno;
+
+  const fijos: number[] = [];
+  for (const [index, deviceId] of mission.lockedIds.entries()) {
+    const position = indexById.get(deviceId);
+    // The Internet node and a device the lab does not have cannot be locked, because neither of
+    // them travels in `dispositivos`.
+    if (position === undefined) return invalidMission(`mission.lockedIds[${index}]`);
+    fijos.push(position);
+  }
+
+  const material = mission.materialLimit;
+  return {
+    ok: true,
+    value: {
+      objetivos: objetivos.value,
+      ...(diseno.value.length === 0 ? {} : { diseno: diseno.value }),
+      ...(material === undefined
+        ? {}
+        : { material: { switch: material.switch, repetidor: material.repeater } }),
+      ...(fijos.length === 0 ? {} : { fijos }),
+    },
+  };
+}
+
+function toPayloadGoals(
+  goals: readonly MissionGoal[],
+  list: 'goals' | 'designGoals',
+  indexById: Map<string, number>,
+): { ok: true; value: PayloadMissionGoal[] } | { ok: false; failure: CaseFailure } {
+  const payload: PayloadMissionGoal[] = [];
+  for (const [index, goal] of goals.entries()) {
+    const position = indexById.get(goal.deviceId);
+    if (position === undefined) return invalidMission(`mission.${list}[${index}].deviceId`);
+
+    if (goal.kind === 'band-is') payload.push({ k: goal.kind, d: position, banda: goal.band });
+    else if (goal.kind === 'device-named') payload.push({ k: goal.kind, d: position, n: goal.name });
+    else payload.push({ k: goal.kind, d: position });
+  }
+  return { ok: true, value: payload };
 }
 
 function toPayloadWalls(walls: readonly Wall[]): PayloadWall[] {
@@ -404,6 +532,12 @@ function readCase(value: unknown): Read<CaseData> {
   const sockets = readSockets(rawLab.tomas);
   if (!sockets.ok) return sockets;
 
+  // D128: the mission, after every block that already existed, so a case with no mission and a
+  // mistake in its lab fails exactly as it did before this block was added. It reads the devices
+  // of the payload because D131 asks about their kinds and because a goal names them by index.
+  const mission = readMission(payload.mision, devices);
+  if (!mission.ok) return mission;
+
   // `devices` carries the Internet node, so the user count is one less; ids and MACs are
   // derived from the payload order and the counter ends after the last cable (S61).
   const count = devices.length - 1;
@@ -421,7 +555,154 @@ function readCase(value: unknown): Read<CaseData> {
   const validated = validateLab(candidate);
   if (!validated.ok) return fromIssue(validated.issue);
 
-  return { ok: true, value: { meta: meta.value, lab: validated.lab } };
+  return { ok: true, value: { meta: meta.value, lab: validated.lab, mission: mission.value } };
+}
+
+/**
+ * Reads the `mision` block of a payload (D128): the goals, the optional design goals, the optional
+ * cap of material and the optional list of locked devices. Absent means `null`, which is every case
+ * of today.
+ *
+ * A mission with no goal is refused: the extras of S139 only exist on top of a mission (D133), so an
+ * empty `objetivos` is not a mission that asks for nothing but a payload that says nothing, and the
+ * writer is expected to hand over `null` instead. The same refusal is what makes `encodeCase`
+ * reject an empty mission rather than dropping it.
+ */
+function readMission(value: unknown, devices: Device[]): Read<Mission | null> {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (!isRecord(value)) return invalidMission('mission');
+
+  const goals = readMissionGoals(value.objetivos, 'goals', MAX_MISSION_GOALS, devices, true);
+  if (!goals.ok) return goals;
+  const designGoals = readMissionGoals(value.diseno, 'designGoals', MAX_MISSION_DESIGN_GOALS, devices, false);
+  if (!designGoals.ok) return designGoals;
+
+  const material = readMissionMaterial(value.material);
+  if (!material.ok) return material;
+  const lockedIds = readMissionLockedIds(value.fijos, devices.length - 1);
+  if (!lockedIds.ok) return lockedIds;
+
+  return {
+    ok: true,
+    value: {
+      goals: goals.value,
+      designGoals: designGoals.value,
+      ...(material.value === undefined ? {} : { materialLimit: material.value }),
+      lockedIds: lockedIds.value,
+    },
+  };
+}
+
+function readMissionGoals(
+  value: unknown,
+  list: 'goals' | 'designGoals',
+  max: number,
+  devices: Device[],
+  required: boolean,
+): Read<MissionGoal[]> {
+  const path = `mission.${list}`;
+  if (value === undefined || value === null) return required ? invalidMission(path) : { ok: true, value: [] };
+  if (!Array.isArray(value)) return invalidMission(path);
+  if (value.length > max) return invalidMission(path);
+  // An empty `diseno` says nothing and is read as "no design goals" (D128: it is optional).
+  if (required && value.length === 0) return invalidMission(path);
+
+  const goals: MissionGoal[] = [];
+  for (const [index, raw] of value.entries()) {
+    const goal = readMissionGoal(raw, list, index, devices);
+    if (!goal.ok) return goal;
+    goals.push(goal.value);
+  }
+  return { ok: true, value: goals };
+}
+
+/**
+ * One goal of a mission (D128, D131): its kind, the device it names — by index in the payload, by
+ * id in the domain — and the datum the kind asks for. The device has to admit the goal, which is
+ * the same rule the dialog offers devices with, read here from `goalAcceptsDevice`.
+ */
+function readMissionGoal(
+  value: unknown,
+  list: 'goals' | 'designGoals',
+  index: number,
+  devices: Device[],
+): Read<MissionGoal> {
+  const path = `mission.${list}[${index}]`;
+  if (!isRecord(value)) return invalidMission(path);
+
+  const kind = value.k;
+  if (typeof kind !== 'string' || !isMissionGoalKind(kind)) return invalidMission(`${path}.kind`);
+
+  const position = value.d;
+  if (typeof position !== 'number' || !Number.isInteger(position) || position < 0) {
+    return invalidMission(`${path}.deviceId`);
+  }
+  // Index 0 of `dispositivos` is the first user device: the Internet node is implicit (S46).
+  const device = devices[position + 1];
+  if (device === undefined) return invalidMission(`${path}.deviceId`);
+  if (!goalAcceptsDevice(kind, device)) return invalidMission(`${path}.deviceId`);
+
+  if (kind === 'band-is') {
+    const band = value.banda;
+    if (band !== '2.4' && band !== '5') return invalidMission(`${path}.band`);
+    return { ok: true, value: { kind, deviceId: device.id, band } };
+  }
+  if (kind === 'device-named') {
+    const name = value.n;
+    if (typeof name !== 'string' || name.trim() === '' || name.length > MAX_NAME_LENGTH) {
+      return invalidMission(`${path}.name`);
+    }
+    return { ok: true, value: { kind, deviceId: device.id, name } };
+  }
+  return { ok: true, value: { kind, deviceId: device.id } };
+}
+
+/**
+ * The cap of material of a mission (D128): both numbers are required and both are integers from
+ * zero to `MAX_MISSION_MATERIAL`, which is the number of devices a lab can hold at all.
+ */
+function readMissionMaterial(value: unknown): Read<MaterialLimit | undefined> {
+  if (value === undefined || value === null) return { ok: true, value: undefined };
+  if (!isRecord(value)) return invalidMission('mission.materialLimit');
+
+  const switches = value.switch;
+  if (!isMaterialCap(switches)) return invalidMission('mission.materialLimit.switch');
+  const repeaters = value.repetidor;
+  if (!isMaterialCap(repeaters)) return invalidMission('mission.materialLimit.repeater');
+
+  return { ok: true, value: { switch: switches, repeater: repeaters } };
+}
+
+/**
+ * The devices the teacher locks in place (D128, S139), as the payload indexes of `dispositivos`.
+ * Each one has to name a device of the payload and no device may be locked twice: a lock on
+ * nothing, or on the same device written twice, is a payload that says something impossible.
+ */
+function readMissionLockedIds(value: unknown, deviceCount: number): Read<string[]> {
+  if (value === undefined || value === null) return { ok: true, value: [] };
+  if (!Array.isArray(value)) return invalidMission('mission.lockedIds');
+
+  const lockedIds: string[] = [];
+  const seen = new Set<number>();
+  for (const [index, raw] of value.entries()) {
+    const path = `mission.lockedIds[${index}]`;
+    if (typeof raw !== 'number' || !Number.isInteger(raw) || raw < 0 || raw >= deviceCount) {
+      return invalidMission(path);
+    }
+    if (seen.has(raw)) return invalidMission(path);
+    seen.add(raw);
+    lockedIds.push(`d${raw + 1}`);
+  }
+  return { ok: true, value: lockedIds };
+}
+
+function isMaterialCap(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= MIN_MISSION_MATERIAL &&
+    value <= MAX_MISSION_MATERIAL
+  );
 }
 
 function internetNode(): Device {
@@ -694,7 +975,40 @@ function fieldPath(path: string): string {
     return `tomas[${socket[1]}].${SOCKET_FIELD[field] ?? field}`;
   }
 
+  if (path === 'mission' || path.startsWith('mission.')) return missionPath(path);
+
   return 'lab';
+}
+
+/**
+ * The same rewriting for the mission of a case (D128): the domain says `goals`, `deviceId`, `band`,
+ * `name`, `materialLimit.repeater` and `lockedIds`, and the payload says `objetivos`, `d`, `banda`,
+ * `n`, `material.repetidor` and `fijos`, so the path a teacher reads is the path of the file.
+ */
+function missionPath(path: string): string {
+  if (path === 'mission') return 'mision';
+  if (path === 'mission.goals') return 'mision.objetivos';
+  if (path === 'mission.designGoals') return 'mision.diseno';
+  if (path === 'mission.lockedIds') return 'mision.fijos';
+
+  const material = /^mission\.materialLimit(?:\.(.+))?$/.exec(path);
+  if (material) {
+    if (material[1] === undefined) return 'mision.material';
+    return `mision.material.${MATERIAL_FIELD[material[1]] ?? material[1]}`;
+  }
+
+  const locked = /^mission\.lockedIds\[(\d+)\]$/.exec(path);
+  if (locked) return `mision.fijos[${locked[1]}]`;
+
+  const goal = /^mission\.(goals|designGoals)\[(\d+)\](?:\.(.+))?$/.exec(path);
+  if (goal) {
+    const list = goal[1] === 'goals' ? 'objetivos' : 'diseno';
+    const field = goal[3];
+    if (field === undefined) return `mision.${list}[${goal[2]}]`;
+    return `mision.${list}[${goal[2]}].${MISSION_GOAL_FIELD[field] ?? field}`;
+  }
+
+  return 'mision';
 }
 
 /** Only the fields whose payload name differs from the domain one. */
@@ -722,6 +1036,16 @@ const ROOM_FIELD: Record<string, string> = {
 };
 
 const SOCKET_FIELD: Record<string, string> = { roomId: 'hab' };
+
+/** Only the fields of a mission goal whose payload name differs from the domain one. */
+const MISSION_GOAL_FIELD: Record<string, string> = {
+  kind: 'k',
+  deviceId: 'd',
+  band: 'banda',
+  name: 'n',
+};
+
+const MATERIAL_FIELD: Record<string, string> = { repeater: 'repetidor' };
 
 /* ------------------------------------------------------------------------------------
  * base64url over UTF-8, no dependencies and no compression (S48, S64)
@@ -770,6 +1094,11 @@ function failure(
 
 function invalid(campo: string): { ok: false; failure: CaseFailure } {
   return failure('esquema-invalido', { campo });
+}
+
+/** An invalid field of the mission, written in the vocabulary of the payload (D128). */
+function invalidMission(path: string): { ok: false; failure: CaseFailure } {
+  return invalid(fieldPath(path));
 }
 
 function tooLarge(n: number, max: number): { ok: false; failure: CaseFailure } {
