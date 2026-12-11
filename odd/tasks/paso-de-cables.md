@@ -33,6 +33,8 @@ Dormitorio (sin toma) → solo WiFi
 
 **S133 — Las tomas, bien visibles.** Literal del usuario: «Por otro lado las tomas de pared hay que destacarlas de alguna forma para que se vean claramente que existen, me han costado encontrarlas». Opción elegida: «Placa más grande y de color (Recomendado)». Descripción aceptada: «Un enchufe de red bien visible, de color naranja, con borde y el icono de la conexión.»
 
+**S134 — El cable se ve hasta soltarlo.** Literal del usuario: «He conectado televisor con el router y funciona, lo que no me gusta es sin terminar de soltar el cable en el router ya se pasa por la canaleta, haciendo que se pierda la visión del cable. Hasta que no se suelte el cable en la otra conexión que no se pase por la canaleta para tener el cable visible»
+
 ## Decisiones
 
 **D117 — Las habitaciones y las tomas viajan con el laboratorio.** Se sigue el patrón de las paredes (D101):
@@ -70,7 +72,8 @@ Dormitorio (sin toma) → solo WiFi
 **D123 — Cómo se dibuja (S128).**
 - Las tomas se dibujan como una placa bien visible sobre la pared (L7, S133): más grande y de color naranja, con borde y el icono de un conector de red.
 - Los tramos visibles del cable siguen siendo líneas sólidas. El tramo oculto es discontinuo y translúcido (`stroke-dasharray` y `opacity` en CSS).
-- La zona de clic, la selección, el botón de borrar (en el punto medio del recorrido), la vista previa al arrastrar y la animación del paquete (S23) siguen el recorrido completo.
+- La zona de clic, la selección, el botón de borrar (en el punto medio del recorrido) y la animación del paquete (S23) siguen el recorrido completo.
+- La vista previa al arrastrar es una línea recta y visible, del puerto al puntero, hasta que se suelta el cable; solo el cable ya soltado pasa por las tomas (L8, S134).
 
 **D124 — Las casas (S131).** En cada casa hay tomas donde su solución actual por cable cruza de habitación:
 - 18: el salón y el recibidor (la TV por cable).
@@ -98,7 +101,8 @@ T1 se hace en un commit propio, con verificador independiente y revisión nativa
 | T2 — Interfaz: tomas en el lienzo, cable en polilínea con el tramo oculto discontinuo y translúcido, clic y borrado, vista previa, animación del paquete y rechazo en el panel | S128, D122, D123 | worker (worktree) | 9606100, 9d95df1 |
 | T3 — Casas 18–22: habitaciones y tomas, test de coincidencia con el plano, soluciones y estrellas, una habitación sin toma por casa, README | S129–S131, D117, D124 | worker (worktree) | 5d4cab5 (merge cae425f) |
 | T4 — Comprobación en el navegador | S127–S131 | inline (el verificador no arrancó, L6) | — |
-| T5 — L7: la fibra pasa por la toma de la habitación del router; tomas naranjas, más grandes y con icono; README | S132, S133, D119, D122, D123 | worker | — |
+| T5 — L7: la fibra pasa por la toma de la habitación del router; tomas naranjas, más grandes y con icono; README | S132, S133, D119, D122, D123 | worker | 69df928 |
+| T6 — L8: la vista previa sigue recta y visible hasta soltar el cable | S134, D123 | inline | ac8946c |
 
 ## Log
 
@@ -175,3 +179,13 @@ La parte del cable que se queda "oculta" (que va por la pared,techo o suelo, es 
 - Causa: D119 dejaba el cable de la fibra fuera de la regla, así que iba recto. Se cambian D119, D122 y D123 (S132).
 - Pide también: «las tomas de pared hay que destacarlas de alguna forma para que se vean claramente que existen, me han costado encontrarlas». Elige «Placa más grande y de color (Recomendado)» (S133).
 - Hallazgo aparte, reproducido en el navegador: un laboratorio de una casa guardado por la versión anterior (sin `rooms` ni `sockets`) se recarga sin tomas y con cables rectos. Al recargar, la app abre el laboratorio guardado como laboratorio libre (`activeLevelId` vale `null`), así que se comporta igual que el laboratorio libre. No se arregla en T5; se le comenta al usuario.
+
+**L8 — T5 hecha (`69df928`) y nueva observación del usuario.**
+- T5:
+  - La fibra pasa por la toma de la habitación del router: el tramo de la toma a Internet es el oculto, y si la habitación no tiene toma se rechaza.
+  - Las placas son naranjas, de 22 × 18, con borde, el icono de un conector de red y el título «Toma de pared».
+  - Diferencial contra `3a8e284`: solo cambian los `cableWaypoints` de las parejas con Internet en las cinco casas; nada cambia en los laboratorios sin habitaciones.
+  - 1226 tests.
+- El usuario: «He conectado televisor con el router y funciona, lo que no me gusta es sin terminar de soltar el cable en el router ya se pasa por la canaleta, haciendo que se pierda la visión del cable. Hasta que no se suelte el cable en la otra conexión que no se pase por la canaleta para tener el cable visible» (S134).
+- Cambio: la vista previa de arrastre vuelve a ser siempre recta (D123 reescrita, T6).
+- T6 (`ac8946c`): `previewRoute` devuelve siempre la recta del puerto al puntero. Los dos tests de la vista previa con ruta pasan a fijar la recta; se vio el RED antes del cambio. 1226 tests y `tsc` limpio.
