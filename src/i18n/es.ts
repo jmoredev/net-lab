@@ -126,7 +126,7 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.fixed': 'Fijo',
   // D120: el nombre con el que se nombra una habitación cuando su plano no está en pantalla, y
   // el espacio de lo que queda fuera de todas las habitaciones (D119).
-  'cables.outsideRooms': 'fuera de la casa',
+  'cables.outsideRooms': 'el exterior',
   'cables.unknownRoom': 'esa habitación',
   // Zoom y desplazamiento del lienzo (D97, D96): el grupo de una esquina, sus tres acciones y
   // el porcentaje que se anuncia sin interrumpir.

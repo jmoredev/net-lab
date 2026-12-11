@@ -16,7 +16,7 @@ import { floorPlanOf } from './floorPlans';
  *
  * The fallbacks are the words the interface can always say: «esa habitación» / "that room" while
  * the plan of the house is not on screen — an imported case, a lab loaded in the free editor — and
- * «fuera de la casa» / "outside the house" for a device that stands outside every room (D119).
+ * «el exterior» / "the outside" for a device that stands outside every room (D119).
  */
 
 /** The one function of the catalogue these helpers need, so they never build a sentence. */

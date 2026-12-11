@@ -566,7 +566,7 @@ describe('the refusal of a cable between rooms (D120)', () => {
     );
   });
 
-  it('says «fuera de la casa» when the device is outside every room', () => {
+  it('says «el exterior» when the device is outside every room', () => {
     // Outside the two rectangles of the house, so the space without a socket is the outside.
     const { lab, router, desktop } = houseWithoutSocketInTheBedroom({ x: 900, y: 600 });
     const state = refusedPanel(lab, { deviceId: router, portId: 'lan1' }, { deviceId: desktop, portId: 'eth' });
@@ -574,7 +574,10 @@ describe('the refusal of a cable between rooms (D120)', () => {
 
     const { container } = render(<Panel state={state} levelId={HOUSE} />);
     const failure = container.querySelector('[data-block="connections"] .panel__failure');
-    expect(failure?.textContent).toContain(`: ${ES['cables.outsideRooms']} no tiene toma de pared.`);
+    expect(ES['cables.outsideRooms']).toBe('el exterior');
+    expect(failure?.textContent).toBe(
+      'No se puede pasar el cable de Router a Ordenador-1: el exterior no tiene toma de pared. Conéctalo por WiFi.',
+    );
   });
 
   it('falls back to «esa habitación» while no plan of a house is on screen', () => {
