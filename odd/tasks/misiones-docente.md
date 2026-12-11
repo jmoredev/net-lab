@@ -136,3 +136,21 @@ Más reglas:
 - El diálogo de exportar (`ExportDialog.tsx`) ya recibe `lab`, así que tiene la lista de equipos.
 - Los únicos `<select>` que hay hoy están en `DevicePanel`.
 - Tests que tocan esto: `case.test.ts` (payload 294, límites 646, cobertura de campos 826), `exportDialog.test.tsx`, `importDialog.test.tsx`, `case.test.tsx` y `appLevels.test.tsx`.
+
+**L4 — T1 y T2 hechas (`40b2217`, `762a378` y `8083e85`).**
+- **T1.**
+  - `src/domain/mission.ts` (`Mission`, `goalAcceptsDevice`, `eligibleDevicesFor`, `missionIsComplete`, `missionStars`).
+  - El bloque `mision` en `case.ts`: los equipos van por índice, las rutas de error son `mision.*` y una misión vacía se rechaza, así que quien llama pasa `null`.
+  - `starsFor`, que también usa `starsOf`. Diferencial contra `f236a76`: los 22 casos de hoy salen idénticos byte a byte y las estrellas de los niveles no cambian.
+  - `device-named` admite también el router, el switch y el repetidor, porque el reto 10 renombra el router.
+- **T2.**
+  - `caseStorage` guarda la misión con los **ids** de los equipos (no por índice, porque el orden cambia si el alumno borra un equipo) y `equipos`, los ids que trae el caso, para contar el material.
+  - `MissionPanel` reutiliza `goalSentence`, `materialSentence` y `GoalLine` de `GoalsPanel`, que no cambia: hay un diferencial HTML de 5 niveles y un test con las huellas de la base.
+  - El límite de material solo cuesta la tercera estrella, como en los proyectos.
+- **Revisión nativa escalada.**
+  - La primera (`review-0422dba6052137ba`) se atascó: el STATUS nativo superó su tiempo dos veces y, al hacer commit de T2, cambió el alcance.
+  - Con la autorización del usuario (actor `jmoredev`), se recuperó como `review-85054484da170611` sobre T1 y T2 juntos.
+  - Pidió una corrección, R3-001 (CRITICAL): una misión guardada se perdía si el alumno borraba un equipo de un objetivo. Se corrigió en `8083e85` (85 líneas, con el test en RED primero): ahora el objetivo se conserva como no cumplido y se quita solo el candado del equipo que ya no está.
+  - El validador dirigido la aceptó y la revisión quedó **aprobada y reconocida**.
+- Aviso que no bloquea, para T3: R3-002, una misión con límite de material pero sin objetivos de diseño no muestra sus estrellas.
+- 1370 tests.
