@@ -8,7 +8,7 @@ import {
   type CaseMeta,
 } from '../../domain/case';
 import type { Lab } from '../../domain/lab';
-import type { MaterialLimit } from '../../domain/levels';
+import type { LevelId, MaterialLimit } from '../../domain/levels';
 import {
   MAX_MISSION_DESIGN_GOALS,
   MAX_MISSION_GOALS,
@@ -26,6 +26,12 @@ import { MissionBuilder } from './MissionBuilder';
 export interface ExportDialogProps {
   open: boolean;
   lab: Lab;
+  /**
+   * The level on screen, which is the only thing that knows how a room is called (D120). The
+   * warning of an impossible goal (S142, D137) says «esa habitación» without it, which is what a
+   * house opened in the free lab gets: the plan is there, the name of its level is not.
+   */
+  levelId?: LevelId | null;
   initialMeta: CaseMeta | null;
   /**
    * The mission of the case in force, or `null` when it asks for nothing (D133): the dialog is
@@ -65,6 +71,7 @@ type Status = { kind: 'copied' } | { kind: 'manual' } | { kind: 'downloaded'; fi
 export function ExportDialog({
   open,
   lab,
+  levelId = null,
   initialMeta,
   initialMission,
   onClose,
@@ -272,6 +279,8 @@ export function ExportDialog({
         goals={goals}
         max={MAX_MISSION_GOALS}
         lab={lab}
+        lockedIds={lockedIds}
+        levelId={levelId}
         onChange={editGoals}
       />
 
@@ -295,6 +304,8 @@ export function ExportDialog({
         goals={designGoals}
         max={MAX_MISSION_DESIGN_GOALS}
         lab={lab}
+        lockedIds={lockedIds}
+        levelId={levelId}
         disabled={goals.length === 0}
         onChange={editDesignGoals}
       />

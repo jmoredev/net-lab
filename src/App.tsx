@@ -533,6 +533,7 @@ function NetLab() {
       <ExportDialog
         open={exportOpen}
         lab={state.lab}
+        levelId={activeLevel?.id ?? null}
         initialMeta={storedCase.meta}
         initialMission={storedCase.mission}
         onClose={() => setExportOpen(false)}

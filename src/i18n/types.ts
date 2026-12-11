@@ -56,6 +56,10 @@ export type UiKey =
   // singular and in the plural, like the notice of the removed cables (D127).
   | 'mission.droppedOne'
   | 'mission.droppedMany'
+  // S142 y D137: el aviso de un objetivo que solo se cumple moviendo un equipo, y el de uno que no
+  // se puede cumplir. Los dos nombran la habitación que no tiene toma de pared (D120).
+  | 'mission.needsMove'
+  | 'mission.impossible'
   // The five kinds of S138, named after the goal kind that answers them.
   | `mission.kind.${MissionGoalKind}`
   | 'header.clearLab'

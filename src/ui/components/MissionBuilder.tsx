@@ -1,14 +1,17 @@
 import { useId, useState } from 'react';
 import type { WifiBand } from '../../domain/coverage';
 import type { Lab } from '../../domain/lab';
+import type { LevelId } from '../../domain/levels';
 import {
   MISSION_GOAL_KINDS,
   eligibleDevicesFor,
+  goalFeasibility,
   type MissionGoal,
   type MissionGoalKind,
 } from '../../domain/mission';
 import { MAX_NAME_LENGTH } from '../../domain/types';
 import { useI18n } from '../../i18n/LanguageProvider';
+import { roomName } from '../roomNames';
 import { goalSentence } from './GoalsPanel';
 
 /**
@@ -36,6 +39,16 @@ export interface MissionBuilderProps {
   max: number;
   lab: Lab;
   /**
+   * The devices the teacher fixed (S139): a goal that only the tomas de pared refuse is impossible
+   * when every device involved is one of them, and only needs a move otherwise (D137).
+   */
+  lockedIds: string[];
+  /**
+   * The level on screen, which is the only thing that knows the name of a room (`roomName`, D120).
+   * `null` in the free lab or in a case opened from a file: the warning then says «esa habitación».
+   */
+  levelId: LevelId | null;
+  /**
    * True while the whole section is off: D133 exports the extras only on top of a real objective,
    * so with no objective of the mission the goals of «buen diseño» are built nowhere.
    */
@@ -59,6 +72,8 @@ export function MissionBuilder({
   goals,
   max,
   lab,
+  lockedIds,
+  levelId,
   disabled = false,
   onChange,
 }: MissionBuilderProps) {
@@ -83,6 +98,12 @@ export function MissionBuilder({
   const deviceId = useId();
   const bandId = useId();
   const nameId = useId();
+  /**
+   * The id of the warning of each goal (S142, D137). One prefix and the position of the goal: the
+   * list is rebuilt on every change, so a hook per row is not an option, and the tie has to be
+   * unique across the two builders of the dialog.
+   */
+  const warningPrefix = useId();
 
   /** A new kind resets the device to the first one that accepts it, and the name to its own (D131). */
   function chooseKind(kind: MissionGoalKind): void {
@@ -204,9 +225,26 @@ export function MissionBuilder({
       <ul className="goals__list mission-builder__list">
         {goals.map((built, index) => {
           const sentence = goalSentence(t, built, lab);
+          // S142 y D137: lo que la regla de las tomas de pared dice de este objetivo, con el nombre
+          // de la habitación que falla. Nunca bloquea la exportación: es solo un aviso.
+          const feasibility = goalFeasibility(built, lab, lockedIds);
+          const warningId = `${warningPrefix}-${index}`;
           return (
-            <li className="goals__item mission-builder__item" key={`${index}-${built.deviceId}`}>
-              <span className="goals__text">{sentence}</span>
+            <li
+              className="goals__item mission-builder__item"
+              key={`${index}-${built.deviceId}`}
+              aria-describedby={feasibility.status === 'ok' ? undefined : warningId}
+            >
+              <div className="mission-builder__goal">
+                <span className="goals__text">{sentence}</span>
+                {feasibility.status === 'ok' ? null : (
+                  <p className="mission-builder__warning" id={warningId} role="note">
+                    {t(feasibility.status === 'impossible' ? 'mission.impossible' : 'mission.needsMove', {
+                      room: roomName(t, levelId, feasibility.room),
+                    })}
+                  </p>
+                )}
+              </div>
               {/* The sentence is the accessible name because two goals can share the word
                   «Quitar» and a screen reader has to know which one it removes (D133). */}
               <button
