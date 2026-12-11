@@ -21,6 +21,10 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'header.moreOptions': 'More options',
   'header.menuHowItWorks': 'How it works',
   'banner.dismiss': 'Dismiss',
+  // D127 and S135: the notice of a house saved before the sockets, when the cable that cannot pass
+  // between rooms has been removed. Singular and plural, with the count in the second one.
+  'banner.cablesRemovedOne': '1 cable was removed because it cannot pass between rooms without a wall socket.',
+  'banner.cablesRemovedMany': '{count} cables were removed because they cannot pass between rooms without a wall socket.',
   'confirm.loadExample': 'Load the example? Every device and cable in the lab will be removed.',
   'confirm.clearLab': 'Clear the lab? Every device and cable will be removed.',
 
@@ -105,6 +109,8 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.wifiOnline': 'WiFi connected',
   'canvas.wifiOff': 'WiFi switched off',
   'canvas.wifiDisconnected': 'WiFi not joined',
+  // S133: the name of a wall socket, written on its plate.
+  'canvas.wallSocket': 'Wall socket',
   // D60: the tag under each device carries the symbol and the word, never the colour alone.
   'canvas.tagOnline': '✓ Online',
   'canvas.tagOffline': '✕ No Internet',
@@ -116,6 +122,10 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.portOccupied': 'Occupied by {device}',
   // D84: the accessible name of the padlock of a device the level fixed.
   'canvas.fixed': 'Fixed',
+  // D120: the name a room is called when its plan is not on screen, and the space of everything
+  // that stands outside every room (D119).
+  'cables.outsideRooms': 'the outside',
+  'cables.unknownRoom': 'that room',
   // Zoom and panning of the canvas (D97, D96): the group in the corner, its three actions and
   // the percentage it announces without interrupting.
   'canvas.zoomGroup': 'Canvas zoom',
@@ -547,6 +557,11 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'invalid-client-ipv4': 'Type a valid IPv4 address, for example 192.168.1.20.',
   'invalid-gateway': 'Type a valid gateway, for example 192.168.1.1.',
   'address-not-assignable': 'This device has no IP address.',
+  // D120: the cable between two rooms needs a wall socket in each of them. `room` arrives as the
+  // id of the room without one (or the sentinel of "outside every room"), which the interface
+  // turns into the name of the catalogue (`room.*`) before it paints the sentence.
+  'cable-no-socket':
+    'You cannot run a cable from {from} to {to}: {room} has no wall socket. Connect it over WiFi.',
 
   // Case import and export (S57)
   'formato-invalido': 'The link does not contain a valid case. Check that you copied it in full.',

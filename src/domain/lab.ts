@@ -1,5 +1,6 @@
 import { hostOctet, isHostIp, isIpv4, networkOf } from './subnet';
 import { isCovered } from './coverage';
+import { missingSocketBetween } from './rooms';
 import {
   CAPABILITIES,
   DEFAULT_DEVICE_NAMES,
@@ -153,10 +154,45 @@ export function deleteDevice(lab: Lab, deviceId: string): Result<Lab> {
   return ok(next);
 }
 
+/**
+ * Moves a device of the lab, keeping every cable of it possible (D121).
+ *
+ * A move that would leave one of its cables without a way — the device changes room and one of
+ * the two rooms of that cable has no wall socket — is refused by leaving the lab exactly where it
+ * was, which is what lets every caller that only wants the new lab keep working unchanged. The
+ * refusal carries the code and the sentence of D120: `moveDeviceChecked` is the same operation
+ * with its answer.
+ */
 export function moveDevice(lab: Lab, deviceId: string, position: Point): Lab {
+  const moved = moveDeviceChecked(lab, deviceId, position);
+  return moved.ok ? moved.value : lab;
+}
+
+/**
+ * `moveDevice` with its answer: the moved lab, or the refusal of D121 with the code of D120.
+ *
+ * The same rule as `connectCable`, read over every cable of the device at the position it would
+ * take, so no move can ever create a cable that crosses a wall with no socket. A device with no
+ * cable and a device of a lab with no rooms move freely. The fibre is a cable like the others
+ * (S132): moving the router of a house into a room with no socket while its WAN cable exists is
+ * refused, and the room that lacks one is the one the answer names.
+ */
+export function moveDeviceChecked(lab: Lab, deviceId: string, position: Point): Result<Lab> {
   const device = getDevice(lab, deviceId);
-  if (!device) return lab;
-  return replaceDevice(lab, deviceId, { ...device, position });
+  if (!device) return ok(lab);
+
+  const moved: Device = { ...device, position };
+  for (const link of lab.links) {
+    if (!touches(link, deviceId)) continue;
+    const otherId = link.a.deviceId === deviceId ? link.b.deviceId : link.a.deviceId;
+    const other = getDevice(lab, otherId);
+    if (!other) continue;
+
+    const missing = missingSocketBetween(lab, moved, other);
+    if (missing !== null) return cableNoSocket(moved, other, missing);
+  }
+
+  return ok(replaceDevice(lab, deviceId, moved));
 }
 
 export function connectCable(lab: Lab, a: PortRef, b: PortRef): Result<Lab> {
@@ -192,6 +228,11 @@ export function connectCable(lab: Lab, a: PortRef, b: PortRef): Result<Lab> {
         : fail('wan-only-internet', 'El puerto WAN solo se conecta a Internet.');
     }
   }
+  // D120, last of all refusals so every answer that existed before keeps its own code: a cable
+  // that changes room needs a wall socket in each of the two rooms it joins, and the fibre enters
+  // through the socket of the room of the router (S132).
+  const missingSocket = missingSocketBetween(lab, deviceA, deviceB);
+  if (missingSocket !== null) return cableNoSocket(deviceA, deviceB, missingSocket);
 
   const link: Link = { id: `l${lab.seq}`, a, b };
   const next: Lab = { ...lab, links: [...lab.links, link], seq: lab.seq + 1 };
@@ -435,6 +476,25 @@ function replaceDevice(lab: Lab, deviceId: string, device: Device): Lab {
 
 function touches(link: Link, deviceId: string): boolean {
   return link.a.deviceId === deviceId || link.b.deviceId === deviceId;
+}
+
+/**
+ * The refusal of D120: the room without a socket, with the Spanish sentence as the internal
+ * fallback.
+ *
+ * `params.room` is data, never text: the id of the room that has no socket, or `OUTSIDE_ROOMS`
+ * when the space that lacks one is outside every room. A room is named in the catalogue of the
+ * language on screen (`floorPlans.ts`, `room.*`), which the domain may not read (D44), so the
+ * interface maps the id onto its name before it interpolates the sentence. The fallback here says
+ * «esa habitación» — "that room" — because the domain cannot do better and the sentence has to
+ * read as Spanish even then.
+ */
+function cableNoSocket(a: Device, b: Device, room: string): Result<Lab> {
+  return fail(
+    'cable-no-socket',
+    `No se puede pasar el cable de ${a.name} a ${b.name}: esa habitación no tiene toma de pared. Conéctalo por WiFi.`,
+    { from: a.name, to: b.name, room },
+  );
 }
 
 export function isWanLink(lab: Lab, link: Link): boolean {

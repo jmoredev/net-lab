@@ -19,6 +19,14 @@
   --level-medium: #b45309;
   --level-hard: #c62828;
   --level-project: #6b21a8;
+  /* S133: la toma de pared. Naranja sobre el lienzo blanco, con un borde más oscuro y la boca del
+     conector en marrón: la placa se distingue de la pared gris y del cable sin depender del tamaño,
+     y se sigue leyendo al 60 % de zoom, que es el suelo del lienzo (D96). Los tres colores están
+     elegidos por su contraste sobre el blanco: 3,2 : 1 el relleno, 9,4 : 1 el borde y 4,9 : 1 la
+     boca del conector sobre el relleno (S133). */
+  --socket-fill: #d97706;
+  --socket-border: #7c2d12;
+  --socket-hole: #431407;
   --radius: 10px;
   --space: 8px;
 
@@ -644,11 +652,39 @@ body {
   stroke-opacity: 0.8;
 }
 
+/* The wall sockets of a plan (D123, S133): a big orange plate on the wall, above the walls and
+   below the cables, with the icon of the connector drawn on it — the hole of the jack with its
+   notch and its four contacts. It says nothing and takes nothing: the cable is what the student
+   presses. */
+.socket__plate {
+  fill: var(--socket-fill);
+  stroke: var(--socket-border);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.socket__hole {
+  fill: var(--socket-hole);
+}
+
+.socket__contacts {
+  stroke: var(--socket-fill);
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+
 .cable {
   stroke: var(--text-muted);
   stroke-width: 2.5;
   stroke-linecap: round;
   pointer-events: none;
+}
+
+/* The leg of the cable that runs inside the wall (S128, D123): dashed and translucent, so it
+   reads as the part nobody sees — the canaleta of the wall, the ceiling or the floor. */
+.cable--hidden {
+  stroke-dasharray: 8 7;
+  stroke-opacity: 0.45;
 }
 
 /* Wide invisible stroke over the cable, so it can be picked with the pointer (S33). */
@@ -758,6 +794,13 @@ body {
 /* The way back travels in the colour of the connected state (S23). */
 .route__stroke--return {
   stroke: var(--state-online);
+}
+
+/* The stretch of the packet that goes through the wall (D123): dashed and translucent, exactly
+   like the cable it travels along. */
+.route__stroke--hidden {
+  stroke-dasharray: 8 7;
+  stroke-opacity: 0.3;
 }
 
 .packet {

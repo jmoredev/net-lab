@@ -7,6 +7,7 @@ import {
   type WifiLink,
 } from '../../domain/coverage';
 import type { DeviceStatus, Diagnosis } from '../../domain/diagnostics';
+import type { LevelId } from '../../domain/levels';
 import { availablePorts, getDevice, portsOf, type Lab, type Link } from '../../domain/lab';
 import {
   CAPABILITIES,
@@ -21,6 +22,7 @@ import { ANALOGIES, type AnalogyKey } from '../analogies';
 import { deviceKindLabel, modeLabel, deviceLabel, portLabel } from '../format';
 import type { LabAction, LabState, PanelBlock, PanelFailure } from '../labReducer';
 import { hintKey, optionKey, quizAppliesTo, quizOptions, reasonHidden, type QuizGate } from '../quiz';
+import { withRoomName } from '../roomNames';
 import { DeviceGlyph } from './DeviceGlyph';
 import { AnalogyLists } from './DictionaryDialog';
 
@@ -59,6 +61,13 @@ export interface DevicePanelProps {
    * offers no way to remove it; everything else in the panel works as it always did.
    */
   lockedIds: readonly string[];
+  /**
+   * D120: the level on screen, which is what knows the plan of the house and, with it, the name of
+   * a room. A refusal about a cable between rooms carries the id of the room without a wall socket,
+   * and the block that shows it writes its name from here. `null` — outside a level, an imported
+   * case — leaves the sentence with the word the interface always has («esa habitación»).
+   */
+  levelId?: LevelId | null;
 }
 
 /**
@@ -82,10 +91,20 @@ export function DevicePanel({
   inLevel,
   onQuizChange,
   lockedIds,
+  levelId = null,
 }: DevicePanelProps) {
   const { t, lang } = useI18n();
   const { lab } = state;
   const device = state.selectedId ? getDevice(lab, state.selectedId) : undefined;
+  /**
+   * D51 and D120: the failure of the last action of the panel, with the room it names already
+   * written in the language on screen. Every block of the panel reads this one value, so no block
+   * can print the raw id of a room and none of them can disagree with the banner of the canvas.
+   */
+  const panelFailure: PanelFailure | null =
+    state.panelFailure === null
+      ? null
+      : { ...state.panelFailure, params: withRoomName(t, levelId, state.panelFailure.params) };
   /** The term whose «?» is open: only one glossary at a time (D46). */
   const [openTerm, setOpenTerm] = useState<AnalogyKey | null>(null);
   // A glossary belongs to the device whose term it explains: it never follows the student.
@@ -122,7 +141,7 @@ export function DevicePanel({
         ) : (
           <>
             <NameField device={device} dispatch={dispatch} />
-            <PanelFailure failure={state.panelFailure} block="type" />
+            <PanelFailure failure={panelFailure} block="type" />
           </>
         )}
       </header>
@@ -170,7 +189,7 @@ export function DevicePanel({
           lab={lab}
           dispatch={dispatch}
           glossary={glossary}
-          failure={state.panelFailure}
+          failure={panelFailure}
         />
       ) : null}
 
@@ -186,7 +205,7 @@ export function DevicePanel({
           ) : (
             <CableConnections lab={lab} device={device} dispatch={dispatch} glossary={glossary} />
           )}
-          <PanelFailure failure={state.panelFailure} block="connections" />
+          <PanelFailure failure={panelFailure} block="connections" />
         </section>
       ) : null}
 
@@ -199,7 +218,7 @@ export function DevicePanel({
           status={status}
           dispatch={dispatch}
           glossary={glossary}
-          failure={state.panelFailure}
+          failure={panelFailure}
         />
       ) : null}
 
@@ -246,7 +265,7 @@ export function DevicePanel({
           >
             {t('action.deleteDevice')}
           </button>
-          <PanelFailure failure={state.panelFailure} block="delete" />
+          <PanelFailure failure={panelFailure} block="delete" />
         </section>
       )}
 

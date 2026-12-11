@@ -1,5 +1,6 @@
 import type { Lab } from '../domain/lab';
 import { validateLab } from '../domain/labSchema';
+import { upgradeHousePlan } from '../domain/planUpgrade';
 import { upgradeLegacyExample } from './labComparison';
 
 export const STORAGE_KEY = 'net-lab:lab:v1';
@@ -36,11 +37,59 @@ export function parseLab(raw: string | null | undefined): Lab | null {
 
 export function loadLab(storage?: Storage): Lab | null {
   const target = resolveStorage(storage);
-  if (target === null) return null;
+  return target === null ? null : readStoredLab(target);
+}
+
+/**
+ * The one read of the stored payload: the shared validator (S31, D30) and, on top of it, the
+ * example of an earlier version opened as the current one (S98, R3-001). It never throws.
+ */
+function readStoredLab(target: Storage): Lab | null {
   try {
     const lab = parseLab(target.getItem(STORAGE_KEY));
     // The example of an earlier version opens as the current one (S98, R3-001).
     return lab === null ? null : upgradeLegacyExample(lab);
+  } catch {
+    return null;
+  }
+}
+
+/** The stored lab as the app opens it, with the one thing the load had to change (S135, D127). */
+export interface StartupLab {
+  lab: Lab;
+  /** How many cables the upgrade removed; 0 when it removed none, which is no notice. */
+  removedCables: number;
+}
+
+/**
+ * The lab the app opens at startup (S31, S135).
+ *
+ * It is `loadLab` plus the upgrade of a house saved before the sockets (D127): when the stored lab
+ * carries no rooms and no sockets and its walls are the ones of a house of «Proyectos», it opens
+ * with the rooms and the sockets of that house and without the cables the rule refuses. The
+ * upgraded lab is written back here and nowhere else, so the change happens once — the next load
+ * finds a lab that is already a house and writes nothing — and the count it answers is the one the
+ * banner of the canvas says (S135).
+ *
+ * A lab that is not a house of the old format, and a payload it cannot read, are returned and left
+ * exactly as they were: the same `Lab`, or `null`, and not one write.
+ */
+export function loadStartupLab(storage?: Storage): StartupLab | null {
+  const target = resolveStorage(storage);
+  if (target === null) return null;
+  // Still never throws: a browser that refuses to be written keeps the lab it had, upgraded or
+  // not, and the startup is not the place to lose one.
+  try {
+    const opened = readStoredLab(target);
+    if (opened === null) return null;
+
+    // The example of an earlier version is never a house of the old format: it has no walls, so the
+    // upgrade of a house never has anything to say about it.
+    const upgraded = upgradeHousePlan(opened);
+    if (upgraded === null) return { lab: opened, removedCables: 0 };
+
+    saveLab(upgraded.lab, target);
+    return { lab: upgraded.lab, removedCables: upgraded.removedCables };
   } catch {
     return null;
   }

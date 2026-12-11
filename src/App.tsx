@@ -5,7 +5,8 @@ import { getDevice } from './domain/lab';
 import { levelsIn, lockedDeviceIds, type Level, type Stars } from './domain/levels';
 import { findHops } from './domain/path';
 import { LanguageProvider, useI18n } from './i18n/LanguageProvider';
-import { deviceNames, resolveStoredMessage } from './i18n';
+import { deviceNames, resolveStoredMessage, translate } from './i18n';
+import type { NoticeMessageCode } from './i18n/types';
 import type { Travel } from './ui/animation';
 import { caseFailureText } from './ui/caseMessage';
 import { CasePanel } from './ui/components/CasePanel';
@@ -21,8 +22,9 @@ import { DevicePanel, type SendProblem } from './ui/components/DevicePanel';
 import { LabCanvas } from './ui/components/LabCanvas';
 import { LanguageSwitch } from './ui/components/LanguageSwitch';
 import { floorPlanOf } from './ui/floorPlans';
-import { initialLabState, labReducer, labStateWith } from './ui/labReducer';
+import { initialLabState, labReducer, labStateWith, type LabState } from './ui/labReducer';
 import { needsReplaceConfirmation } from './ui/labComparison';
+import { withRoomName } from './ui/roomNames';
 import {
   loadLevelProgress,
   saveLevelProgress,
@@ -33,14 +35,44 @@ import {
 } from './ui/levelProgress';
 import { makeQuizGate, reasonHidden } from './ui/quiz';
 import { clearFragment, readCaseFromHash, type StartupCase } from './ui/startup';
-import { clearLab, loadLab, saveLab } from './ui/storage';
+import { clearLab, loadLab, loadStartupLab, saveLab } from './ui/storage';
 import { useStoredCase } from './ui/useStoredCase';
 import { markWelcomeSeen, shouldShowWelcome } from './ui/welcome';
 
-/** The stored lab of S31 when it is still valid, the empty start of S24 otherwise. */
-function initialState() {
-  const stored = loadLab();
-  return stored === null ? initialLabState() : labStateWith(stored);
+/**
+ * The stored lab of S31 when it is still valid, the empty start of S24 otherwise.
+ *
+ * A house saved before the sockets opens with its rooms, its sockets and the cables the rule of
+ * D120 allows (S135, D127). When the upgrade had to remove one of them, the banner of the canvas
+ * says how many, once: it is the message of the load, so it travels in `message` and `messageCode`
+ * as every other sentence of the banner does (S38), with the Spanish text as the fallback the
+ * reducer keeps. The lab itself was already written back by the load, so a reload says nothing.
+ *
+ * A link that carries a case decides first (S58, D31): while it is pending the stored lab is only
+ * read, never upgraded, rewritten or announced — the student may still accept the case, and a
+ * declined case leaves the house to be upgraded, with its notice, the next time it opens.
+ */
+function initialState(): LabState {
+  if (typeof window !== 'undefined' && readCaseFromHash(window.location.hash) !== null) {
+    const kept = loadLab();
+    return kept === null ? initialLabState() : labStateWith(kept);
+  }
+
+  const stored = loadStartupLab();
+  if (stored === null) return initialLabState();
+
+  const opened = labStateWith(stored.lab);
+  if (stored.removedCables === 0) return opened;
+
+  const code: NoticeMessageCode =
+    stored.removedCables === 1 ? 'banner.cablesRemovedOne' : 'banner.cablesRemovedMany';
+  const params = { count: stored.removedCables };
+  return {
+    ...opened,
+    message: translate('es', code, params),
+    messageCode: code,
+    messageParams: params,
+  };
 }
 
 /**
@@ -412,10 +444,14 @@ function NetLab() {
       {state.message !== null ? (
         <div className="banner" role="status">
           {/* The reducer keeps the Spanish fallback of the failure; the catalogue writes it
-              again in the active language (S38, S40). */}
+              again in the active language (S38, S40). D120: a refusal carries the id of a room,
+              which becomes its name here, before the sentence is written. */}
           <p className="banner__text">
             {state.messageCode
-              ? t(state.messageCode, state.messageParams)
+              ? t(
+                  state.messageCode,
+                  withRoomName(t, activeLevel?.id ?? null, state.messageParams),
+                )
               : resolveStoredMessage(lang, state.message)}
           </p>
           <button
@@ -533,6 +569,7 @@ function NetLab() {
             inLevel={inLevel}
             onQuizChange={refreshQuiz}
             lockedIds={lockedIds}
+            levelId={activeLevel?.id ?? null}
           />
         </div>
       </div>

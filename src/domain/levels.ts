@@ -17,7 +17,7 @@ import {
   type Result,
 } from './lab';
 import { isHostIp } from './subnet';
-import { DEFAULT_DEVICE_NAMES, type DeviceKind, type DeviceNames, type Point, type Wall } from './types';
+import { DEFAULT_DEVICE_NAMES, type DeviceKind, type DeviceNames, type Point, type Room, type Wall, type WallSocket } from './types';
 
 /**
  * One thing a level asks the student to make true (S65, S73, D71). Two kinds cover reaching the
@@ -697,6 +697,154 @@ function wallsOfHouse(walls: readonly Wall[]): Wall[] {
   return walls.map((wall) => ({ ...wall }));
 }
 
+/*
+ * The rooms and the wall sockets of the five houses (D117, D124, S131).
+ *
+ * A room of the lab is the same rectangle as the room of the plan that `src/ui/floorPlans.ts` draws
+ * — the domain may not import that file, so the two lists are written twice and a test of the
+ * interface, which may read both, keeps them in step. The ids are the ones of the plan, they are
+ * data of the level and they never touch `lab.seq`.
+ *
+ * The sockets are the ones the cable solution of each house crosses (D124): S130 gives them to the
+ * house, so the student only decides between the cable and the WiFi. All of them stand on a segment
+ * of a wall of their own room — a door is a gap in a wall, and a plate is never put in one — and
+ * none of them under the box of a device. There is at most one socket per room, so the socket a
+ * device uses is the socket of its room (D122) and the drawing of a cable is unambiguous.
+ */
+
+/**
+ * 18 «El piso de estudiantes»: the living room, where the design goal wants the TV on a cable, and
+ * the hall of the router. The kitchen, the bathroom and the two bedrooms have no socket, so the two
+ * laptops of the bedrooms — the only devices there, and the only ones that could be cabled — can
+ * only join over the WiFi (S131).
+ */
+const FLAT_ROOMS: Room[] = [
+  { id: 'kitchen', rect: { x: 24, y: 104, width: 446, height: 276 } },
+  { id: 'living', rect: { x: 470, y: 104, width: 746, height: 276 } },
+  { id: 'hall', rect: { x: 24, y: 380, width: 1192, height: 160 } },
+  { id: 'bedroom-front', rect: { x: 24, y: 540, width: 446, height: 236 } },
+  { id: 'bathroom', rect: { x: 470, y: 540, width: 220, height: 236 } },
+  { id: 'bedroom-back', rect: { x: 690, y: 540, width: 526, height: 236 } },
+];
+
+const FLAT_SOCKETS: WallSocket[] = [
+  // The wall the living room shares with the hall, under the smart TV (its box ends at y = 328),
+  // which is the way the cable of the design goal of house 18 leaves the room.
+  { id: 'socket-living', roomId: 'living', x: 844, y: 380 },
+  // The same wall, over the router (its box starts at y = 420), in the hall.
+  { id: 'socket-hall', roomId: 'hall', x: 600, y: 380 },
+];
+
+/**
+ * 19 «La casa familiar»: the living room of the router and the study of the two desktops, which is
+ * the cable the house already asks for. The bedroom of the back row has no socket, so its laptop is
+ * left to the WiFi — which is exactly the lesson of the house and the reason of its one repeater —
+ * and the kitchen and the bathroom have no device at all.
+ */
+const FAMILY_ROOMS: Room[] = [
+  { id: 'kitchen', rect: { x: 24, y: 104, width: 396, height: 276 } },
+  { id: 'living', rect: { x: 420, y: 104, width: 520, height: 276 } },
+  { id: 'bathroom', rect: { x: 940, y: 104, width: 276, height: 276 } },
+  { id: 'hall', rect: { x: 24, y: 380, width: 1192, height: 160 } },
+  { id: 'bedroom', rect: { x: 24, y: 540, width: 596, height: 236 } },
+  { id: 'study', rect: { x: 620, y: 540, width: 596, height: 236 } },
+];
+
+const FAMILY_SOCKETS: WallSocket[] = [
+  // The wall of the living room with the hall, right of the router and clear of the TV.
+  { id: 'socket-living', roomId: 'living', x: 880, y: 380 },
+  // The wall of the study with the hall, halfway between the printer and the two desktops.
+  { id: 'socket-study', roomId: 'study', x: 900, y: 540 },
+];
+
+/**
+ * 20 «La casa con oficina»: every room whose devices go by cable, which is every room with one of
+ * the five desktops — the hall of the switch, the living room of the router, the office of the
+ * three PCs and the two bedrooms of the other two. The kitchen and the garden keep none: the only
+ * device of the garden is a phone, and a phone has no cable at all (S127). D124 asks for a room
+ * with a cable-ready client and no socket, and this house cannot have one: a desktop is a mandatory
+ * goal, it has no radio, and a cable that stayed inside its own room would never reach the router
+ * of another, so a room without a socket would leave its desktop offline for ever.
+ */
+const OFFICE_ROOMS: Room[] = [
+  { id: 'living', rect: { x: 40, y: 90, width: 640, height: 270 } },
+  { id: 'office', rect: { x: 680, y: 90, width: 300, height: 270 } },
+  { id: 'kitchen', rect: { x: 980, y: 90, width: 180, height: 270 } },
+  { id: 'hall', rect: { x: 40, y: 360, width: 1120, height: 160 } },
+  { id: 'bedroom-office', rect: { x: 40, y: 520, width: 360, height: 250 } },
+  { id: 'bedroom-back', rect: { x: 400, y: 520, width: 300, height: 250 } },
+  { id: 'garden', rect: { x: 700, y: 520, width: 460, height: 250 } },
+];
+
+const OFFICE_SOCKETS: WallSocket[] = [
+  // The wall of the living room with the office, level with the router.
+  { id: 'socket-living', roomId: 'living', x: 680, y: 284 },
+  // The wall of the office with the kitchen, right of the row of the three PCs.
+  { id: 'socket-office', roomId: 'office', x: 980, y: 176 },
+  // The corridor, on its left outer wall, beside the place the switch is dropped in.
+  { id: 'socket-hall', roomId: 'hall', x: 40, y: 470 },
+  // The wall of the bedroom with the corridor, between the desktop and the laptop.
+  { id: 'socket-bedroom-office', roomId: 'bedroom-office', x: 180, y: 520 },
+  // The wall of the second bedroom with the corridor, over its desktop.
+  { id: 'socket-bedroom-back', roomId: 'bedroom-back', x: 470, y: 520 },
+];
+
+/**
+ * 21 «La casa de los abuelos»: the living room of the router and the kitchen of the printer, the two
+ * rooms a cable would join. Nothing of the house needs one — its desktop and its TV stand with the
+ * router — so the pair is what makes the rule visible: the printer may be cabled and its design goal
+ * does not need the cable. The far bedroom has no socket, so its laptop — 370 units away and behind
+ * two walls, which is the lesson of D111 — can only join over the WiFi and the repeater.
+ */
+const GRANDPARENTS_ROOMS: Room[] = [
+  { id: 'living', rect: { x: 24, y: 104, width: 256, height: 256 } },
+  { id: 'kitchen', rect: { x: 280, y: 104, width: 160, height: 256 } },
+  { id: 'bedroom', rect: { x: 440, y: 104, width: 320, height: 256 } },
+  { id: 'bathroom', rect: { x: 760, y: 104, width: 456, height: 256 } },
+  { id: 'corridor', rect: { x: 24, y: 360, width: 1192, height: 160 } },
+  { id: 'guest-room', rect: { x: 24, y: 520, width: 596, height: 256 } },
+  { id: 'utility', rect: { x: 620, y: 520, width: 596, height: 256 } },
+];
+
+const GRANDPARENTS_SOCKETS: WallSocket[] = [
+  // The wall the living room shares with the kitchen: one plate on each side, so the hidden stretch
+  // of the cable runs inside that very wall (S128).
+  { id: 'socket-living', roomId: 'living', x: 280, y: 240 },
+  { id: 'socket-kitchen', roomId: 'kitchen', x: 280, y: 160 },
+];
+
+/**
+ * 22 «El piso compartido grande»: the living room, where the fibre, the switch and the five
+ * computers are, and the far bedroom, the one at the end of the column. The console of the first
+ * bedroom and the laptop of the middle one are left without a socket, and both are WiFi clients
+ * whose lessons live on the radio — the console only arrives on 2,4 GHz because of the wall it
+ * crosses, and the laptop of the middle bedroom is the one that keeps 5 GHz (D112).
+ */
+const SHARED_FLAT_ROOMS: Room[] = [
+  { id: 'living', rect: { x: 260, y: 200, width: 500, height: 360 } },
+  { id: 'kitchen', rect: { x: 260, y: 560, width: 500, height: 140 } },
+  { id: 'bedroom-front', rect: { x: 760, y: 200, width: 260, height: 180 } },
+  { id: 'bedroom-middle', rect: { x: 760, y: 380, width: 260, height: 140 } },
+  { id: 'bedroom-back', rect: { x: 760, y: 520, width: 260, height: 180 } },
+];
+
+const SHARED_FLAT_SOCKETS: WallSocket[] = [
+  // The wall of the living room with the far bedroom, right of the router (its box ends at x = 708).
+  { id: 'socket-living', roomId: 'living', x: 760, y: 540 },
+  // The wall of the far bedroom with the middle one, over the laptop and its phone.
+  { id: 'socket-bedroom-back', roomId: 'bedroom-back', x: 824, y: 520 },
+];
+
+/** A copy of the rooms of a house, so every start lab owns the ones it carries (D117). */
+function roomsOfHouse(rooms: readonly Room[]): Room[] {
+  return rooms.map((room) => ({ id: room.id, rect: { ...room.rect } }));
+}
+
+/** A copy of the sockets of a house, so every start lab owns the ones it carries (D117, S130). */
+function socketsOfHouse(sockets: readonly WallSocket[]): WallSocket[] {
+  return sockets.map((socket) => ({ ...socket }));
+}
+
 /** Level 1: the router works and the laptop has no cable at all. */
 function cablelessLaptop(names: DeviceNames): Lab {
   const router = add('router', createLab(), AT.router, names);
@@ -978,7 +1126,13 @@ function studentsFlat(names: DeviceNames): Lab {
   const phone = add('phone', tv.lab, AT.flatPhone, names);
   const frontLaptop = add('laptop', phone.lab, AT.flatLaptopFront, names);
   const lab = add('laptop', frontLaptop.lab, AT.flatLaptopBack, names).lab;
-  return { ...lab, walls: wallsOfHouse(FLAT_WALLS) };
+  // The plan travels with the lab (D117): after the walls, so a saved lab keeps its field order.
+  return {
+    ...lab,
+    walls: wallsOfHouse(FLAT_WALLS),
+    rooms: roomsOfHouse(FLAT_ROOMS),
+    sockets: socketsOfHouse(FLAT_SOCKETS),
+  };
 }
 
 /**
@@ -997,7 +1151,13 @@ function familyHouse(names: DeviceNames): Lab {
   const secondDesktop = add('desktop', firstDesktop.lab, AT.familyDesktopSecond, names);
   const laptop = add('laptop', secondDesktop.lab, AT.familyLaptop, names);
   const lab = add('phone', laptop.lab, AT.familyPhone, names).lab;
-  return { ...lab, walls: wallsOfHouse(FAMILY_WALLS) };
+  // D117: the living room and the study have a socket, the bedroom of the back row does not (S131).
+  return {
+    ...lab,
+    walls: wallsOfHouse(FAMILY_WALLS),
+    rooms: roomsOfHouse(FAMILY_ROOMS),
+    sockets: socketsOfHouse(FAMILY_SOCKETS),
+  };
 }
 
 /**
@@ -1020,7 +1180,14 @@ function houseWithOffice(names: DeviceNames): Lab {
   const laptop = add('laptop', secondBedroom.lab, AT.officeLaptop, names);
   const phone = add('phone', laptop.lab, AT.officePhone, names);
   const lab = add('phone', phone.lab, AT.officeGardenPhone, names).lab;
-  return { ...lab, walls: wallsOfHouse(OFFICE_WALLS) };
+  // D124: a socket wherever a desktop is cabled away from the router, and none in the kitchen nor
+  // in the garden.
+  return {
+    ...lab,
+    walls: wallsOfHouse(OFFICE_WALLS),
+    rooms: roomsOfHouse(OFFICE_ROOMS),
+    sockets: socketsOfHouse(OFFICE_SOCKETS),
+  };
 }
 
 /**
@@ -1038,7 +1205,14 @@ function grandparentsHouse(names: DeviceNames): Lab {
   const printer = add('printer', desktopDevice.lab, AT.grandparentsPrinter, names);
   const laptop = add('laptop', printer.lab, AT.grandparentsLaptop, names);
   const lab = add('phone', laptop.lab, AT.grandparentsPhone, names).lab;
-  return { ...lab, walls: wallsOfHouse(GRANDPARENTS_WALLS) };
+  // D124: the living room and the kitchen, the pair a cable could cross; the far bedroom stays
+  // without a socket and its laptop on the WiFi (S131).
+  return {
+    ...lab,
+    walls: wallsOfHouse(GRANDPARENTS_WALLS),
+    rooms: roomsOfHouse(GRANDPARENTS_ROOMS),
+    sockets: socketsOfHouse(GRANDPARENTS_SOCKETS),
+  };
 }
 
 /**
@@ -1062,7 +1236,14 @@ function sharedFlat(names: DeviceNames): Lab {
   const firstLaptop = add('laptop', consoleDevice.lab, AT.sharedFlatLaptopFirst, names);
   const secondLaptop = add('laptop', firstLaptop.lab, AT.sharedFlatLaptopSecond, names);
   const lab = add('phone', secondLaptop.lab, AT.sharedFlatPhone, names).lab;
-  return { ...lab, walls: wallsOfHouse(SHARED_FLAT_WALLS) };
+  // D124: the living room of the switch and the far bedroom; the other two bedrooms keep no
+  // socket, so their console and their laptop go on the WiFi (S131).
+  return {
+    ...lab,
+    walls: wallsOfHouse(SHARED_FLAT_WALLS),
+    rooms: roomsOfHouse(SHARED_FLAT_ROOMS),
+    sockets: socketsOfHouse(SHARED_FLAT_SOCKETS),
+  };
 }
 
 /**

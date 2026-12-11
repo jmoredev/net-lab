@@ -437,14 +437,18 @@ describe('every level is still solvable through the new controls (D50, D52)', ()
     expect(tooFarStatuses[phoneId]?.hasInternet).toBe(false);
     expect(completed(refused, 'la-casa-familiar')).toBe(false);
 
-    // Cabling the laptop is possible and not enough: the phone has no socket at all, so the
-    // repeater is the only way to reach the back bedroom.
-    let wired = cable(state, 'Laptop-1', 'Router');
-    expect(computeStatus(lab(wired))[laptopId]?.hasInternet).toBe(true);
+    // Cabling the laptop is no way out either (D120, D124): the back bedroom of the house has no
+    // wall socket, so the cable is refused with «cable-no-socket» and the lab does not move. The
+    // repeater is the only way to reach the back bedroom, and the phone of the same room cannot
+    // even be cabled (it has no port at all).
+    const wired = cable(state, 'Laptop-1', 'Router');
+    expect(wired.lab).toEqual(state.lab);
+    expect(computeStatus(lab(wired))[laptopId]?.hasInternet).toBe(false);
     expect(completed(wired, 'la-casa-familiar')).toBe(false);
-    wired = run(wired, [{ type: 'add-device', kind: 'repeater', position: { x: 500, y: 410 } }]);
-    wired = join(wired, 'Smartphone-1');
-    expect(completed(wired, 'la-casa-familiar')).toBe(true);
+    let solved = run(wired, [{ type: 'add-device', kind: 'repeater', position: { x: 500, y: 410 } }]);
+    solved = join(solved, 'Laptop-1');
+    solved = join(solved, 'Smartphone-1');
+    expect(completed(solved, 'la-casa-familiar')).toBe(true);
   });
 
   it('20 — the house with an office: a switch for the five desktops and a repeater for the garden (S109)', () => {

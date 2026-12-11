@@ -12,8 +12,10 @@ import {
   type Link,
   type MessageParams,
   type PortRef,
+  type Room,
   type RouterSettings,
   type Wall,
+  type WallSocket,
 } from './types';
 
 /**
@@ -126,12 +128,36 @@ interface PayloadCable {
  */
 type PayloadWall = [number, number, number, number];
 
+/**
+ * A room of the plan (D118): its id and its floor as `[x, y, ancho, alto]`, in the units of the
+ * canvas. The tuple of the walls again, in the same order the rectangle is built in.
+ */
+interface PayloadRoom {
+  id: string;
+  rect: PayloadWall;
+}
+
+/**
+ * A wall socket of the plan (D118): the room it belongs to (`hab`, short for habitación) and the
+ * point where it stands on one of its walls.
+ */
+interface PayloadSocket {
+  id: string;
+  hab: string;
+  x: number;
+  y: number;
+}
+
 interface PayloadLab {
   router?: PayloadRouter;
   dispositivos: PayloadDevice[];
   cables: PayloadCable[];
   /** Absent while the lab has no plan, which is every lab a classic challenge starts (D101). */
   paredes?: PayloadWall[];
+  /** Absent while the lab has no plan of its own (D117): every lab of today. */
+  habitaciones?: PayloadRoom[];
+  /** Absent together with `habitaciones` (D117). */
+  tomas?: PayloadSocket[];
 }
 
 interface Payload {
@@ -198,6 +224,8 @@ function toPayload(value: CaseData): { ok: true; value: Payload } | { ok: false;
         dispositivos: devices.map(toPayloadDevice),
         cables,
         ...(value.lab.walls === undefined ? {} : { paredes: toPayloadWalls(value.lab.walls) }),
+        ...(value.lab.rooms === undefined ? {} : { habitaciones: value.lab.rooms.map(toPayloadRoom) }),
+        ...(value.lab.sockets === undefined ? {} : { tomas: value.lab.sockets.map(toPayloadSocket) }),
       },
     },
   };
@@ -205,6 +233,15 @@ function toPayload(value: CaseData): { ok: true; value: Payload } | { ok: false;
 
 function toPayloadWalls(walls: readonly Wall[]): PayloadWall[] {
   return walls.map(({ x1, y1, x2, y2 }) => [x1, y1, x2, y2]);
+}
+
+function toPayloadRoom(room: Room): PayloadRoom {
+  const { x, y, width, height } = room.rect;
+  return { id: room.id, rect: [x, y, width, height] };
+}
+
+function toPayloadSocket(socket: WallSocket): PayloadSocket {
+  return { id: socket.id, hab: socket.roomId, x: socket.x, y: socket.y };
 }
 
 function toCaseMeta(meta: CaseMeta): CaseMeta {
@@ -360,6 +397,13 @@ function readCase(value: unknown): Read<CaseData> {
   const walls = readWalls(rawLab.paredes);
   if (!walls.ok) return walls;
 
+  // D118: the rooms and their sockets, also before the lab is judged, so the limits, the bounds
+  // and the wall of each socket are the shared rules of `labSchema` and not a second copy here.
+  const rooms = readRooms(rawLab.habitaciones);
+  if (!rooms.ok) return rooms;
+  const sockets = readSockets(rawLab.tomas);
+  if (!sockets.ok) return sockets;
+
   // `devices` carries the Internet node, so the user count is one less; ids and MACs are
   // derived from the payload order and the counter ends after the last cable (S61).
   const count = devices.length - 1;
@@ -369,6 +413,8 @@ function readCase(value: unknown): Read<CaseData> {
     router,
     seq: count + links.length + 1,
     ...(walls.value === undefined ? {} : { walls: walls.value }),
+    ...(rooms.value === undefined ? {} : { rooms: rooms.value }),
+    ...(sockets.value === undefined ? {} : { sockets: sockets.value }),
   };
 
   // One validator for the whole lab (S60): its issues come back with the path of the field.
@@ -513,6 +559,57 @@ function readWalls(value: unknown): Read<Wall[] | undefined> {
   return { ok: true, value: walls };
 }
 
+/**
+ * The rooms of a payload (D118), as the id of each one and the four numbers of its rectangle. Only
+ * the shape is read here: how many a plan may have, where they may stand and how big they may be
+ * is the rule of the shared validator, which `readCase` runs on the rebuilt lab like any other.
+ */
+function readRooms(value: unknown): Read<Room[] | undefined> {
+  if (value === undefined) return { ok: true, value: undefined };
+  if (!Array.isArray(value)) return invalid('habitaciones');
+
+  const rooms: Room[] = [];
+  for (const [index, raw] of value.entries()) {
+    const path = `habitaciones[${index}]`;
+    if (!isRecord(raw)) return invalid(path);
+    if (typeof raw.id !== 'string' || raw.id === '') return invalid(`${path}.id`);
+
+    const rect = raw.rect;
+    if (!Array.isArray(rect) || rect.length !== 4) return invalid(path);
+    const [x, y, width, height] = rect as unknown[];
+    if (!isFiniteNumber(x)) return invalid(`${path}.rect[0]`);
+    if (!isFiniteNumber(y)) return invalid(`${path}.rect[1]`);
+    if (!isFiniteNumber(width)) return invalid(`${path}.rect[2]`);
+    if (!isFiniteNumber(height)) return invalid(`${path}.rect[3]`);
+
+    rooms.push({ id: raw.id, rect: { x, y, width, height } });
+  }
+  return { ok: true, value: rooms };
+}
+
+/**
+ * The wall sockets of a payload (D118): `hab` names the room each one belongs to. As with the
+ * rooms, only the shape; that the room exists and that the point stands on one of its walls is
+ * the rule of the shared validator.
+ */
+function readSockets(value: unknown): Read<WallSocket[] | undefined> {
+  if (value === undefined) return { ok: true, value: undefined };
+  if (!Array.isArray(value)) return invalid('tomas');
+
+  const sockets: WallSocket[] = [];
+  for (const [index, raw] of value.entries()) {
+    const path = `tomas[${index}]`;
+    if (!isRecord(raw)) return invalid(path);
+    if (typeof raw.id !== 'string' || raw.id === '') return invalid(`${path}.id`);
+    if (typeof raw.hab !== 'string' || raw.hab === '') return invalid(`${path}.hab`);
+    if (!isFiniteNumber(raw.x)) return invalid(`${path}.x`);
+    if (!isFiniteNumber(raw.y)) return invalid(`${path}.y`);
+
+    sockets.push({ id: raw.id, roomId: raw.hab, x: raw.x, y: raw.y });
+  }
+  return { ok: true, value: sockets };
+}
+
 function readCables(value: unknown, deviceCount: number): Read<Link[]> {
   if (!Array.isArray(value)) return invalid('cables');
 
@@ -581,6 +678,22 @@ function fieldPath(path: string): string {
   const wall = /^lab\.walls\[(\d+)\](?:\.(.+))?$/.exec(path);
   if (wall) return wall[2] === undefined ? `paredes[${wall[1]}]` : `paredes[${wall[1]}].${wall[2]}`;
 
+  if (path === 'lab.rooms') return 'habitaciones';
+  const room = /^lab\.rooms\[(\d+)\](?:\.(.+))?$/.exec(path);
+  if (room) {
+    const field = room[2];
+    if (field === undefined) return `habitaciones[${room[1]}]`;
+    return `habitaciones[${room[1]}].${ROOM_FIELD[field] ?? field}`;
+  }
+
+  if (path === 'lab.sockets') return 'tomas';
+  const socket = /^lab\.sockets\[(\d+)\](?:\.(.+))?$/.exec(path);
+  if (socket) {
+    const field = socket[2];
+    if (field === undefined) return `tomas[${socket[1]}]`;
+    return `tomas[${socket[1]}].${SOCKET_FIELD[field] ?? field}`;
+  }
+
   return 'lab';
 }
 
@@ -599,6 +712,16 @@ const DEVICE_FIELD: Record<string, string> = {
 };
 
 const ROUTER_FIELD: Record<string, string> = { dhcpStart: 'dhcp.desde', dhcpEnd: 'dhcp.hasta' };
+
+/** Only the fields whose payload spelling differs: the rectangle is a tuple, the room is `hab`. */
+const ROOM_FIELD: Record<string, string> = {
+  'rect.x': 'rect[0]',
+  'rect.y': 'rect[1]',
+  'rect.width': 'rect[2]',
+  'rect.height': 'rect[3]',
+};
+
+const SOCKET_FIELD: Record<string, string> = { roomId: 'hab' };
 
 /* ------------------------------------------------------------------------------------
  * base64url over UTF-8, no dependencies and no compression (S48, S64)

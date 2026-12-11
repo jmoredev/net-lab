@@ -32,6 +32,11 @@ export type UiKey =
   | 'header.moreOptions'
   | 'header.menuHowItWorks'
   | 'banner.dismiss'
+  // D127 and S135: the one notice of the load of a house saved before the sockets, in the singular
+  // and in the plural, like the material of a house (D94). The plural is the one that carries the
+  // count.
+  | 'banner.cablesRemovedOne'
+  | 'banner.cablesRemovedMany'
   | 'confirm.loadExample'
   | 'confirm.clearLab'
   // Export dialog (S50–S52).
@@ -107,6 +112,8 @@ export type UiKey =
   | 'canvas.wifiOnline'
   | 'canvas.wifiOff'
   | 'canvas.wifiDisconnected'
+  // S133: the name of a wall socket, written on its plate.
+  | 'canvas.wallSocket'
   // State and sockets written in words on the canvas (D59, D60): the tag under each device,
   // the state inside its accessible name, and the floating label of a port.
   | 'canvas.tagOnline'
@@ -118,6 +125,12 @@ export type UiKey =
   | 'canvas.portOccupied'
   // D84: the accessible name of the padlock of a fixed device («Fijo» / "Fixed").
   | 'canvas.fixed'
+  // D120: the words a sentence about a cable between rooms falls back to. `cable-no-socket`
+  // carries the id of a room, and the interface puts its name from the plan of the level in its
+  // place; when there is no plan on screen, or the device is outside every room, the sentence
+  // says one of these two instead.
+  | 'cables.outsideRooms'
+  | 'cables.unknownRoom'
   // Zoom and panning of the canvas (D96–D98): the group in the corner, its four actions and
   // the percentage it announces. The hand is the only way a drag moves the plan (D98).
   | 'canvas.zoomGroup'
@@ -413,3 +426,13 @@ export type UiKey =
 
 /** Any key of the catalogue: an interface string, a domain message or a case failure (S57). */
 export type MessageKey = UiKey | DomainMessageCode | CaseMessageCode;
+
+/**
+ * The one message of the load that is not a refusal (D127, S135): a house saved before the sockets
+ * lost the cables the rule of D120 does not allow. It is not an answer to an action of the student,
+ * so it is not a domain code; and it is not a sentence of the interface either, because it reaches
+ * the banner through the same `messageCode` of the reducer as every failure. Its two keys are the
+ * singular and the plural — like the material of a house (D94), the count picks one when the stored
+ * lab is upgraded — so the catalogue writes the banner in the language on screen (S38).
+ */
+export type NoticeMessageCode = 'banner.cablesRemovedOne' | 'banner.cablesRemovedMany';

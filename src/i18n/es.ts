@@ -25,6 +25,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'header.moreOptions': 'Más opciones',
   'header.menuHowItWorks': 'Cómo funciona',
   'banner.dismiss': 'Descartar',
+  // D127 y S135: el aviso de una casa guardada antes de las tomas, cuando el cable que no puede
+  // pasar entre habitaciones se ha quitado. En singular y en plural, con el recuento en el segundo.
+  'banner.cablesRemovedOne': 'Se ha quitado 1 cable que no puede pasar entre habitaciones sin toma.',
+  'banner.cablesRemovedMany': 'Se han quitado {count} cables que no pueden pasar entre habitaciones sin toma.',
   'confirm.loadExample': '¿Seguro que quieres cargar el ejemplo? Se quitarán todos los dispositivos y sus cables.',
   'confirm.clearLab': '¿Seguro que quieres vaciar el laboratorio? Se quitarán todos los dispositivos y sus cables.',
 
@@ -112,6 +116,8 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.wifiOnline': 'WiFi conectado',
   'canvas.wifiOff': 'WiFi desactivado',
   'canvas.wifiDisconnected': 'WiFi sin conectar',
+  // S133: el nombre de una toma de pared, escrito en su placa.
+  'canvas.wallSocket': 'Toma de pared',
   // D60: la etiqueta bajo cada equipo lleva el símbolo y la palabra, nunca solo el color.
   'canvas.tagOnline': '✓ Navega',
   'canvas.tagOffline': '✕ Sin Internet',
@@ -124,6 +130,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'canvas.portOccupied': 'Ocupado por {device}',
   // D84: el nombre accesible del candado de un equipo fijo del plano.
   'canvas.fixed': 'Fijo',
+  // D120: el nombre con el que se nombra una habitación cuando su plano no está en pantalla, y
+  // el espacio de lo que queda fuera de todas las habitaciones (D119).
+  'cables.outsideRooms': 'el exterior',
+  'cables.unknownRoom': 'esa habitación',
   // Zoom y desplazamiento del lienzo (D97, D96): el grupo de una esquina, sus tres acciones y
   // el porcentaje que se anuncia sin interrumpir.
   'canvas.zoomGroup': 'Zoom del lienzo',
@@ -560,6 +570,11 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'invalid-client-ipv4': 'Escribe una dirección IPv4 válida, por ejemplo 192.168.1.20.',
   'invalid-gateway': 'Escribe una puerta de enlace válida, por ejemplo 192.168.1.1.',
   'address-not-assignable': 'Este dispositivo no tiene dirección IP.',
+  // D120: el cable entre dos habitaciones necesita una toma de pared en cada una. `room` llega
+  // como el id de la habitación sin toma (o el centinela de «fuera de las habitaciones»), que la
+  // interfaz cambia por su nombre del catálogo (`room.*`) antes de pintar la frase.
+  'cable-no-socket':
+    'No se puede pasar el cable de {from} a {to}: {room} no tiene toma de pared. Conéctalo por WiFi.',
 
   // Case import and export (S57). The six codes are pinned in Spanish on purpose.
   'formato-invalido': 'El enlace no contiene un caso válido. Comprueba que lo copiaste completo.',

@@ -1,9 +1,21 @@
-import { getDevice, type Lab } from '../domain/lab';
+import { cableWaypoints } from '../domain/cableRoute';
+import { getDevice, type Lab, type Link } from '../domain/lab';
 import type { Device, DeviceKind, Point, PortRef } from '../domain/types';
 import { portLabel } from './format';
 
 export const CANVAS = { width: 1240, height: 800 };
 export const DEVICE_SIZE = 88;
+
+/**
+ * The wall plate of a socket (D123, S133): the rectangle drawn centred on the point of the socket.
+ *
+ * It is 22 × 18 viewBox units because the canvas can be zoomed out to 60 % (D96) and a plate of
+ * 16 × 11 — what it was before S133 — was lost on the wall at that scale: 22 units put a 13-pixel
+ * orange plate on the screen, which is the size of the icon of a device and reads at a glance. The
+ * data of a socket is its point; the plate is decoration around it, so nothing of the lab depends
+ * on these two numbers.
+ */
+export const SOCKET_PLATE = { width: 22, height: 18 } as const;
 
 /**
  * Radius of the port dot drawn on the border of the device box (S32, D59 as amended in L17).
@@ -252,6 +264,130 @@ function crossingAngles(centre: Point, radius: number): number[] {
 function normalizeAngle(angle: number): number {
   const turn = Math.PI * 2;
   return ((angle % turn) + turn) % turn;
+}
+
+/**
+ * The points a cable is drawn through (S128, D122, D123): the anchor of each of its two ports, with
+ * the waypoints the domain gives it between them.
+ *
+ * The domain answers with no waypoint — and this with the two anchors alone — for a cable that
+ * stays in one space, for the fibre of the router and for every lab without rooms, so a cable of
+ * today keeps the single straight line it always had.
+ */
+export function cableRoute(lab: Lab, link: Link): Point[] | null {
+  const from = getDevice(lab, link.a.deviceId);
+  const to = getDevice(lab, link.b.deviceId);
+  if (!from || !to) return null;
+
+  return [
+    portAnchorFor(lab, link.a) ?? deviceCenter(from),
+    ...cableWaypoints(lab, link.a, link.b),
+    portAnchorFor(lab, link.b) ?? deviceCenter(to),
+  ];
+}
+
+/** One leg of a drawn route: two points and whether it is the hidden one (D123). */
+export interface CableLeg {
+  from: Point;
+  to: Point;
+  /** True on the leg that runs inside the wall: dashed and translucent (D123). */
+  hidden: boolean;
+}
+
+/**
+ * Where the hidden stretch of a cable runs (D123, S132).
+ *
+ * - `sockets`: between the two sockets, in the middle of a cable that crosses from one room to
+ *   another. It is the part nobody sees, the inside of the wall, the ceiling or the floor.
+ * - `internet-at-start` / `internet-at-end`: between the socket of the room of the router and the
+ *   Internet node, at whichever end of the route the Internet node stands. The fibre leaves the
+ *   house through the wall, and that stretch is just as invisible as the one of two rooms.
+ */
+export type HiddenStretch = 'sockets' | 'internet-at-start' | 'internet-at-end';
+
+/**
+ * The hidden stretch of a cable, read from the kinds of its two ends (S132, D123): the fibre hides
+ * the stretch that leaves the house, and every other cable hides the one between two sockets.
+ */
+export function hiddenStretchOf(fromKind: DeviceKind | undefined, toKind: DeviceKind | undefined): HiddenStretch {
+  if (fromKind === 'internet') return 'internet-at-start';
+  if (toKind === 'internet') return 'internet-at-end';
+  return 'sockets';
+}
+
+/**
+ * The legs of a route (D123, S132): a leg is hidden when it is the stretch that runs inside the
+ * wall — the part of the cable that goes through the wall, the ceiling or the floor. `stretch`
+ * says which one that is; by default it is the socket-to-socket middle of the route, which leaves
+ * a route of two points with one solid leg and no hidden one.
+ */
+export function cableLegs(points: readonly Point[], stretch: HiddenStretch = 'sockets'): CableLeg[] {
+  const legs: CableLeg[] = [];
+  const last = points.length - 1;
+  for (let index = 0; index < last; index += 1) {
+    legs.push({
+      from: { ...points[index] },
+      to: { ...points[index + 1] },
+      hidden: isHiddenLeg(index, last, stretch),
+    });
+  }
+  return legs;
+}
+
+/**
+ * Whether the leg between `index` and `index + 1` is the hidden one. A route of two points has none:
+ * with no waypoint the cable stays in one space, and the fibre of a lab without rooms is the plain
+ * straight line of before (D117).
+ */
+function isHiddenLeg(index: number, last: number, stretch: HiddenStretch): boolean {
+  if (last < 2) return false;
+
+  switch (stretch) {
+    case 'internet-at-start':
+      return index === 0;
+    case 'internet-at-end':
+      return index === last - 1;
+    case 'sockets':
+      // Both ends of the leg are waypoints: the middle of the route.
+      return index >= 1 && index <= last - 2;
+  }
+}
+
+/**
+ * The middle of a route by accumulated length (D123): where the badge that deletes the cable
+ * hangs. It is the middle of the whole polyline and not the middle of the straight line, so the
+ * badge of a cable through the wall sits on the cable the student sees.
+ */
+export function middleOfRoute(points: readonly Point[]): Point | null {
+  if (points.length === 0) return null;
+  if (points.length === 1) return { ...points[0] };
+
+  const lengths = points.slice(1).map((point, index) =>
+    Math.hypot(point.x - points[index].x, point.y - points[index].y),
+  );
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  if (total === 0) return { ...points[0] };
+
+  let walked = 0;
+  for (const [index, length] of lengths.entries()) {
+    if (walked + length >= total / 2) {
+      const ratio = length === 0 ? 0 : (total / 2 - walked) / length;
+      return {
+        x: points[index].x + (points[index + 1].x - points[index].x) * ratio,
+        y: points[index].y + (points[index + 1].y - points[index].y) * ratio,
+      };
+    }
+    walked += length;
+  }
+  return { ...points[points.length - 1] };
+}
+
+/**
+ * The `d` of a route, for the one element that takes the press and the focus of a cable (S33,
+ * D123): a polyline stroke, so the whole cable is the target and not a sum of separate legs.
+ */
+export function routePath(points: readonly Point[]): string {
+  return points.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
 }
 
 /** Nearest port to a canvas point, within `radius`; `null` when nothing is that close. */

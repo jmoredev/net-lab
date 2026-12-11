@@ -6,7 +6,7 @@ import {
   deleteDevice,
   disconnectCable,
   getDevice,
-  moveDevice,
+  moveDeviceChecked,
   renameDevice,
   setAddressing,
   setDhcpRange,
@@ -25,6 +25,7 @@ import type {
   Point,
   PortRef,
 } from '../domain/types';
+import type { NoticeMessageCode } from '../i18n/types';
 
 /** Steps of undo kept in `past`: labs are small, but a classroom machine is not infinite (S81). */
 const HISTORY_LIMIT = 100;
@@ -92,8 +93,12 @@ export interface LabState {
   hoveredId: string | null;
   /** Last user-facing failure, in the exact wording of the specification. */
   message: string | null;
-  /** The same failure as a code, so the banner can be rendered in either language. */
-  messageCode: DomainMessageCode | null;
+  /**
+   * The same failure as a code, so the banner can be rendered in either language. From D127 on it
+   * also carries the one notice of the load, which is not a failure but is said in the same banner
+   * of the canvas (`NoticeMessageCode`).
+   */
+  messageCode: DomainMessageCode | NoticeMessageCode | null;
   messageParams?: MessageParams;
   /**
    * The last failure raised by an action of the panel, which the panel renders in the block of
@@ -182,10 +187,17 @@ export function labReducer(state: LabState, action: LabAction): LabState {
       };
     }
     case 'move-device': {
-      const next = moveDevice(state.lab, action.id, action.position);
+      // D121: a device with a cable may not walk to a room that would leave that cable without a
+      // way through the wall. The refusal is the one of D120, with the name of the room the
+      // interface writes, and it leaves the lab exactly where it was: no move, no step of history
+      // (S81).
+      const result = moveDeviceChecked(state.lab, action.id, action.position);
+      if (!result.ok) return failed(state, result, action);
       // A move of a device that is gone changes nothing: there is no step to undo (S81).
-      if (next === state.lab) return state;
-      return withHistory(state, next);
+      if (result.value === state.lab) return state;
+      // A move that went through is an edit like any other, so it clears the failure of the one
+      // that did not: the banner never outlives the obstacle it described.
+      return edited(state, result.value);
     }
     case 'rename-device':
       return apply(state, renameDevice(state.lab, action.id, action.name), action);
