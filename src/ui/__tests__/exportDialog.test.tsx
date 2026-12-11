@@ -54,6 +54,7 @@ function renderDialog(initialMeta: CaseMeta | null, onExported = vi.fn(), onClos
         open
         lab={lab}
         initialMeta={initialMeta}
+        initialMission={null}
         onClose={onClose}
         onExported={onExported}
       />
@@ -69,6 +70,7 @@ function renderOpenable(initialMeta: CaseMeta | null): (open: boolean) => void {
         open={open}
         lab={lab}
         initialMeta={initialMeta}
+        initialMission={null}
         onClose={vi.fn()}
         onExported={vi.fn()}
       />
@@ -113,7 +115,7 @@ describe('ExportDialog: the three optional fields (S51)', () => {
 
     // The dialog reports what it shared so the panel above the canvas can appear (D32).
     await user.click(screen.getByRole('button', { name: 'Copiar enlace' }));
-    expect(onExported).toHaveBeenCalledWith(null);
+    expect(onExported).toHaveBeenCalledWith(null, null);
   });
 });
 
@@ -153,7 +155,7 @@ describe('ExportDialog: copying tells the truth (S52)', () => {
     await user.click(screen.getByRole('button', { name: 'Copiar enlace' }));
 
     await waitFor(() => expect(statusText()).toBe('Enlace copiado.'));
-    expect(onExported).toHaveBeenCalledWith(meta);
+    expect(onExported).toHaveBeenCalledWith(meta, null);
   });
 
   it('confirms the copy when only the legacy path could copy (S52)', async () => {
@@ -260,7 +262,7 @@ describe('ExportDialog: the .json download (S50)', () => {
     expect(JSON.parse(text)).toMatchObject({ v: 1 });
     expect(decodeCase(text).ok).toBe(true);
     expect(statusText()).toBe(`Descarga iniciada: ${fileName}`);
-    expect(onExported).toHaveBeenCalledWith(meta);
+    expect(onExported).toHaveBeenCalledWith(meta, null);
   });
 });
 

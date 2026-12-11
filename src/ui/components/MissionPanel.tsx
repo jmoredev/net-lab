@@ -49,11 +49,13 @@ export function MissionPanel({ meta, mission, lab, startingIds }: MissionPanelPr
   const designStates = evaluateGoals(lab, mission.designGoals);
   const stars = missionStars(mission, lab, startingIds);
   /**
-   * D132: the stars belong to the design of the mission, as they belong to a project (D89). A
-   * mission that asks for no design goal starts at one star and never changes it, so its panel
-   * says the notice without a rating instead of a mark that means nothing.
+   * D132 and R3-002: the stars belong to the design of the mission — a design goal, a cap of
+   * material, or both — as they belong to a project (D89). A mission that asks for neither starts
+   * at one star and never changes it, so its panel says the notice without a rating instead of a
+   * mark that means nothing. A mission that only caps the material does carry a rating: the cap is
+   * what the third star is about (D129), so the mark and the notice with stars are shown.
    */
-  const withStars = mission.designGoals.length > 0;
+  const withStars = mission.designGoals.length > 0 || mission.materialLimit !== undefined;
   /** The design zone: the design goals, the cap of material, or both (S139). */
   const withDesign = withStars || mission.materialLimit !== undefined;
 

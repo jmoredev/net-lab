@@ -340,6 +340,40 @@ describe('a mission with goals of «buen diseño» (S139)', () => {
     await user.click(screen.getByRole('button', { name: ES['action.deleteDevice'] }));
     expect(within(missionRegion()).getByText(stars(3))).toBeTruthy();
   });
+
+  // R3-002: the cap of material is the third star even when the mission asks for no design goal,
+  // so the panel shows the mark and says the notice with its stars, as `missionStars` rates it.
+  it('shows the stars of a mission that only caps the material (R3-002)', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openCase(
+      user,
+      missionCase({
+        goals: [{ kind: 'online', deviceId: laptopId }],
+        designGoals: [],
+        materialLimit: { switch: 0, repeater: 0 },
+        lockedIds: [],
+      }),
+    );
+
+    const stars = (count: number): string => ES['levels.starsLabel'].replace('{stars}', String(count));
+    // Nothing is met yet, so the mission is worth nothing — and the mark is still there.
+    expect(within(missionRegion()).getByText(stars(0))).toBeTruthy();
+
+    // The goal is met and the cap is respected: three stars, said by the mark and by the notice.
+    await joinWifi(user);
+    expect(within(missionRegion()).getByText(stars(3))).toBeTruthy();
+    expect(within(missionRegion()).getByRole('status').textContent).toBe(
+      ES['mission.doneStars'].replace('{stars}', stars(3)),
+    );
+
+    // A switch over a cap of none costs the third star, with no design goal in sight.
+    await user.click(screen.getByRole('button', { name: ES['kind.switch'] }));
+    expect(within(missionRegion()).getByText(stars(2))).toBeTruthy();
+    expect(within(missionRegion()).getByRole('status').textContent).toBe(
+      ES['mission.doneStars'].replace('{stars}', stars(2)),
+    );
+  });
 });
 
 /* ------------------------------------------------------------------------------------

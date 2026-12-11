@@ -527,13 +527,22 @@ function NetLab() {
       )}
 
       {/* Sharing the case is what fills the panel above: the case it reports back is stored
-          and shown (D32, T5) and comes back prefilled the next time the dialog opens. */}
+          and shown (D32, T5) and comes back prefilled the next time the dialog opens. Since D133
+          the case carries its mission too, and the teacher's own app keeps the one it just
+          exported: the devices of the lab on screen are what its stars count as handed over. */}
       <ExportDialog
         open={exportOpen}
         lab={state.lab}
         initialMeta={storedCase.meta}
+        initialMission={storedCase.mission}
         onClose={() => setExportOpen(false)}
-        onExported={(meta) => setStoredCase({ ...storedCase, meta })}
+        onExported={(meta, mission) =>
+          setStoredCase({
+            meta,
+            mission,
+            startingIds: state.lab.devices.map((device) => device.id),
+          })
+        }
       />
 
       {/* Importing is all or nothing (S56): the case arrives decoded, `load` replaces the

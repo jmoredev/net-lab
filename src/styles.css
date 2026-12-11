@@ -352,6 +352,111 @@ body {
   color: var(--state-offline);
 }
 
+/* The export dialog grew four sections of a teacher's mission (S137–S139, D133), so it is a
+   little wider and its body scrolls on a 14-inch laptop instead of pushing the actions out. */
+.dialog--export {
+  width: min(620px, calc(100vw - 32px));
+}
+
+/* A note of the mission sections: why a section is off, or which goals could not be carried. */
+.dialog__note {
+  margin: 8px 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* One section of the mission: the objectives, «Buen diseño», «Equipos fijos» y «Material». */
+.mission-builder {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.mission-builder__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.mission-builder__hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+/* The three (or four) controls of the builder on one row, wrapping on a narrow screen. */
+.mission-builder__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.mission-builder__field {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+
+.mission-builder__add,
+.mission-builder__remove {
+  padding: 6px 12px;
+  font-size: 0.875rem;
+}
+
+/* The list of the goals already built: one goal per row, with its «Quitar» on the right. */
+.mission-builder__list {
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.mission-builder__item {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 4px 6px 4px 10px;
+}
+
+.mission-builder__note {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--state-offline);
+}
+
+.mission-builder__cap {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+/* One checkbox per device of the case (S139). */
+.mission-builder__checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+
+/* The two numbers of the cap of material, side by side (S139). */
+.mission-builder__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.mission-builder__count {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
 /* D61: the titles of the palette, of the panel and of the level band leave the 12 px capitals
    behind and read as a sentence at 1rem. */
 .zone__title {

@@ -5,6 +5,7 @@
  * literal left in a component is a bug and a key missing from a dictionary fails to compile.
  */
 
+import type { MissionGoalKind } from '../domain/mission';
 import type { CaseMessageCode, DiagnosticMessageCode, DomainMessageCode } from '../domain/types';
 
 export type Lang = 'es' | 'en';
@@ -29,6 +30,34 @@ export type UiKey =
   | 'mission.panelTitle'
   | 'mission.done'
   | 'mission.doneStars'
+  // The teacher's side (S137–S139, D133, D134): the four sections of the export dialog, the two
+  // controls of the builder, its two actions and the notes that explain a limit.
+  | 'mission.goalsTitle'
+  | 'mission.goalsHint'
+  | 'mission.designTitle'
+  | 'mission.designHint'
+  | 'mission.lockedTitle'
+  | 'mission.lockedHint'
+  | 'mission.materialTitle'
+  | 'mission.materialHint'
+  | 'mission.materialSwitch'
+  | 'mission.materialRepeater'
+  | 'mission.fieldKind'
+  | 'mission.fieldDevice'
+  | 'mission.fieldBand'
+  | 'mission.fieldName'
+  | 'mission.add'
+  | 'mission.remove'
+  | 'mission.cap'
+  | 'mission.needGoal'
+  | 'mission.noEligible'
+  | 'mission.duplicate'
+  // D133: a goal whose device the lab no longer has is dropped when the dialog is refilled, in the
+  // singular and in the plural, like the notice of the removed cables (D127).
+  | 'mission.droppedOne'
+  | 'mission.droppedMany'
+  // The five kinds of S138, named after the goal kind that answers them.
+  | `mission.kind.${MissionGoalKind}`
   | 'header.clearLab'
   | 'header.shareCase'
   | 'header.importCase'

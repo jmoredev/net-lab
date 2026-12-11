@@ -18,14 +18,14 @@ La WiFi llega hasta donde llega: cada emisor dibuja en el lienzo sus dos círcul
 
 La primera vez que se abre la aplicación aparece una bienvenida que explica qué es Net-Lab en tres pasos y ofrece el primer desafío; se recuerda en el navegador, no vuelve a salir y nunca se abre encima de un enlace de caso. La barra superior deja una sola acción principal, `Desafíos`, con `Deshacer` y `Rehacer` al lado y el resto —`Diccionario de redes`, `Cómo funciona`, `Cargar ejemplo`, `Vaciar laboratorio`, `Abrir caso` y `Compartir caso`— dentro de `Más opciones`, un menú que se abre con Enter o Espacio, se recorre con las flechas y se cierra con Escape. El diccionario reúne en un solo diálogo todas las analogías del panel, con la temática de correos y las ventajas y desventajas de cada banda, cada concepto plegado y en el idioma en pantalla. Los objetivos de cada nivel se leen como pasos numerados, con su palabra visible («Conseguido», «Estás aquí» en el primero que queda, «Pendiente» en el resto) y una línea de qué se practica en ese nivel, tanto en la franja como en su tarjeta. La franja es compacta y plegable, y usa todo el ancho de la ventana (véase *El panel del nivel*).
 
-**Estado:** en construcción sobre una especificación cerrada. Dominio y UI funcionando, con 1117 tests en verde.
+**Estado:** en construcción sobre una especificación cerrada. Dominio y UI funcionando, con 1389 tests en verde.
 
 ## Uso en el aula
 
 ```
 pnpm install
 pnpm dev        # laboratorio en http://localhost:5173
-pnpm test       # 1117 tests: dominio, estado de UI, animación, casos y niveles
+pnpm test       # 1389 tests: dominio, estado de UI, animación, casos y niveles
 pnpm build      # estático listo para publicar
 ```
 
@@ -100,6 +100,22 @@ Dónde está cada toma y qué habitación se queda sin ella:
 Las tomas, como las paredes, son del laboratorio: se guardan en este navegador, viajan en el caso exportado y se conservan al deshacer y rehacer. Solo las traen las cinco casas; los diecisiete desafíos clásicos y el modo libre no las tienen, así que en ellos la regla no se aplica y todo sigue exactamente como estaba.
 
 Un laboratorio de una casa guardado con una versión anterior a las tomas se abre con las tomas de su casa: se reconocen por sus paredes, se quitan solo los cables que la regla no permite —la fibra incluida— y el aviso del lienzo dice cuántos se han quitado («Se han quitado 2 cables que no pueden pasar entre habitaciones sin toma»). Todo lo demás —equipos, posiciones, direcciones, nombres y el resto de los cables— se conserva, el laboratorio actualizado se vuelve a guardar, y a la segunda carga ya no hay nada que quitar ni que avisar.
+
+## Misiones: un caso con objetivos
+
+Un caso puede llevar, además del laboratorio y el enunciado, los objetivos que el alumnado tiene que cumplir: los mismos que un nivel, comprobados solos. No hace falta tocar el laboratorio para añadirlos; se añaden al exportar.
+
+**Cómo se añaden.** Con el laboratorio montado, `Más opciones` → `Compartir caso`. Debajo de título, consigna y autor está la sección **Objetivos**: se elige el tipo —«Llega a Internet», «Navega por cable», «Navega por WiFi en una banda», «Navega con IP manual» o «Tiene un nombre concreto»—, se elige el equipo y, si el tipo lo pide, la banda o el nombre que tiene que llevar el equipo, y se pulsa `Añadir`. La lista de debajo enseña cada objetivo con la misma frase que leerá el alumnado («Portátil-1 llega a Internet»), y cada uno se quita con su `Quitar`. El desplegable de equipos solo ofrece los que pueden cumplir ese objetivo: para un objetivo de cable, los equipos con puerto Ethernet; para uno de WiFi, los que tienen radio; y para un nombre, cualquiera menos el nodo Internet. Se admiten doce objetivos, y el mismo objetivo no se puede repetir.
+
+**Los extras.** Los tres son opcionales y solo viajan si hay al menos un objetivo; sin objetivos, el caso se exporta exactamente como antes y las secciones dicen que hace falta uno.
+
+- **Buen diseño (opcional)**: el mismo constructor, hasta seis objetivos de diseño, que son los que dan de una a tres estrellas, como en las casas de «Proyectos».
+- **Equipos fijos**: una casilla por equipo. Lo que se marca no se puede mover ni borrar, como los equipos de un proyecto: solo configurar.
+- **Material (opcional)**: cuántos switches y cuántos repetidores admite el caso. Los dos vacíos significan que no hay límite; si se rellena uno solo, del otro no se admite ninguno.
+
+**Volver a exportar.** Al compartir un caso que ya lleva misión, el diálogo aparece relleno con ella —objetivos, buen diseño, equipos fijos y material—, así que corregirla es editar lo que ya hay. Si alguno de esos objetivos hablaba de un equipo que el laboratorio ya no tiene, el diálogo lo deja fuera y lo dice, en vez de exportar un caso que no se puede abrir.
+
+**Lo que ve el alumnado.** Al abrir el caso, encima del lienzo aparece el panel de la misión con el título, la consigna y el autor, la lista de objetivos con su progreso («2/4 objetivos») y la frase de cada uno, los objetivos de buen diseño y la línea de material. Los equipos fijos llevan su candado y el material se cuenta como en las casas. Cuando se cumplen todos los objetivos, el panel avisa «¡Misión cumplida!» y, si el caso tiene buen diseño, dice las estrellas conseguidas.
 
 ## Publicación
 
