@@ -109,10 +109,10 @@ Más reglas:
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 — Dominio: `Mission`, el bloque `mision` del caso (leer, escribir, validar, rutas de error), las reglas de D131 y las estrellas generalizadas | S136, S138, S139, S141, D128, D129, D131 | worker + revisión escalada | — |
-| T2 — Alumno: `caseStorage` con misión, estado de misión en `App`, panel de misión con progreso, diseño, estrellas, material, aviso y candados | S139–S141, D130, D132, D134 | worker + revisión escalada | — |
-| T3 — Docente: constructor de objetivos en el diálogo de exportar, extras y reexportar con la misión cargada | S137–S139, S141, D133, D134 | worker | — |
-| T4 — Navegador (el docente exporta, el alumno abre y la cumple) y README | S136–S141 | inline | — |
+| T1 — Dominio: `Mission`, el bloque `mision` del caso (leer, escribir, validar, rutas de error), las reglas de D131 y las estrellas generalizadas | S136, S138, S139, S141, D128, D129, D131 | worker + revisión escalada | 40b2217, 8083e85 |
+| T2 — Alumno: `caseStorage` con misión, estado de misión en `App`, panel de misión con progreso, diseño, estrellas, material, aviso y candados | S139–S141, D130, D132, D134 | worker + revisión escalada | 762a378, 8083e85 |
+| T3 — Docente: constructor de objetivos en el diálogo de exportar, extras y reexportar con la misión cargada | S137–S139, S141, D133, D134 | worker | 14ca2b3 |
+| T4 — Navegador (el docente exporta, el alumno abre y la cumple) y README | S136–S141 | inline | inline (browse) |
 
 ## Log
 
@@ -154,3 +154,19 @@ Más reglas:
   - El validador dirigido la aceptó y la revisión quedó **aprobada y reconocida**.
 - Aviso que no bloquea, para T3: R3-002, una misión con límite de material pero sin objetivos de diseño no muestra sus estrellas.
 - 1370 tests.
+
+**L5 — T3 (`14ca2b3`) y T4.**
+- T3:
+  - `MissionBuilder.tsx` es el constructor compartido de objetivos y de buen diseño. El diálogo tiene además las secciones de equipos fijos y material.
+  - Con cero objetivos, los extras se ven desactivados con una nota y el caso sale igual que hoy, byte a byte.
+  - Al volver a exportar, el diálogo viene relleno. Los objetivos de equipos que ya no están se quitan, con una nota.
+  - Corregido R3-002: hay estrellas también cuando solo hay límite de material.
+  - README: sección «Misiones».
+  - 1389 tests.
+- T4 se comprobó en el navegador con `browse` (Brave del usuario):
+  - El docente rellenó dos objetivos, uno de diseño, el router fijo y el material (0 switches, 1 repetidor). El enlace se decodificó y trae `mision` = `{objetivos: [online d1, wired-online d3], diseno: [wired-online d1], material: {switch: 0, repetidor: 1}, fijos: [0]}`.
+  - El alumno abrió el enlace en otra pestaña, aceptó el `confirm` y vio el panel con «0/2 objetivos». Al conectar la fibra pasó a «1/2» y el objetivo de diseño se cumplió. El router lleva candado.
+  - Se revisó la captura de pantalla.
+  - Funcionó también la regla de duplicados («Ese objetivo ya está en la lista.»).
+- Hallazgo: el constructor deja poner objetivos imposibles según las tomas de pared. En el laboratorio de la prueba (la casa 18 en modo libre), «Portátil-1 navega por cable» no se puede cumplir, porque su dormitorio no tiene toma. Queda como posible mejora.
+- La evaluación de RDD (`8083e85..`) no pide revisión.
