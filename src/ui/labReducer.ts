@@ -25,6 +25,7 @@ import type {
   Point,
   PortRef,
 } from '../domain/types';
+import type { NoticeMessageCode } from '../i18n/types';
 
 /** Steps of undo kept in `past`: labs are small, but a classroom machine is not infinite (S81). */
 const HISTORY_LIMIT = 100;
@@ -92,8 +93,12 @@ export interface LabState {
   hoveredId: string | null;
   /** Last user-facing failure, in the exact wording of the specification. */
   message: string | null;
-  /** The same failure as a code, so the banner can be rendered in either language. */
-  messageCode: DomainMessageCode | null;
+  /**
+   * The same failure as a code, so the banner can be rendered in either language. From D127 on it
+   * also carries the one notice of the load, which is not a failure but is said in the same banner
+   * of the canvas (`NoticeMessageCode`).
+   */
+  messageCode: DomainMessageCode | NoticeMessageCode | null;
   messageParams?: MessageParams;
   /**
    * The last failure raised by an action of the panel, which the panel renders in the block of

@@ -21,6 +21,10 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'header.moreOptions': 'More options',
   'header.menuHowItWorks': 'How it works',
   'banner.dismiss': 'Dismiss',
+  // D127 and S135: the notice of a house saved before the sockets, when the cable that cannot pass
+  // between rooms has been removed. Singular and plural, with the count in the second one.
+  'banner.cablesRemovedOne': '1 cable was removed because it cannot pass between rooms without a wall socket.',
+  'banner.cablesRemovedMany': '{count} cables were removed because they cannot pass between rooms without a wall socket.',
   'confirm.loadExample': 'Load the example? Every device and cable in the lab will be removed.',
   'confirm.clearLab': 'Clear the lab? Every device and cable will be removed.',
 

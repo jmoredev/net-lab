@@ -25,6 +25,10 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'header.moreOptions': 'Más opciones',
   'header.menuHowItWorks': 'Cómo funciona',
   'banner.dismiss': 'Descartar',
+  // D127 y S135: el aviso de una casa guardada antes de las tomas, cuando el cable que no puede
+  // pasar entre habitaciones se ha quitado. En singular y en plural, con el recuento en el segundo.
+  'banner.cablesRemovedOne': 'Se ha quitado 1 cable que no puede pasar entre habitaciones sin toma.',
+  'banner.cablesRemovedMany': 'Se han quitado {count} cables que no pueden pasar entre habitaciones sin toma.',
   'confirm.loadExample': '¿Seguro que quieres cargar el ejemplo? Se quitarán todos los dispositivos y sus cables.',
   'confirm.clearLab': '¿Seguro que quieres vaciar el laboratorio? Se quitarán todos los dispositivos y sus cables.',
 

@@ -99,6 +99,8 @@ Dónde está cada toma y qué habitación se queda sin ella:
 
 Las tomas, como las paredes, son del laboratorio: se guardan en este navegador, viajan en el caso exportado y se conservan al deshacer y rehacer. Solo las traen las cinco casas; los diecisiete desafíos clásicos y el modo libre no las tienen, así que en ellos la regla no se aplica y todo sigue exactamente como estaba.
 
+Un laboratorio de una casa guardado con una versión anterior a las tomas se abre con las tomas de su casa: se reconocen por sus paredes, se quitan solo los cables que la regla no permite —la fibra incluida— y el aviso del lienzo dice cuántos se han quitado («Se han quitado 2 cables que no pueden pasar entre habitaciones sin toma»). Todo lo demás —equipos, posiciones, direcciones, nombres y el resto de los cables— se conserva, el laboratorio actualizado se vuelve a guardar, y a la segunda carga ya no hay nada que quitar ni que avisar.
+
 ## Publicación
 
 La web de este proyecto es estática y está destinada a publicarse en <https://jmoredev.github.io/net-lab/> desde la rama `main`. El flujo de trabajo [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) es el que la publica: instala las dependencias, pasa los tests, compila y sube `dist/` a GitHub Pages.

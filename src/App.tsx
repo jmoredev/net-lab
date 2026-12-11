@@ -5,7 +5,8 @@ import { getDevice } from './domain/lab';
 import { levelsIn, lockedDeviceIds, type Level, type Stars } from './domain/levels';
 import { findHops } from './domain/path';
 import { LanguageProvider, useI18n } from './i18n/LanguageProvider';
-import { deviceNames, resolveStoredMessage } from './i18n';
+import { deviceNames, resolveStoredMessage, translate } from './i18n';
+import type { NoticeMessageCode } from './i18n/types';
 import type { Travel } from './ui/animation';
 import { caseFailureText } from './ui/caseMessage';
 import { CasePanel } from './ui/components/CasePanel';
@@ -21,7 +22,7 @@ import { DevicePanel, type SendProblem } from './ui/components/DevicePanel';
 import { LabCanvas } from './ui/components/LabCanvas';
 import { LanguageSwitch } from './ui/components/LanguageSwitch';
 import { floorPlanOf } from './ui/floorPlans';
-import { initialLabState, labReducer, labStateWith } from './ui/labReducer';
+import { initialLabState, labReducer, labStateWith, type LabState } from './ui/labReducer';
 import { needsReplaceConfirmation } from './ui/labComparison';
 import { withRoomName } from './ui/roomNames';
 import {
@@ -34,14 +35,35 @@ import {
 } from './ui/levelProgress';
 import { makeQuizGate, reasonHidden } from './ui/quiz';
 import { clearFragment, readCaseFromHash, type StartupCase } from './ui/startup';
-import { clearLab, loadLab, saveLab } from './ui/storage';
+import { clearLab, loadStartupLab, saveLab } from './ui/storage';
 import { useStoredCase } from './ui/useStoredCase';
 import { markWelcomeSeen, shouldShowWelcome } from './ui/welcome';
 
-/** The stored lab of S31 when it is still valid, the empty start of S24 otherwise. */
-function initialState() {
-  const stored = loadLab();
-  return stored === null ? initialLabState() : labStateWith(stored);
+/**
+ * The stored lab of S31 when it is still valid, the empty start of S24 otherwise.
+ *
+ * A house saved before the sockets opens with its rooms, its sockets and the cables the rule of
+ * D120 allows (S135, D127). When the upgrade had to remove one of them, the banner of the canvas
+ * says how many, once: it is the message of the load, so it travels in `message` and `messageCode`
+ * as every other sentence of the banner does (S38), with the Spanish text as the fallback the
+ * reducer keeps. The lab itself was already written back by the load, so a reload says nothing.
+ */
+function initialState(): LabState {
+  const stored = loadStartupLab();
+  if (stored === null) return initialLabState();
+
+  const opened = labStateWith(stored.lab);
+  if (stored.removedCables === 0) return opened;
+
+  const code: NoticeMessageCode =
+    stored.removedCables === 1 ? 'banner.cablesRemovedOne' : 'banner.cablesRemovedMany';
+  const params = { count: stored.removedCables };
+  return {
+    ...opened,
+    message: translate('es', code, params),
+    messageCode: code,
+    messageParams: params,
+  };
 }
 
 /**
