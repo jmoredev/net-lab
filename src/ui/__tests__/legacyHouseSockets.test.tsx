@@ -12,8 +12,9 @@
  * canvas, and the payload the browser ends up holding.
  */
 import { cleanup, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
+import { encodeCase } from '../../domain/case';
 import { INTERNET_ID, addDevice, connectCable, createLab, type Lab } from '../../domain/lab';
 import { levelsIn, type Level, type LevelId } from '../../domain/levels';
 import type { Device, DeviceKind, PortRef } from '../../domain/types';
@@ -173,6 +174,29 @@ describe('a house saved before the sockets opens with its plan (S135, D127)', ()
     expect(second.querySelector('.banner')).toBeNull();
     // One upgrade, one payload: the second load writes the very same text.
     expect(stored()).toBe(afterUpgrade);
+  });
+
+  // R3-001 of review-a107043b2a120c45: a link that carries a case decides first, so the stored
+  // house is not upgraded, rewritten or announced behind a case the student may still accept.
+  it('leaves the stored house alone while a link brings a case, and upgrades it on the next open', () => {
+    const raw = store(house19BeforeSockets());
+    const encoded = encodeCase({ meta: null, lab: freeLab() });
+    if (!encoded.ok) throw new Error('expected the case to encode');
+    window.location.hash = `#c=${encoded.payload}`;
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+
+    const declined = renderApp();
+
+    expect(confirm).toHaveBeenCalledTimes(1);
+    expect(bannerText(declined)).toBeUndefined();
+    expect(stored()).toBe(raw);
+    confirm.mockRestore();
+    cleanup();
+
+    const reopened = renderApp();
+
+    expect(bannerText(reopened)).toBe('Se ha quitado 1 cable que no puede pasar entre habitaciones sin toma.');
+    expect(stored()).not.toBe(raw);
   });
 
   it('says the plural with the count of the cables it removed', () => {

@@ -35,7 +35,7 @@ import {
 } from './ui/levelProgress';
 import { makeQuizGate, reasonHidden } from './ui/quiz';
 import { clearFragment, readCaseFromHash, type StartupCase } from './ui/startup';
-import { clearLab, loadStartupLab, saveLab } from './ui/storage';
+import { clearLab, loadLab, loadStartupLab, saveLab } from './ui/storage';
 import { useStoredCase } from './ui/useStoredCase';
 import { markWelcomeSeen, shouldShowWelcome } from './ui/welcome';
 
@@ -47,8 +47,17 @@ import { markWelcomeSeen, shouldShowWelcome } from './ui/welcome';
  * says how many, once: it is the message of the load, so it travels in `message` and `messageCode`
  * as every other sentence of the banner does (S38), with the Spanish text as the fallback the
  * reducer keeps. The lab itself was already written back by the load, so a reload says nothing.
+ *
+ * A link that carries a case decides first (S58, D31): while it is pending the stored lab is only
+ * read, never upgraded, rewritten or announced — the student may still accept the case, and a
+ * declined case leaves the house to be upgraded, with its notice, the next time it opens.
  */
 function initialState(): LabState {
+  if (typeof window !== 'undefined' && readCaseFromHash(window.location.hash) !== null) {
+    const kept = loadLab();
+    return kept === null ? initialLabState() : labStateWith(kept);
+  }
+
   const stored = loadStartupLab();
   if (stored === null) return initialLabState();
 
