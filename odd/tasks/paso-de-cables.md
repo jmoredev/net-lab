@@ -109,3 +109,21 @@ La parte del cable que se queda "oculta" (que va por la pared,techo o suelo, es 
 - Los cables se dibujan en `LabCanvas.tsx` 627–686 (`cableEnds` en 1256) y la animación usa `routeSegments` (`animation.ts:50`).
 - Para guardar se sigue el patrón de las paredes (`labSchema`, `case.ts`, `labComparison.ts`).
 - Hay soluciones por cable que cruzan de habitación en las casas 18 (la TV, como objetivo de diseño), 19 (PC-1 y PC-2 al router) y 20 (el switch y los cinco ordenadores). Las casas 21 y 22 cablean dentro del salón.
+
+**L4 — T1, el dominio (`d1d5297` y `340f2cc`).**
+- Lo que añade:
+  - `Lab.rooms?` y `Lab.sockets?`, con `MAX_ROOMS` 32, `MAX_SOCKETS` 64 y `SOCKET_WALL_TOLERANCE` 12.
+  - `src/domain/rooms.ts`: `roomOf`, `deviceRoom`, `nearestSocket`, `missingSocketBetween` y `OUTSIDE_ROOMS`.
+  - `src/domain/cableRoute.ts`: `cableWaypoints`.
+  - La regla en `connectCable`, como último rechazo, y `moveDeviceChecked`.
+  - El guardado (`habitaciones` y `tomas` en los casos) y `labComparison`.
+- El parámetro `room` del mensaje es el id de la habitación, o `outside-rooms`, así que la interfaz tiene que traducirlo a su nombre (T2).
+- Verificador (ítems 1 y 3): pass, sin bloqueantes.
+  - Con un laboratorio sin habitaciones, los resultados son idénticos byte a byte a los de la base: 24 laboratorios, 24 casos y 2581 `connectCable`.
+  - «should-fix»: el validador aceptaba un cable cargado que la regla rechaza. Se arregló en `340f2cc` (`checkCableRoutes` en `labSchema`). Un caso editado a mano ya no carga, y el escritor de casos también lo rechaza.
+- Revisión nativa escalada (`review-b059a43a84554750`, riesgo, legibilidad y fiabilidad): **aprobada y reconocida**. Avisos que no bloquean y que van con T3:
+  - R2-001: `checkCableRoutes` construye un `Lab` con `as unknown as Lab`.
+  - R2-002: un comentario del helper `house` en `cableSockets.test.ts:74` no coincide con lo que hace.
+  - R2-003: `roomsRuleExtra.test.ts:68` reutiliza los ids de otra casa.
+  - R3-001: `socketOnWall` acepta una toma en el centro de una habitación muy pequeña (de 2 × 12 o menos).
+- 1180 tests y `tsc` limpio.
