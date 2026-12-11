@@ -29,6 +29,10 @@ Dormitorio (sin toma) → solo WiFi
 
 **S131 — Las casas que ya existen.** «Tomas donde hacen falta, y alguna sin toma (Recomendado)». Descripción aceptada: «Pongo tomas para que sus soluciones por cable sigan funcionando, y dejo sin toma alguna habitación con equipos de cable, para que la regla se note.»
 
+**S132 — El cable de la fibra también pasa por la canaleta.** Literal del usuario: «Pero algo no se está haciendo, si yo conecto dos elementos, el cable va recto entre ellos, no sentra por la canaleta correspondiente y sale por la otra parte». Pasó en «el primer royecto de todos de los desafios» (la casa 18) al conectar «El router con Internet».
+
+**S133 — Las tomas, bien visibles.** Literal del usuario: «Por otro lado las tomas de pared hay que destacarlas de alguna forma para que se vean claramente que existen, me han costado encontrarlas». Opción elegida: «Placa más grande y de color (Recomendado)». Descripción aceptada: «Un enchufe de red bien visible, de color naranja, con borde y el icono de la conexión.»
+
 ## Decisiones
 
 **D117 — Las habitaciones y las tomas viajan con el laboratorio.** Se sigue el patrón de las paredes (D101):
@@ -46,7 +50,7 @@ Dormitorio (sin toma) → solo WiFi
 - Deshacer y rehacer los conservan sin hacer nada, porque guardan el `Lab` entero.
 
 **D119 — La habitación de un punto.** Hay una función de dominio que devuelve la habitación que contiene un punto: para un equipo, el centro de su caja.
-- El nodo Internet está fuera de la regla: la fibra entra a la casa por su cuenta, así que el cable WAN del router a Internet siempre se permite.
+- El nodo Internet está fuera de la casa. Desde L7, el cable de la fibra (router ↔ Internet) también pasa por una toma: la habitación del equipo que se conecta a Internet necesita una toma; si no la tiene, se rechaza con `cable-no-socket` y {room} es esa habitación. En un laboratorio sin habitaciones nada cambia.
 - Fuera de todas las habitaciones cuenta como un espacio más sin toma.
 
 **D120 — La regla (S127, S129, S130).** `connectCable` rechaza un cable entre dos equipos de habitaciones distintas si alguna de las dos no tiene toma.
@@ -61,9 +65,10 @@ Dormitorio (sin toma) → solo WiFi
 - Misma habitación, o sin habitaciones: puerto → puerto, como hoy.
 - Habitaciones distintas: puerto A → toma de A → toma de B → puerto B. En cada habitación se usa la toma más cercana al equipo, y el desempate es determinista.
 - El tramo de toma a toma es el oculto.
+- Cable a Internet en un laboratorio con habitaciones (L7): puerto del equipo → su toma → Internet. El tramo de la toma a Internet es el oculto: va por la pared y sale de la casa.
 
 **D123 — Cómo se dibuja (S128).**
-- Las tomas se dibujan como una placa pequeña sobre la pared.
+- Las tomas se dibujan como una placa bien visible sobre la pared (L7, S133): más grande y de color naranja, con borde y el icono de un conector de red.
 - Los tramos visibles del cable siguen siendo líneas sólidas. El tramo oculto es discontinuo y translúcido (`stroke-dasharray` y `opacity` en CSS).
 - La zona de clic, la selección, el botón de borrar (en el punto medio del recorrido), la vista previa al arrastrar y la animación del paquete (S23) siguen el recorrido completo.
 
@@ -93,6 +98,7 @@ T1 se hace en un commit propio, con verificador independiente y revisión nativa
 | T2 — Interfaz: tomas en el lienzo, cable en polilínea con el tramo oculto discontinuo y translúcido, clic y borrado, vista previa, animación del paquete y rechazo en el panel | S128, D122, D123 | worker (worktree) | 9606100, 9d95df1 |
 | T3 — Casas 18–22: habitaciones y tomas, test de coincidencia con el plano, soluciones y estrellas, una habitación sin toma por casa, README | S129–S131, D117, D124 | worker (worktree) | 5d4cab5 (merge cae425f) |
 | T4 — Comprobación en el navegador | S127–S131 | inline (el verificador no arrancó, L6) | — |
+| T5 — L7: la fibra pasa por la toma de la habitación del router; tomas naranjas, más grandes y con icono; README | S132, S133, D119, D122, D123 | worker | — |
 
 ## Log
 
@@ -161,3 +167,11 @@ La parte del cable que se queda "oculta" (que va por la pared,techo o suelo, es 
 - No se comprobó en el navegador:
   - la animación del paquete (la cubren los tests);
   - el arrastre de un equipo hacia una habitación sin toma, que se frena en el borde con el aviso en pleno arrastre.
+
+**L7 — El usuario lo prueba en local.**
+- Informe: «Pero algo no se está haciendo, si yo conecto dos elementos, el cable va recto entre ellos, no sentra por la canaleta correspondiente y sale por la otra parte».
+- Dónde: «Ha pasado con el primer royecto de todos de los desafios».
+- Qué conectó: «El router con Internet».
+- Causa: D119 dejaba el cable de la fibra fuera de la regla, así que iba recto. Se cambian D119, D122 y D123 (S132).
+- Pide también: «las tomas de pared hay que destacarlas de alguna forma para que se vean claramente que existen, me han costado encontrarlas». Elige «Placa más grande y de color (Recomendado)» (S133).
+- Hallazgo aparte, reproducido en el navegador: un laboratorio de una casa guardado por la versión anterior (sin `rooms` ni `sockets`) se recarga sin tomas y con cables rectos. Al recargar, la app abre el laboratorio guardado como laboratorio libre (`activeLevelId` vale `null`), así que se comporta igual que el laboratorio libre. No se arregla en T5; se le comenta al usuario.
