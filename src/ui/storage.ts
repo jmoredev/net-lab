@@ -77,22 +77,20 @@ export interface StartupLab {
 export function loadStartupLab(storage?: Storage): StartupLab | null {
   const target = resolveStorage(storage);
   if (target === null) return null;
-  // Still never throws: a browser that refuses to be written keeps the lab it had, upgraded or
-  // not, and the startup is not the place to lose one.
-  try {
-    const opened = readStoredLab(target);
-    if (opened === null) return null;
 
-    // The example of an earlier version is never a house of the old format: it has no walls, so the
-    // upgrade of a house never has anything to say about it.
-    const upgraded = upgradeHousePlan(opened);
-    if (upgraded === null) return { lab: opened, removedCables: 0 };
+  // Never throws, and never loses the lab it read: `readStoredLab` and `saveLab` swallow what the
+  // browser throws, and the upgrade is pure. A browser that refuses the write-back still opens
+  // the upgraded house; its stored text simply stays the old one until the next save (R1-001).
+  const opened = readStoredLab(target);
+  if (opened === null) return null;
 
-    saveLab(upgraded.lab, target);
-    return { lab: upgraded.lab, removedCables: upgraded.removedCables };
-  } catch {
-    return null;
-  }
+  // The example of an earlier version is never a house of the old format: it has no walls, so the
+  // upgrade of a house never has anything to say about it.
+  const upgraded = upgradeHousePlan(opened);
+  if (upgraded === null) return { lab: opened, removedCables: 0 };
+
+  saveLab(upgraded.lab, target);
+  return { lab: upgraded.lab, removedCables: upgraded.removedCables };
 }
 
 export function saveLab(lab: Lab, storage?: Storage): void {
