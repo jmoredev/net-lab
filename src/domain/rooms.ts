@@ -1,4 +1,4 @@
-import { DEVICE_BOX, type Device, type Lab, type Point, type Room, type WallSocket } from './types';
+import { DEVICE_BOX, type Device, type Point, type Room, type WallSocket } from './types';
 
 /**
  * Where the devices of a house are, and when a cable may cross from one room to another
@@ -11,19 +11,29 @@ import { DEVICE_BOX, type Device, type Lab, type Point, type Room, type WallSock
  */
 
 /**
+ * The part of a lab these functions read (R2-001): the rooms and the sockets of its plan, and
+ * nothing else. A `Lab` is one of these, but so is the plan the validator has just read, so nobody
+ * has to build a lab-shaped object — or cast one — only to ask which room a cable may cross.
+ */
+export interface LabPlan {
+  rooms?: Room[];
+  sockets?: WallSocket[];
+}
+
+/**
  * The space that is outside every room (D119). It counts as one more room with no socket, so two
  * devices that are both outside share one space and anything else needs a socket it cannot have.
  */
 export const OUTSIDE_ROOMS = 'outside-rooms';
 
 /** The rooms of a lab, in the order of the lab; none when it has no plan of its own (D117). */
-export function roomsOf(lab: Lab): Room[] {
-  return lab.rooms ?? [];
+export function roomsOf(plan: LabPlan): Room[] {
+  return plan.rooms ?? [];
 }
 
 /** The sockets of a lab, in the order of the lab; none when it has no plan of its own (D117). */
-export function socketsOf(lab: Lab): WallSocket[] {
-  return lab.sockets ?? [];
+export function socketsOf(plan: LabPlan): WallSocket[] {
+  return plan.sockets ?? [];
 }
 
 /**
@@ -40,23 +50,23 @@ export function deviceCentre(device: Device): Point {
  * Two rooms of a plan do not overlap — there is a wall between them — so the first one in the
  * order of the lab is the answer if a hand-written plan ever made them share a point.
  */
-export function roomOf(lab: Lab, point: Point): Room | undefined {
-  return roomsOf(lab).find((room) => holds(room, point));
+export function roomOf(plan: LabPlan, point: Point): Room | undefined {
+  return roomsOf(plan).find((room) => holds(room, point));
 }
 
 /** The room of a device, read from the centre of its box (D119); `undefined` outside all rooms. */
-export function deviceRoom(lab: Lab, device: Device): Room | undefined {
-  return roomOf(lab, deviceCentre(device));
+export function deviceRoom(plan: LabPlan, device: Device): Room | undefined {
+  return roomOf(plan, deviceCentre(device));
 }
 
 /** The id of the space a point is in: the id of its room, or `OUTSIDE_ROOMS` (D119). */
-export function spaceOf(lab: Lab, point: Point): string {
-  return roomOf(lab, point)?.id ?? OUTSIDE_ROOMS;
+export function spaceOf(plan: LabPlan, point: Point): string {
+  return roomOf(plan, point)?.id ?? OUTSIDE_ROOMS;
 }
 
 /** The sockets of one room, in the order of the lab. */
-export function roomSockets(lab: Lab, roomId: string): WallSocket[] {
-  return socketsOf(lab).filter((socket) => socket.roomId === roomId);
+export function roomSockets(plan: LabPlan, roomId: string): WallSocket[] {
+  return socketsOf(plan).filter((socket) => socket.roomId === roomId);
 }
 
 /**
@@ -64,11 +74,11 @@ export function roomSockets(lab: Lab, roomId: string): WallSocket[] {
  * two of them are exactly as near (D122). Deterministic on purpose, so the drawing of a cable
  * never changes because a list was written in another order.
  */
-export function nearestSocket(lab: Lab, roomId: string, point: Point): WallSocket | undefined {
+export function nearestSocket(plan: LabPlan, roomId: string, point: Point): WallSocket | undefined {
   let best: WallSocket | undefined;
   let bestDistance = Number.POSITIVE_INFINITY;
 
-  for (const socket of roomSockets(lab, roomId)) {
+  for (const socket of roomSockets(plan, roomId)) {
     const distance = Math.hypot(socket.x - point.x, socket.y - point.y);
     if (distance < bestDistance || (distance === bestDistance && best !== undefined && socket.id < best.id)) {
       best = socket;
@@ -112,20 +122,23 @@ export function socketOnWall(room: Room, point: Point, tolerance: number): boole
  *
  * The Internet node is exempt (D119): the fibre enters the house on its own, so the WAN cable of
  * the router is never a cable between rooms.
+ *
+ * It reads the plan only, so the validator can ask it about the rooms and the sockets it has just
+ * read, with no lab around them (R2-001).
  */
-export function missingSocketBetween(lab: Lab, a: Device, b: Device): string | null {
-  if (roomsOf(lab).length === 0) return null;
+export function missingSocketBetween(plan: LabPlan, a: Device, b: Device): string | null {
+  if (roomsOf(plan).length === 0) return null;
   if (a.kind === 'internet' || b.kind === 'internet') return null;
 
-  const roomA = deviceRoom(lab, a);
-  const roomB = deviceRoom(lab, b);
+  const roomA = deviceRoom(plan, a);
+  const roomB = deviceRoom(plan, b);
   if (roomA?.id === roomB?.id) return null;
 
   const spaceA = roomA?.id ?? OUTSIDE_ROOMS;
-  if (roomA === undefined || roomSockets(lab, spaceA).length === 0) return spaceA;
+  if (roomA === undefined || roomSockets(plan, spaceA).length === 0) return spaceA;
 
   const spaceB = roomB?.id ?? OUTSIDE_ROOMS;
-  if (roomB === undefined || roomSockets(lab, spaceB).length === 0) return spaceB;
+  if (roomB === undefined || roomSockets(plan, spaceB).length === 0) return spaceB;
 
   return null;
 }

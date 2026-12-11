@@ -1,11 +1,12 @@
 import { INTERNET_ID, dhcpRangeProblemFor } from './lab';
-import { missingSocketBetween, socketOnWall } from './rooms';
+import { missingSocketBetween, socketOnWall, type LabPlan } from './rooms';
 import { isHostIp, isIpv4, networkOf } from './subnet';
 import {
   CAPABILITIES,
   MAX_ROOMS,
   MAX_SOCKETS,
   MAX_WALLS,
+  MIN_ROOM_SIDE,
   SOCKET_WALL_TOLERANCE,
   WALL_BOUNDS,
   type Device,
@@ -368,8 +369,8 @@ function readWall(value: unknown, path: string): Wall | LabProblem {
 
 /**
  * The rooms of a plan (D118): absent, which is every lab that has no plan, or a list of at most
- * `MAX_ROOMS` rectangles inside the canvas with a size greater than 0 and an id of their own.
- * Anything else is not a lab, exactly like any other invalid field.
+ * `MAX_ROOMS` rectangles inside the canvas, each one wider and taller than `MIN_ROOM_SIDE`, with an
+ * id of their own. Anything else is not a lab, exactly like any other invalid field.
  */
 function readRooms(value: unknown): Room[] | undefined | LabProblem {
   if (value === undefined) return undefined;
@@ -399,6 +400,10 @@ function readRoom(value: unknown, path: string): Room | LabProblem {
   // A room with no area is not a room: nothing can stand in it.
   if (!isPositive(width)) return problem(`${path}.rect.width`);
   if (!isPositive(height)) return problem(`${path}.rect.height`);
+  // R3-001: nor is one so narrow that its whole floor lies within the tolerance of a wall, which
+  // would make `socketOnWall` read the middle of the room as a wall and accept a socket there.
+  if (width < MIN_ROOM_SIDE) return problem(`${path}.rect.width`);
+  if (height < MIN_ROOM_SIDE) return problem(`${path}.rect.height`);
   // And a room that hangs off the canvas is not part of the plan.
   if (x + width > WALL_BOUNDS.width) return problem(`${path}.rect.width`);
   if (y + height > WALL_BOUNDS.height) return problem(`${path}.rect.height`);
@@ -462,7 +467,9 @@ function checkCableRoutes(
   sockets: WallSocket[] | undefined,
 ): true | LabProblem {
   if (rooms === undefined || rooms.length === 0) return true;
-  const plan = { devices, links: [], rooms, sockets: sockets ?? [] } as unknown as Lab;
+  // The plan of the lab, as the rule of D120 reads it: the rooms, their sockets and nothing else
+  // (R2-001). No device list, no links and no cast: `missingSocketBetween` asks the plan only.
+  const plan: LabPlan = { rooms, sockets: sockets ?? [] };
   const byId = new Map(devices.map((device) => [device.id, device]));
   for (const [index, link] of links.entries()) {
     const a = byId.get(link.a.deviceId);

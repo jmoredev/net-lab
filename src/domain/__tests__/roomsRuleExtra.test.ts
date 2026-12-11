@@ -68,7 +68,10 @@ describe('the rule of D120, pinned', () => {
     // The writer refuses it too, so the payload is hand-edited: the cable is encoded with both
     // sockets and then the socket of the office is removed, as someone editing the file would.
     expect(encodeCase({ meta: null, lab: half }).ok).toBe(false);
-    const both = withCable(house([SALON, OFICINA], [T_SALON, T_OFICINA]).lab, router, printer);
+    // A second house, with the ids of its own devices: `house` builds its lab from scratch, so
+    // reusing the ids of the one above would be a coincidence of the counter, not a fixture.
+    const bothHouse = house([SALON, OFICINA], [T_SALON, T_OFICINA]);
+    const both = withCable(bothHouse.lab, bothHouse.router, bothHouse.printer);
     const encoded = encodeCase({ meta: null, lab: both });
     expect(encoded.ok).toBe(true);
     if (!encoded.ok) return;
