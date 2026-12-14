@@ -33,8 +33,8 @@ Estado: el usuario aprobó S143–S147 (L1–L2). D139 en adelante son decisione
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
 | T1 — Dominio: bloque opcional `entrega` en el caso (escribir, leer, validar) y origen del caso guardado | S144, S147, D139, D140 | inline, test primero; verify independiente (pass); revisión nativa aprobada tras una corrección (R3-001) | df5b4d3, 3a3887b |
-| T2 — UI: diálogo de entrega, menú según origen, «Editar como misión nueva», panel «Entrega de X», i18n | S144–S148, D141, D142 | inline, test primero | (este commit) |
-| T3 — README y verificación en navegador | S143–S148 | inline | — |
+| T2 — UI: diálogo de entrega, menú según origen, «Editar como misión nueva», panel «Entrega de X», i18n | S144–S148, D141, D142 | inline, test primero; assess medio, revisión no debida | 1dcd4cb |
+| T3 — README y verificación (build; navegador pendiente: sin herramienta de navegador en esta sesión) | S143–S148 | inline | (commit de docs) |
 
 ## Log
 
@@ -43,3 +43,5 @@ Estado: el usuario aprobó S143–S147 (L1–L2). D139 en adelante son decisione
 **L2** — Respuestas del usuario a la propuesta: modo «Por origen del caso (recibido vs propio)»; integridad «Solo UX: ocultar campos»; alcance «Sí, como feature trackeada».
 
 **L3** — Riesgo: item 3 (cambia el formato del payload y del caso guardado que ya consumen los links compartidos); `entrega` es opcional para mantener los links viejos.
+
+**L4** — Evidencia: `npx vitest run` 108 archivos / 1437 tests en verde; `npx tsc --noEmit` y `npm run build` limpios. T1 con verify independiente (pass) y revisión nativa aprobada tras corregir R3-001 (aviso informativo: el nombre del alumno queda en localStorage, como `autor`). T2: assess medio, revisión no debida. Cambio de comportamiento pedido: reexportar una misión importada pasa por «Editar como misión nueva» (`exportMission.test.tsx` actualizado). Queda pendiente la prueba manual en navegador.
