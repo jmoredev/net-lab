@@ -365,6 +365,26 @@ body {
   color: var(--text-muted);
 }
 
+/* D142: the brief of a received mission in the hand-in dialog, to read and never to edit. */
+.dialog__summary {
+  margin: 12px 0;
+}
+
+.dialog__summary-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.dialog__summary-brief {
+  margin: 4px 0 0;
+}
+
+/* S147: whose solution the mission on screen is. */
+.goals__submission {
+  margin: 4px 0 0;
+  font-weight: 600;
+}
+
 /* One section of the mission: the objectives, «Buen diseño», «Equipos fijos» y «Material». */
 .mission-builder {
   display: flex;

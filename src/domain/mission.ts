@@ -145,10 +145,13 @@ export function missionStars(mission: Mission, lab: Lab, startingIds: readonly s
 /**
  * What the rule of the wall sockets says about one goal of a mission (S142, D137).
  *
- * `ok` is a goal the lab can satisfy; `needs-move` a goal that is only satisfiable if the student
- * moves a device; `impossible` a goal nothing can satisfy with the devices the teacher fixed. The
- * last two carry the id of the room — or `OUTSIDE_ROOMS` — that has no wall socket, and the dialog
- * turns it into a name with `roomName` (D120, D44).
+ * `ok` means «the wall-socket rule has no objection», which is not the same as «a goal the lab can
+ * satisfy»: it is also the answer when the rule has nothing to judge at all, as it does in a lab
+ * with no rooms, in a lab with no router or no Internet node, and in a goal whose device the lab
+ * does not have. `needs-move` is a goal the rule refuses but a move of a device could still fix;
+ * `impossible` a goal it refuses with every device involved fixed. The last two carry the id of the
+ * room — or `OUTSIDE_ROOMS` — that has no wall socket, and the dialog turns it into a name with
+ * `roomName` (D120, D44).
  */
 export type GoalFeasibility =
   | { status: 'ok' }
@@ -171,6 +174,8 @@ const FEASIBLE: GoalFeasibility = { status: 'ok' };
  * - Every goal that reaches the Internet needs the router's room to have a socket, because the
  *   fibre enters the house by the socket of that room (S132). The question is asked with
  *   `missingSocketBetween` and the Internet node, so the rule of the fibre has one source only.
+ *   Only the router answers for that socket: no move of the goal device can put a socket in another
+ *   room, so a fixed router is what makes such a goal impossible (R3-001).
  * - `wired-online`, and `online` or `manual-online` on a device whose kind has no radio, also need
  *   the cable between the device and the router: either both stand in the same room, or both rooms
  *   have a socket (D120). The radio of the device on screen is not read: what the rule asks about is
@@ -178,10 +183,13 @@ const FEASIBLE: GoalFeasibility = { status: 'ok' };
  *   goal never asks for that cable, and the coverage of the WiFi is not checked either: with
  *   repeaters almost anything has a fix (D137).
  *
- * A goal that fails is `impossible` when every device involved — the one of the goal and the router —
- * is in `lockedIds`, and `needs-move` otherwise, because the student could move the one that is
- * free. The room of the answer is the one `missingSocketBetween` blames, so the sentence of the
- * dialog names the wall that is missing and not just the goal.
+ * A goal that fails is `impossible` when every device the failure involves is in `lockedIds`, and
+ * `needs-move` otherwise, because the student could move the one that is free. Which devices those
+ * are depends on what failed: the missing socket of the fibre is the socket of the router's room, so
+ * only the router is involved and a fixed router is already `impossible`, while the cable of the
+ * device to the router involves both ends (R3-001). The room of the answer is the one
+ * `missingSocketBetween` blames, so the sentence of the dialog names the wall that is missing and
+ * not just the goal.
  */
 export function goalFeasibility(
   goal: MissionGoal,
@@ -198,9 +206,11 @@ export function goalFeasibility(
   const internet = getDevice(lab, INTERNET_ID);
   if (router === undefined || internet === undefined) return FEASIBLE;
 
-  // S132: the fibre enters the house by the socket of the room of the router.
+  // S132: the fibre enters the house by the socket of the room of the router, and no move of the
+  // goal device can put a socket there: only the router is involved, so a fixed router is enough
+  // (R3-001).
   const fibre = missingSocketBetween(lab, router, internet);
-  if (fibre !== null) return verdict(fibre, [device.id, router.id], lockedIds);
+  if (fibre !== null) return verdict(fibre, [router.id], lockedIds);
 
   if (!needsCableToRouter(goal, device)) return FEASIBLE;
 

@@ -64,6 +64,8 @@ export type UiKey =
   | `mission.kind.${MissionGoalKind}`
   | 'header.clearLab'
   | 'header.shareCase'
+  | 'header.submitSolution'
+  | 'header.editAsMission'
   | 'header.importCase'
   // The bar of the artboard 05 (D56): the rest of the actions live behind one menu, which is
   // opened by its own name and lists «Cómo funciona» among its options (D55).
@@ -79,6 +81,12 @@ export type UiKey =
   | 'confirm.clearLab'
   // Export dialog (S50–S52).
   | 'export.title'
+  // S145 and D142: the dialog a student hands a received mission in with.
+  | 'submit.title'
+  | 'submit.hint'
+  | 'submit.fieldStudent'
+  | 'submit.needName'
+  | 'submit.panelBy'
   | 'export.hint'
   | 'export.fieldTitle'
   | 'export.fieldBrief'

@@ -4,7 +4,6 @@ import {
   MAX_CASE_BRIEF,
   MAX_CASE_TITLE,
   encodeCase,
-  type CaseFailure,
   type CaseMeta,
 } from '../../domain/case';
 import type { Lab } from '../../domain/lab';
@@ -17,10 +16,8 @@ import {
   type MissionGoal,
 } from '../../domain/mission';
 import { useI18n } from '../../i18n/LanguageProvider';
-import type { MessageKey, MessageParams } from '../../i18n/types';
-import { caseFileName, caseLink } from '../caseLink';
-import { copyText } from '../clipboard';
-import { downloadText } from '../download';
+import { caseFileName } from '../caseLink';
+import { CaseShareActions } from './CaseShareActions';
 import { MissionBuilder } from './MissionBuilder';
 
 export interface ExportDialogProps {
@@ -45,11 +42,6 @@ export interface ExportDialogProps {
 
 /** The three fields start empty and are replaced by the case in force every time the dialog opens. */
 const EMPTY_META: CaseMeta = { titulo: '', consigna: '', autor: '' };
-
-const MIME_JSON = 'application/json';
-
-/** What the last action did, so the status line can say it and a screen reader can read it. */
-type Status = { kind: 'copied' } | { kind: 'manual' } | { kind: 'downloaded'; file: string };
 
 /**
  * The export dialog (S49–S52, S63): the case of the lab on screen, as a link or as a file.
@@ -80,9 +72,7 @@ export function ExportDialog({
   const { t } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
-  const linkRef = useRef<HTMLTextAreaElement>(null);
   const [fields, setFields] = useState<CaseMeta>(() => initialMeta ?? EMPTY_META);
-  const [status, setStatus] = useState<Status | null>(null);
   /** The four extras of S139, as the teacher has them on screen right now. */
   const [goals, setGoals] = useState<MissionGoal[]>([]);
   const [designGoals, setDesignGoals] = useState<MissionGoal[]>([]);
@@ -100,8 +90,6 @@ export function ExportDialog({
     const dialog = dialogRef.current;
     if (dialog === null) return;
 
-    // A stamp is about the link that was on screen; reopening never shows a stale one (S52).
-    setStatus(null);
     // Nor does a draft that was never shared survive a visit: reopening starts from the case
     // in force, which is what D32 promises to whoever exports it again.
     setFields(initialMeta ?? EMPTY_META);
@@ -150,69 +138,42 @@ export function ExportDialog({
   const encoded = useMemo(() => encodeCase({ meta, lab, mission }), [meta, lab, mission]);
 
   /**
-   * Editing a field invalidates the last status: the link on screen is no longer the one that was
-   * copied or downloaded, so the stamp would describe something that is not in the clipboard (S52).
-   * The mission is one more field of the same form and ages the stamp the same way.
+   * Editing a field changes the link on screen, and the shared actions drop their stamp with it:
+   * the link that was copied or downloaded is not the one on screen any more (S52). The mission is
+   * one more field of the same form and ages the stamp the same way.
    */
   function edit(field: keyof CaseMeta, value: string): void {
     setFields((current) => ({ ...current, [field]: value }));
-    setStatus(null);
   }
 
   function editGoals(next: MissionGoal[]): void {
     setGoals(next);
-    setStatus(null);
   }
 
   function editDesignGoals(next: MissionGoal[]): void {
     setDesignGoals(next);
-    setStatus(null);
   }
 
   function toggleLocked(deviceId: string, locked: boolean): void {
     setLockedIds((current) =>
       locked ? [...current, deviceId] : current.filter((id) => id !== deviceId),
     );
-    setStatus(null);
   }
 
-  // Same origin and path the app is served from, never a hardcoded base (S43, S50).
-  const base = useMemo<{ origin: string; pathname: string }>(
-    () =>
-      typeof window === 'undefined'
-        ? { origin: '', pathname: '' }
-        : { origin: window.location.origin, pathname: window.location.pathname },
-    [],
+  // R2-002: the link, the copy, the download and the status line are the shared ones of a case.
+  // This dialog says which case it has, what it reports back and how the file is called.
+  const actions = (
+    <CaseShareActions
+      payload={encoded.ok ? encoded.payload : null}
+      json={encoded.ok ? encoded.json : null}
+      failure={encoded.ok ? null : encoded.failure}
+      fileName={() => caseFileName(meta?.titulo ?? '', new Date())}
+      linkId="export-link"
+      enabled={encoded.ok}
+      onShared={() => onExported(meta, mission)}
+      onClose={onClose}
+    />
   );
-  const link = encoded.ok ? caseLink(encoded.payload, base.origin, base.pathname) : '';
-
-  async function copy(): Promise<void> {
-    if (!encoded.ok) return;
-    // The case is shared as soon as the student asks for it, even if the clipboard refuses:
-    // the text is on screen and the panel above the canvas is what D32 promises (S49).
-    onExported(meta, mission);
-    if (await copyText(link)) {
-      setStatus({ kind: 'copied' });
-      return;
-    }
-    // Selecting copies nothing: the text stays selected and the message says Ctrl+C (S52).
-    linkRef.current?.select();
-    setStatus({ kind: 'manual' });
-  }
-
-  function download(): void {
-    if (!encoded.ok) return;
-    onExported(meta, mission);
-    // The file carries the indented JSON document, never the base64 code of the link (S50): a
-    // `.json` must open in an editor, be correctable by hand and go back in through the analyser.
-    // The link keeps the compact form, because there every byte costs a URL character.
-    const file = caseFileName(meta?.titulo ?? '', new Date());
-    downloadText(file, encoded.json, MIME_JSON);
-    setStatus({ kind: 'downloaded', file });
-  }
-
-  // An encoding failure wins over any earlier message: it is why both actions are disabled.
-  const message = encoded.ok ? statusText(t, status) : failureText(t, encoded.failure);
 
   if (!open) return null;
 
@@ -352,7 +313,6 @@ export function ExportDialog({
               disabled={goals.length === 0}
               onChange={(event) => {
                 setSwitches(readCount(event.target.value));
-                setStatus(null);
               }}
             />
           </label>
@@ -369,49 +329,18 @@ export function ExportDialog({
               disabled={goals.length === 0}
               onChange={(event) => {
                 setRepeaters(readCount(event.target.value));
-                setStatus(null);
               }}
             />
           </label>
         </div>
       </section>
 
-      <label className="field" htmlFor="export-link">
-        <span className="field__label">{t('export.linkLabel')}</span>
-        <textarea
-          id="export-link"
-          ref={linkRef}
-          className="field__input dialog__link"
-          readOnly
-          rows={3}
-          value={link}
-        />
-      </label>
-
-      <div className="dialog__actions">
-        <button type="button" className="button" disabled={!encoded.ok} onClick={() => void copy()}>
-          {t('export.actionCopy')}
-        </button>
-        <button type="button" className="button" disabled={!encoded.ok} onClick={download}>
-          {t('export.actionDownload')}
-        </button>
-        <button type="button" className="button" onClick={onClose}>
-          {t('dialog.close')}
-        </button>
-      </div>
-
-      <p
-        className={encoded.ok ? 'dialog__status' : 'dialog__status dialog__status--error'}
-        role="status"
-      >
-        {message}
-      </p>
+      {/* S49–S52, R2-002: the link, the two actions and the stamp, shared with the delivery
+          dialog so the clipboard fallback and the messages can only be fixed once. */}
+      {actions}
     </dialog>
   );
 }
-
-/** The bound `t` of the provider, so the helpers below cannot reach another language. */
-type Translate = (key: MessageKey, params?: MessageParams) => string;
 
 /** What the dialog is refilled with when it opens: the mission in force, read against the lab. */
 interface Prefilled {
@@ -484,19 +413,4 @@ function readCount(raw: string): string {
 /** A whitespace-only field says nothing, exactly like an empty one. */
 function hasContent(meta: CaseMeta): boolean {
   return meta.titulo.trim() !== '' || meta.consigna.trim() !== '' || meta.autor.trim() !== '';
-}
-
-/** The failure of `encodeCase` in the language on screen, never a raw message (S57). */
-function failureText(t: Translate, { code, params, detail }: CaseFailure): string {
-  if (detail === undefined) return t(code, params);
-  // A cable failure reuses the sentence the domain already knows how to say (S57, D33), so the
-  // student reads exactly what they would get by trying that cable in the app.
-  return t(code, { ...params, detalle: t(detail.code, detail.params) });
-}
-
-function statusText(t: Translate, status: Status | null): string {
-  if (status === null) return '';
-  if (status.kind === 'copied') return t('export.copied');
-  if (status.kind === 'manual') return t('export.copyManual');
-  return t('export.downloaded', { file: status.file });
 }

@@ -61,6 +61,8 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'mission.kind.device-named': 'Tiene un nombre concreto',
   'header.clearLab': 'Vaciar laboratorio',
   'header.shareCase': 'Compartir caso',
+  'header.submitSolution': 'Entregar solución',
+  'header.editAsMission': 'Editar como misión nueva',
   'header.importCase': 'Abrir caso',
   // La barra del artboard 05 (D56): el resto de acciones vive detrás de este menú.
   'header.moreOptions': 'Más opciones',
@@ -75,6 +77,12 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
 
   // Export dialog (S50–S52)
   'export.title': 'Compartir el caso',
+  'submit.title': 'Entregar solución',
+  'submit.hint':
+    'Comparte tu solución con el docente. La misión viaja tal cual: desde aquí no se puede cambiar.',
+  'submit.fieldStudent': 'Tu nombre',
+  'submit.needName': 'Escribe tu nombre para entregar la solución.',
+  'submit.panelBy': 'Entrega de {student}',
   'export.hint':
     'Copia el enlace o descarga el fichero. Los tres campos son opcionales: si los dejas vacíos, se comparte solo el laboratorio.',
   'export.fieldTitle': 'Título',

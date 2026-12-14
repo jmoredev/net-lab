@@ -40,6 +40,7 @@ const idOf = (lab: Lab, name: string): string => {
 };
 
 const BEDROOM = ES['room.dormitorio'];
+const HALL = ES['room.entrada'];
 
 /** The sentence of a warning, with the room already written by `roomName` (D120, D137). */
 function warning(template: string, room: string): string {
@@ -172,6 +173,30 @@ describe('the warning of an impossible goal (S142, D137)', () => {
     // Unmarking a device gives the student a move back, and the note says so again.
     await user.click(screen.getByRole('checkbox', { name: 'Portátil-1' }));
     expect(noteOf(item()).textContent).toBe(warning(ES['mission.needsMove'], BEDROOM));
+  });
+
+  it('judges the fibre by the router alone, because a free laptop adds no socket', async () => {
+    const user = userEvent.setup();
+    // A case whose plan has no socket in the hall: the fibre has no way in except the router's move.
+    const house = flat();
+    const bare: Lab = {
+      ...house,
+      sockets: (house.sockets ?? []).filter((socket) => socket.roomId !== 'hall'),
+    };
+    renderDialog({ source: bare });
+
+    await addGoal(user, { kind: 'online', device: 'Portátil-1' }, { lab: bare });
+    const item = (): HTMLElement =>
+      goalItem(builder(), goalSentence(ES['levels.goalOnline'], { name: 'Portátil-1' }));
+
+    // The laptop free and the router fixed: moving the laptop cannot give the hall its socket, so
+    // the goal is already impossible however the laptop stands (R3-001).
+    await user.click(screen.getByRole('checkbox', { name: 'Router' }));
+    expect(noteOf(item()).textContent).toBe(warning(ES['mission.impossible'], HALL));
+
+    // With the router free the student can move it, so the goal needs a move and no more.
+    await user.click(screen.getByRole('checkbox', { name: 'Router' }));
+    expect(noteOf(item()).textContent).toBe(warning(ES['mission.needsMove'], HALL));
   });
 
   it('leaves a goal that the lab can satisfy without a note', async () => {

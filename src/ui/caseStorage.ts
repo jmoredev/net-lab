@@ -1,8 +1,10 @@
 import {
   readCaseMeta,
   readStoredMission,
+  readSubmission,
   writeStoredMission,
   type CaseMeta,
+  type Submission,
 } from '../domain/case';
 import type { Lab } from '../domain/lab';
 import type { Mission } from '../domain/mission';
@@ -29,6 +31,21 @@ export interface StoredCase {
   meta: CaseMeta | null;
   mission: Mission | null;
   startingIds: string[];
+  /**
+   * Where the mission on screen came from (S144, D140): `received` when it was opened from a link
+   * or a file, which turns «Compartir caso» into «Entregar solución». Absent means `own`, which is
+   * every case stored before this field existed and every case exported from the editor.
+   */
+  origin?: CaseOrigin;
+  /** The student who handed the mission in (S147, D140); absent when nobody did. */
+  submission?: Submission | null;
+}
+
+export type CaseOrigin = 'own' | 'received';
+
+/** Whether the stored case is a mission the student received, so sharing it hands it in (D141). */
+export function isReceivedMission(value: StoredCase): boolean {
+  return value.mission !== null && value.origin === 'received';
 }
 
 /** A stored case with nothing in it: the free editor, or a level being played (D132). */
@@ -44,11 +61,22 @@ export function serializeCase(value: StoredCase): string {
   const mission = value.mission;
   if (mission === null) return JSON.stringify({ version: VERSION, caso: value.meta });
 
+  // D140: the origin and the submission only travel on top of a mission — the early return above
+  // keeps them out of a case with none — and only when they say something. A submission is only a
+  // thing a received mission has (R2-001): an own case that carries one writes no `entrega`, so a
+  // stored case can never say a student handed in the case of the teacher. A submission the reader
+  // would drop (a blank name, one over the cap) is not written either.
+  const received = value.origin === 'received';
+  const submission =
+    received && value.submission ? readSubmission({ alumno: value.submission.student }) : null;
+
   return JSON.stringify({
     version: VERSION,
     ...(value.meta === null ? {} : { caso: value.meta }),
     mision: writeStoredMission(mission),
     ...(value.startingIds.length === 0 ? {} : { equipos: value.startingIds }),
+    ...(received ? { origen: 'recibido' } : {}),
+    ...(submission === null ? {} : { entrega: { alumno: submission.student } }),
   });
 }
 
@@ -82,7 +110,17 @@ export function parseCase(raw: string | null | undefined, lab: Lab): StoredCase 
   const mission = readStoredMission(payload.mision, lab);
   if (meta === null && mission === null) return null;
 
-  return { meta, mission, startingIds: readStartingIds(payload.equipos, mission) };
+  const stored: StoredCase = { meta, mission, startingIds: readStartingIds(payload.equipos, mission) };
+  if (mission === null) return stored;
+
+  // D140 and R2-001: the origin and the submission only exist on top of a mission, and a submission
+  // only on a received one — a stored `entrega` with no `origen: "recibido"` is dropped. Anything
+  // unreadable is dropped too, and the case still loads, like a mission that cannot be read.
+  const received = payload.origen === 'recibido';
+  if (received) stored.origin = 'received';
+  const submission = received ? readSubmission(payload.entrega) : null;
+  if (submission !== null) stored.submission = submission;
+  return stored;
 }
 
 export function loadCase(lab: Lab, storage?: Storage): StoredCase | null {

@@ -1,4 +1,4 @@
-import type { CaseMeta } from '../../domain/case';
+import type { CaseMeta, Submission } from '../../domain/case';
 import type { Lab } from '../../domain/lab';
 import { evaluateGoals, isLevelComplete } from '../../domain/levels';
 import { missionStars, type Mission } from '../../domain/mission';
@@ -19,6 +19,8 @@ export interface MissionPanelProps {
    * (D129): a switch the teacher gave away is not material the student brought.
    */
   startingIds: readonly string[];
+  /** The student who handed this mission in, when it is a submission (S147, D142). */
+  submission?: Submission | null;
 }
 
 /**
@@ -35,7 +37,7 @@ export interface MissionPanelProps {
  * The stars are the ones of the moment and are never stored (S141): a mission has no best mark, so
  * undoing a cable lowers the rating as it would in a house.
  */
-export function MissionPanel({ meta, mission, lab, startingIds }: MissionPanelProps) {
+export function MissionPanel({ meta, mission, lab, startingIds, submission = null }: MissionPanelProps) {
   const { t } = useI18n();
 
   /** The mandatory goals answered against the lab on screen, and the progress they give (S69). */
@@ -64,6 +66,11 @@ export function MissionPanel({ meta, mission, lab, startingIds }: MissionPanelPr
       {/* The brief of the case: title, consigna and author, which are user data and never
           translated (S45, S62). */}
       {meta === null ? null : <CasePanel meta={meta} />}
+
+      {/* S147: whose solution this is, which is user data like the author of the case. */}
+      {submission === null ? null : (
+        <p className="goals__submission">{t('submit.panelBy', { student: submission.student })}</p>
+      )}
 
       {/* The row of the band: the progress of the mandatory goals and the rating, which stays in
           the row while the body is folded, exactly as in a level (D95). */}

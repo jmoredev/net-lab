@@ -13,6 +13,8 @@ import { caseFailureText } from './ui/caseMessage';
 import { CasePanel } from './ui/components/CasePanel';
 import { DictionaryDialog } from './ui/components/DictionaryDialog';
 import { ExportDialog } from './ui/components/ExportDialog';
+import { SubmitDialog } from './ui/components/SubmitDialog';
+import { isReceivedMission } from './ui/caseStorage';
 import { GoalsPanel } from './ui/components/GoalsPanel';
 import { ImportDialog } from './ui/components/ImportDialog';
 import { LevelsDialog } from './ui/components/LevelsDialog';
@@ -126,6 +128,8 @@ function NetLab() {
   const [storedCase, setStoredCase] = useStoredCase(state.lab);
   /** The export dialog of S50 is open: a native `<dialog>`, so no library and no portal (S63). */
   const [exportOpen, setExportOpen] = useState(false);
+  /** D142: the dialog a student hands a received mission in with. */
+  const [submitOpen, setSubmitOpen] = useState(false);
   /** The import dialog of S53 opens on the lab on screen, which it may replace (S55, S56). */
   const [importOpen, setImportOpen] = useState(false);
   /** What a `#c=` link carried when the app started, and why it was refused when it was (S58). */
@@ -232,8 +236,21 @@ function NetLab() {
       meta: data.meta,
       mission: data.mission,
       startingIds: data.lab.devices.map((device) => device.id),
+      // S144 and D141: a link and a file are the only doors of this function, so the case they
+      // bring is received — which is what turns sharing a mission into handing it in.
+      origin: 'received',
+      submission: data.submission,
     });
   }
+
+  /** D141: «Editar como misión nueva» — the case becomes the teacher's own and opens the editor. */
+  function editAsMission(): void {
+    setStoredCase({ ...storedCase, origin: 'own', submission: null });
+    setExportOpen(true);
+  }
+
+  /** D141: a received mission is handed in; any other case is shared as before. */
+  const receivedMission = isReceivedMission(storedCase);
 
   /**
    * D100: every door that puts a new lab on screen tells the canvas, which goes back to
@@ -458,7 +475,8 @@ function NetLab() {
             onLoadExample={loadExample}
             onClearLab={resetLab}
             onImportCase={() => setImportOpen(true)}
-            onShareCase={() => setExportOpen(true)}
+            onShareCase={() => (receivedMission ? setSubmitOpen(true) : setExportOpen(true))}
+            onEditAsMission={receivedMission ? editAsMission : undefined}
           />
           <LanguageSwitch />
         </div>
@@ -509,6 +527,7 @@ function NetLab() {
           mission={storedCase.mission}
           lab={state.lab}
           startingIds={storedCase.startingIds}
+          submission={storedCase.submission ?? null}
         />
       )}
 
@@ -545,6 +564,21 @@ function NetLab() {
           })
         }
       />
+
+      {/* S145 and D142: handing a received mission in — the mission travels as it arrived, so the
+          dialog has no field of it; the name of the student is stored with the case. */}
+      {storedCase.mission === null ? null : (
+        <SubmitDialog
+          open={submitOpen}
+          lab={state.lab}
+          meta={storedCase.meta}
+          mission={storedCase.mission}
+          startingIds={storedCase.startingIds}
+          initialStudent={storedCase.submission?.student ?? ''}
+          onClose={() => setSubmitOpen(false)}
+          onSubmitted={(student) => setStoredCase({ ...storedCase, submission: { student } })}
+        />
+      )}
 
       {/* Importing is all or nothing (S56): the case arrives decoded, `load` replaces the
           lab atomically and the effect above stores it. The case of the file has its own
