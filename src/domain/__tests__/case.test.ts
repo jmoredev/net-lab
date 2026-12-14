@@ -708,8 +708,9 @@ describe('case codec: the indented document', () => {
     expect(documentBytes).toBeLessThanOrEqual(MAX_CASE_DOCUMENT_TEXT);
 
     // The downloaded `.json` is one of the four shapes an import accepts, and it is lossless.
-    // A decoded case always says what its mission is — `null` here — so the comparison says it too.
-    expect(decode(result.json)).toEqual({ ...value, mission: null });
+    // A decoded case always says what its mission and its submission are — `null` here (D139) — so
+    // the comparison says it too.
+    expect(decode(result.json)).toEqual({ ...value, mission: null, submission: null });
   });
 
   it('writes the document with newlines and two-space indentation (S50)', () => {

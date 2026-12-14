@@ -56,6 +56,15 @@ export interface CaseMeta {
 }
 
 /**
+ * A student's solution of a mission (S147, D139): who hands it in. The lab and the mission of the
+ * case are the solution and the task; the submission only names the student, so the teacher's app
+ * can tell a solution from a new mission when it opens the link.
+ */
+export interface Submission {
+  student: string;
+}
+
+/**
  * What a caller hands to `encodeCase` (D128): a lab, its metadata, and the mission of a teacher's
  * case. The mission is optional here because most cases carry none — a link without metadata and
  * a lab built by the student are two of them — so a caller that has no mission says nothing.
@@ -66,6 +75,8 @@ export interface CaseInput {
   lab: Lab;
   /** The mission of the case, or `null` when it asks for nothing (D128). */
   mission?: Mission | null;
+  /** The student who hands the case in (D139). Only a case with a mission may carry one. */
+  submission?: Submission | null;
 }
 
 /**
@@ -74,6 +85,7 @@ export interface CaseInput {
  */
 export interface CaseData extends CaseInput {
   mission: Mission | null;
+  submission: Submission | null;
 }
 
 export interface CaseFailure {
@@ -247,6 +259,13 @@ interface Payload {
   lab: PayloadLab;
   /** Absent in every case that asks for nothing, which is every case without a mission (D128). */
   mision?: PayloadMission;
+  /** Absent in every case that is not a student's solution of a mission (D139). */
+  entrega?: PayloadSubmission;
+}
+
+/** The `entrega` block (D139): the name of the student who hands the mission in. */
+interface PayloadSubmission {
+  alumno: string;
 }
 
 /* ------------------------------------------------------------------------------------
@@ -306,6 +325,12 @@ function toPayload(value: CaseInput): { ok: true; value: Payload } | { ok: false
     mision = built.value;
   }
 
+  // D139: a submission is written as it is; the reader that `encodeCase` runs next is the one that
+  // refuses a submission with no mission, a blank name or one over the cap.
+  const submission = value.submission ?? null;
+  const entrega: PayloadSubmission | undefined =
+    submission === null ? undefined : { alumno: submission.student };
+
   return {
     ok: true,
     value: {
@@ -320,6 +345,7 @@ function toPayload(value: CaseInput): { ok: true; value: Payload } | { ok: false
         ...(value.lab.sockets === undefined ? {} : { tomas: value.lab.sockets.map(toPayloadSocket) }),
       },
       ...(mision === undefined ? {} : { mision }),
+      ...(entrega === undefined ? {} : { entrega }),
     },
   };
 }
@@ -613,7 +639,44 @@ function readCase(value: unknown): Read<CaseData> {
   const validated = validateLab(candidate);
   if (!validated.ok) return fromIssue(validated.issue);
 
-  return { ok: true, value: { meta: meta.value, lab: validated.lab, mission: mission.value } };
+  // D139: the submission last of all, and only on top of a mission: a solution of nothing is not a
+  // case anybody wrote, so it is a broken payload and not a case with the block left out.
+  const submission = readSubmissionBlock(payload.entrega);
+  if (!submission.ok) return submission;
+  if (submission.value !== null && mission.value === null) return invalid('entrega');
+
+  return {
+    ok: true,
+    value: {
+      meta: meta.value,
+      lab: validated.lab,
+      mission: mission.value,
+      submission: submission.value,
+    },
+  };
+}
+
+/**
+ * Reads the `entrega` block of a payload (D139): absent or `null` is no submission; anything else
+ * must be an object whose `alumno` is a name that says something and fits the cap of `autor`.
+ */
+function readSubmissionBlock(value: unknown): Read<Submission | null> {
+  if (value === undefined || value === null) return { ok: true, value: null };
+  if (!isRecord(value)) return invalid('entrega');
+  const { alumno } = value;
+  if (typeof alumno !== 'string' || alumno.trim() === '' || alumno.length > MAX_CASE_AUTHOR) {
+    return invalid('entrega.alumno');
+  }
+  return { ok: true, value: { student: alumno } };
+}
+
+/**
+ * Reads a stored `entrega` block with the rules of the payload (D140), or `null` when there is none
+ * or it cannot be read: the stored case drops an unreadable submission instead of the whole case.
+ */
+export function readSubmission(value: unknown): Submission | null {
+  const result = readSubmissionBlock(value);
+  return result.ok ? result.value : null;
 }
 
 /**
