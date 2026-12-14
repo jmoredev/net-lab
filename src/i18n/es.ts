@@ -48,6 +48,11 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'mission.droppedOne': 'Se ha quitado 1 objetivo porque su equipo ya no está en el laboratorio.',
   'mission.droppedMany':
     'Se han quitado {count} objetivos porque sus equipos ya no están en el laboratorio.',
+  // S142 y D137: el aviso de un objetivo que las tomas de pared no dejan cumplir. `room` llega ya
+  // escrito con el nombre de la habitación que no tiene toma (`roomName`, D120).
+  'mission.needsMove':
+    'Solo se puede cumplir si el alumno mueve un equipo: {room} no tiene toma de pared.',
+  'mission.impossible': 'No se puede cumplir: {room} no tiene toma de pared.',
   // S138: los cinco tipos de objetivo, con el nombre que la tarjeta del diálogo enseña.
   'mission.kind.online': 'Llega a Internet',
   'mission.kind.wired-online': 'Navega por cable',

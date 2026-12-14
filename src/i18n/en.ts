@@ -44,6 +44,11 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'mission.droppedOne': '1 goal was dropped because its device is no longer in the lab.',
   'mission.droppedMany':
     '{count} goals were dropped because their devices are no longer in the lab.',
+  // S142 and D137: the warning of a goal the wall sockets do not let be met. `room` arrives already
+  // written with the name of the room without a socket (`roomName`, D120).
+  'mission.needsMove':
+    'Only possible if the student moves a device: {room} has no wall socket.',
+  'mission.impossible': 'Cannot be met: {room} has no wall socket.',
   // S138: the five goal kinds, with the name the card of the dialog shows.
   'mission.kind.online': 'Reaches the Internet',
   'mission.kind.wired-online': 'Browses over a cable',

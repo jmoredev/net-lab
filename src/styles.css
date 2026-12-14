@@ -421,6 +421,24 @@ body {
   padding: 4px 6px 4px 10px;
 }
 
+/* The sentence of a goal and, under it, the warning the tomas de pared raise (S142, D137): the
+   text keeps its column so the «Quitar» of the row does not move when a warning appears. */
+.mission-builder__goal {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* The warning of a goal the tomas de pared do not let be met (S142, D137): the amber of the
+   palette (S75), because it is a caution and not a failure of the app, and readable as a sentence
+   under the goal it belongs to. */
+.mission-builder__warning {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--level-medium);
+}
+
 .mission-builder__note {
   margin: 0;
   font-size: 0.8125rem;

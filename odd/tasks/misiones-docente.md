@@ -32,6 +32,8 @@ Objetivos
 
 **S141 — Lo que ya existe no cambia.** Un caso sin objetivos se exporta, se abre y se ve exactamente igual que hoy, y los niveles no cambian.
 
+**S142 — Avisar de los objetivos imposibles.** El usuario: «Merge hecho, haz la pendiente 1, de la mejora posible». La mejora (L5): «Que el diálogo avise si un objetivo es imposible por las tomas de pared, como un cable para un equipo en una habitación sin toma.»
+
 ## Decisiones
 
 **D128 — La misión viaja en el caso, como un bloque opcional.**
@@ -105,6 +107,21 @@ Más reglas:
 - Después T2 (el alumno) y T3 (el docente), uno detrás del otro, porque comparten `App.tsx` y los textos.
 - T4: el navegador y el README.
 
+**D137 — El aviso de un objetivo imposible (S142).** Una función pura de dominio comprueba si cada objetivo se puede cumplir según la regla de las tomas (D120 y S132 de `odd/tasks/paso-de-cables.md`). Responde `ok`, `needs-move` o `impossible`, junto con la habitación que falla:
+- Un laboratorio sin habitaciones siempre da `ok`.
+- `device-named` siempre da `ok`, porque no necesita Internet.
+- Para llegar a Internet (`online`, `wired-online`, `band-is`, `manual-online`), la habitación del router tiene que tener toma.
+- `wired-online`, y `online` o `manual-online` en un equipo sin WiFi, necesitan además el cable del equipo al router: o los dos están en el mismo espacio, o los dos espacios tienen toma.
+- Si algo falla y todos los equipos implicados (el del objetivo y el router) están fijos, es `impossible`. Si alguno no está fijo, es `needs-move`, porque el alumno podría moverlo.
+- No se comprueba la cobertura WiFi: con repetidores casi siempre tiene arreglo.
+
+En el diálogo:
+- Cada objetivo de la lista (también los de buen diseño) muestra su aviso, sin bloquear la exportación:
+  - `impossible`: «No se puede cumplir: {room} no tiene toma de pared.»
+  - `needs-move`: «Solo se puede cumplir si el alumno mueve un equipo: {room} no tiene toma de pared.»
+- El aviso se recalcula al marcar o desmarcar los equipos fijos.
+- El nombre de la habitación sale de `roomName`. Fuera de las habitaciones es «el exterior», y si no se conoce el nivel, «esa habitación».
+
 ## Tasks
 
 | ID | Specs | Ruta | Commit |
@@ -113,6 +130,7 @@ Más reglas:
 | T2 — Alumno: `caseStorage` con misión, estado de misión en `App`, panel de misión con progreso, diseño, estrellas, material, aviso y candados | S139–S141, D130, D132, D134 | worker + revisión escalada | 762a378, 8083e85 |
 | T3 — Docente: constructor de objetivos en el diálogo de exportar, extras y reexportar con la misión cargada | S137–S139, S141, D133, D134 | worker | 14ca2b3 |
 | T4 — Navegador (el docente exporta, el alumno abre y la cumple) y README | S136–S141 | inline | inline (browse) |
+| T5 — S142: aviso de objetivos imposibles o que obligan a mover un equipo, en el diálogo de compartir | S142, D137 | worker | cc40da5 |
 
 ## Log
 
@@ -170,3 +188,15 @@ Más reglas:
   - Funcionó también la regla de duplicados («Ese objetivo ya está en la lista.»).
 - Hallazgo: el constructor deja poner objetivos imposibles según las tomas de pared. En el laboratorio de la prueba (la casa 18 en modo libre), «Portátil-1 navega por cable» no se puede cumplir, porque su dormitorio no tiene toma. Queda como posible mejora.
 - La evaluación de RDD (`8083e85..`) no pide revisión.
+
+**L6 — PR #34 mergeado. El usuario: «Merge hecho, haz la pendiente 1, de la mejora posible».** Nueva rama `feat/misiones-avisos` desde `main` (`1953d36`), con S142, D137 y T5.
+
+**L7 — T5 (`cc40da5`).**
+- `goalFeasibility(goal, lab, lockedIds)` en `mission.ts` reutiliza `missingSocketBetween`, también para la fibra de S132, y no comprueba la cobertura WiFi.
+- `MissionBuilder` muestra el aviso con `role="note"` y `aria-describedby`, con el nombre de la habitación por `roomName`. Lo recalcula al cambiar los equipos fijos y nunca bloquea la exportación.
+- 1407 tests y `tsc` limpio.
+- Comprobado en el navegador con `browse`, en la casa 18 abierta como nivel, con el objetivo «Portátil-1 navega por cable»:
+  - Con solo el Router fijo: «Solo se puede cumplir si el alumno mueve un equipo: Dormitorio no tiene toma de pared.»
+  - Con el Router y Portátil-1 fijos: «No se puede cumplir: Dormitorio no tiene toma de pared.»
+  - «Smart TV-1 llega a Internet» no muestra aviso.
+  - Se revisó la captura.
