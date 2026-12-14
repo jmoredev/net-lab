@@ -61,14 +61,20 @@ export function serializeCase(value: StoredCase): string {
   const mission = value.mission;
   if (mission === null) return JSON.stringify({ version: VERSION, caso: value.meta });
 
+  // D140: the origin and the submission only travel on top of a mission — the early return above
+  // keeps them out of a case with none — and only when they say something. A submission the reader
+  // would drop (a blank name, one over the cap) is not written either.
+  const received = mission !== null && value.origin === 'received';
+  const submission =
+    mission !== null && value.submission ? readSubmission({ alumno: value.submission.student }) : null;
+
   return JSON.stringify({
     version: VERSION,
     ...(value.meta === null ? {} : { caso: value.meta }),
     mision: writeStoredMission(mission),
     ...(value.startingIds.length === 0 ? {} : { equipos: value.startingIds }),
-    // D140: both only when they say something, so an own case is written exactly as before.
-    ...(value.origin === 'received' ? { origen: 'recibido' } : {}),
-    ...(value.submission ? { entrega: { alumno: value.submission.student } } : {}),
+    ...(received ? { origen: 'recibido' } : {}),
+    ...(submission === null ? {} : { entrega: { alumno: submission.student } }),
   });
 }
 

@@ -86,6 +86,12 @@ describe('caseStorage: origin and submission (D140)', () => {
     expect(serializeCase(noMission)).toBe(JSON.stringify({ version: 1, caso: meta }));
   });
 
+  it('does not write a submission the reader would drop', () => {
+    const blank: StoredCase = { ...received, submission: { student: '   ' } };
+    expect(raw(blank).entrega).toBeUndefined();
+    expect(parseCase(serializeCase(blank), lab)).toEqual(received);
+  });
+
   it('survives a round trip through storage', () => {
     const storage = new MemoryStorage();
     saveCase(submitted, storage);
