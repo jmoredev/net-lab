@@ -134,6 +134,28 @@ describe('reaching the Internet needs a socket in the room of the router (D137, 
     }
   });
 
+  it('judges only the router when the fibre fails, because the goal adds no socket', () => {
+    const lab = withoutSocket(flat(), 'hall');
+    const router = byName(lab, 'Router');
+    const laptop = byName(lab, 'Laptop-1');
+    expect(deviceRoom(lab, router)?.id).toBe('hall');
+
+    for (const kind of ['online', 'wired-online', 'band-is', 'manual-online'] as const) {
+      const reaching = goal(kind, laptop.id);
+      // The socket missing is the one of the hall, and no move of the laptop can put it there: the
+      // goal is impossible as soon as the router cannot move, however free the laptop is.
+      expect(goalFeasibility(reaching, lab, [router.id]), `${kind}: router fixed`).toEqual({
+        status: 'impossible',
+        room: 'hall',
+      });
+      // The other way round the router is the one to move, and it is the one that carries the socket.
+      expect(goalFeasibility(reaching, lab, [laptop.id]), `${kind}: laptop fixed`).toEqual({
+        status: 'needs-move',
+        room: 'hall',
+      });
+    }
+  });
+
   it('asks only for the room of the router when the device joins the WiFi', () => {
     // The two bedrooms of the house have no socket and that is fine for a radio (D137).
     const lab = flat();

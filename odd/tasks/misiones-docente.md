@@ -112,7 +112,7 @@ Más reglas:
 - `device-named` siempre da `ok`, porque no necesita Internet.
 - Para llegar a Internet (`online`, `wired-online`, `band-is`, `manual-online`), la habitación del router tiene que tener toma.
 - `wired-online`, y `online` o `manual-online` en un equipo sin WiFi, necesitan además el cable del equipo al router: o los dos están en el mismo espacio, o los dos espacios tienen toma.
-- Si algo falla y todos los equipos implicados (el del objetivo y el router) están fijos, es `impossible`. Si alguno no está fijo, es `needs-move`, porque el alumno podría moverlo.
+- Si algo falla y todos los equipos implicados están fijos, es `impossible`. Si alguno no está fijo, es `needs-move`, porque el alumno podría moverlo. Quién está implicado depende de lo que falla: en la toma de la fibra, solo el router, porque mover el equipo del objetivo no le da toma a la habitación del router (R3-001, L7); en el cable, el equipo del objetivo y el router.
 - No se comprueba la cobertura WiFi: con repetidores casi siempre tiene arreglo.
 
 En el diálogo:
@@ -131,6 +131,7 @@ En el diálogo:
 | T3 — Docente: constructor de objetivos en el diálogo de exportar, extras y reexportar con la misión cargada | S137–S139, S141, D133, D134 | worker | 14ca2b3 |
 | T4 — Navegador (el docente exporta, el alumno abre y la cumple) y README | S136–S141 | inline | inline (browse) |
 | T5 — S142: aviso de objetivos imposibles o que obligan a mover un equipo, en el diálogo de compartir | S142, D137 | worker | cc40da5 |
+| T6 — Avisos de la revisión de rama (L7): R3-001, la rama de la fibra juzga solo si el router está fijo; R2-003, el comentario de `GoalFeasibility` dice que `ok` es «la regla de las tomas no tiene objeción» | S142, D137 | worker | (commit T6) |
 
 ## Log
 
@@ -200,3 +201,5 @@ En el diálogo:
   - Con el Router y Portátil-1 fijos: «No se puede cumplir: Dormitorio no tiene toma de pared.»
   - «Smart TV-1 llega a Internet» no muestra aviso.
   - Se revisó la captura.
+
+**L7 — Revisión nativa de la rama `feat/entregas` (lineage `review-76087cc3bfbce1c0`, aprobada con avisos informativos).** El usuario: «Arreglamos  todo antes de subir nada». Avisos de esta feature: R3-001 (`src/domain/mission.ts:204`): «The fibre check passes both the goal device and the router to `verdict`, so when the router is fixed in a room without a socket but the goal device is free, the warning says `needs-move` even though moving the goal device cannot add the router's missing socket; the goal is actually impossible. The fibre branch should judge only the router's locked state.» R2-003 (`src/domain/mission.ts:148`): «The `GoalFeasibility` comment defines `ok` as «a goal the lab can satisfy», but `goalFeasibility` returns `ok` for unjudgeable cases: no rooms, no router or Internet node, or a goal device missing from the lab. The status really means «the wall-socket rule has no objection», not «satisfiable».»
