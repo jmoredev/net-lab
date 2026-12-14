@@ -7,17 +7,22 @@
  * puts the mission on screen, the menu «Más opciones» hands it in, and the link of the dialog is
  * decoded with the public codec.
  */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { decodeCase, encodeCase, type CaseData } from '../../domain/case';
+import { deleteDevice } from '../../domain/lab';
 import type { Mission } from '../../domain/mission';
 import { ES } from '../../i18n/es';
 import { CASE_STORAGE_KEY } from '../caseStorage';
+import { downloadText } from '../download';
 import { chooseMoreOption, openMoreOptions } from './headerActions';
 import { MISSION_META, idOf, missionCase, missionLab } from './missionCase';
 import { startWithWelcomeSeen } from './storageSetup';
+
+// The download cannot be observed in jsdom (the manual checklist covers the real one).
+vi.mock('../download', () => ({ downloadText: vi.fn() }));
 
 const lab = missionLab();
 const laptopId = idOf(lab, 'Portátil-1');
@@ -35,6 +40,14 @@ function submissionCase(student: string): string {
   return encoded.payload;
 }
 
+/** Puts a fake clipboard on the instance, shadowing anything jsdom may add later. */
+function stubClipboard(writeText: (text: string) => Promise<void>): void {
+  Object.defineProperty(window.navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: vi.fn(writeText) },
+  });
+}
+
 function menuItems(): string[] {
   return screen.getAllByRole('menuitem').map((item) => item.textContent ?? '');
 }
@@ -44,6 +57,15 @@ function decodedLink(): CaseData {
   const result = decodeCase(link.split('#c=')[1] ?? '');
   if (!result.ok) throw new Error(`the link does not decode: ${result.failure.code}`);
   return result.data;
+}
+
+/** A caption of the canvas, which is an SVG `<text>` and not a paragraph (S29). */
+function canvasCaption(name: string): Element {
+  const caption = Array.from(document.querySelectorAll('svg text')).find(
+    (node) => node.textContent === name || node.textContent?.startsWith(`${name} · `) === true,
+  );
+  if (caption === undefined) throw new Error(`the canvas shows no caption ${name}`);
+  return caption;
 }
 
 async function openByImport(user: ReturnType<typeof userEvent.setup>, payload: string): Promise<void> {
@@ -61,6 +83,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
+  vi.mocked(downloadText).mockClear();
   vi.restoreAllMocks();
 });
 
@@ -152,6 +175,82 @@ describe('a received mission is handed in, not edited (S144, S145, D141, D142)',
 
     const panel = await screen.findByRole('region', { name: ES['mission.panelTitle'] });
     expect(within(panel).getByText(ES['submit.panelBy'].replace('{student}', 'Lucía'))).toBeTruthy();
+  });
+});
+
+/**
+ * The sentence the dialog owes the student (D142): the failure `encodeCase` really reports for the
+ * lab without the laptop, said through the catalogue instead of hardcoded here (S57).
+ */
+function refusedReason(): string {
+  const after = deleteDevice(lab, laptopId);
+  if (!after.ok) throw new Error(`the laptop cannot be deleted: ${after.code}`);
+  const refused = encodeCase({ meta: MISSION_META, lab: after.value, mission, submission: { student: 'Juan' } });
+  if (refused.ok) throw new Error('expected the hand-in to be refused');
+  const { code, params } = refused.failure;
+  return Object.entries(params ?? {}).reduce(
+    (text, [key, value]) => text.replace(`{${key}}`, String(value)),
+    ES[code],
+  );
+}
+
+describe('the delivery dialog shares the actions of a case (R2-002)', () => {
+  it('stamps the copy, ages it with the name, and downloads the payload as a .json', async () => {
+    const user = userEvent.setup();
+    stubClipboard(() => Promise.resolve());
+    window.location.hash = `#c=${missionCase(mission)}`;
+    render(<App />);
+    await screen.findByRole('region', { name: ES['mission.panelTitle'] });
+
+    await chooseMoreOption(user, ES['header.submitSolution']);
+    const dialog = screen.getByRole('dialog', { name: ES['submit.title'] });
+    await user.type(within(dialog).getByLabelText(ES['submit.fieldStudent']), 'Juan');
+
+    await user.click(within(dialog).getByRole('button', { name: ES['export.actionCopy'] }));
+    await waitFor(() =>
+      expect(within(dialog).getByRole('status').textContent).toBe(ES['export.copied']),
+    );
+
+    // The name travels in the link, so typing it ages the stamp the copy left (S52).
+    await user.type(within(dialog).getByLabelText(ES['submit.fieldStudent']), 'a');
+    expect(within(dialog).getByRole('status').textContent).toBe('');
+
+    await user.click(within(dialog).getByRole('button', { name: ES['export.actionDownload'] }));
+    const [file, text] = vi.mocked(downloadText).mock.calls[0];
+    // The file is the solution handed in: the student is in its name and in its `entrega` block.
+    expect(file).toMatch(/^netlab-.+juana-\d{4}-\d{2}-\d{2}\.json$/);
+    const decoded = decodeCase(text);
+    expect(decoded.ok && decoded.data.submission).toEqual({ student: 'Juana' });
+    expect(within(dialog).getByRole('status').textContent).toBe(
+      ES['export.downloaded'].replace('{file}', file),
+    );
+  });
+});
+
+describe('a lab that no longer answers the mission cannot be handed in (D142)', () => {
+  it('disables copy and download and says the reason when a goal lost its device (R3-002)', async () => {
+    const user = userEvent.setup();
+    window.location.hash = `#c=${missionCase(mission)}`;
+    render(<App />);
+    await screen.findByRole('region', { name: ES['mission.panelTitle'] });
+
+    // The student deletes the laptop the first goal names, which is not a fixed device.
+    fireEvent.click(canvasCaption('Portátil-1'));
+    await user.click(screen.getByRole('button', { name: ES['action.deleteDevice'] }));
+
+    await chooseMoreOption(user, ES['header.submitSolution']);
+    const dialog = screen.getByRole('dialog', { name: ES['submit.title'] });
+    const copy = within(dialog).getByRole('button', { name: ES['export.actionCopy'] });
+    const download = within(dialog).getByRole('button', { name: ES['export.actionDownload'] });
+
+    // The name is what the student came to write, so the reason is read with it already there.
+    await user.type(within(dialog).getByLabelText(ES['submit.fieldStudent']), 'Juan');
+    expect((copy as HTMLButtonElement).disabled).toBe(true);
+    expect((download as HTMLButtonElement).disabled).toBe(true);
+
+    // The sentence is the one the catalogue gives for the failure the codec really reports.
+    const reason = refusedReason();
+    expect(within(dialog).getByRole('status').textContent).toBe(reason);
   });
 });
 

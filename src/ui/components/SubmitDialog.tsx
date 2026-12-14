@@ -4,10 +4,8 @@ import type { Lab } from '../../domain/lab';
 import { evaluateGoals } from '../../domain/levels';
 import { missionStars, type Mission } from '../../domain/mission';
 import { useI18n } from '../../i18n/LanguageProvider';
-import { caseFileName, caseLink } from '../caseLink';
-import { copyText } from '../clipboard';
-import { downloadText } from '../download';
-import { failureText, statusText, type Status } from './ExportDialog';
+import { caseFileName } from '../caseLink';
+import { CaseShareActions } from './CaseShareActions';
 import { StarsMark } from './StarsMark';
 
 export interface SubmitDialogProps {
@@ -27,17 +25,15 @@ export interface SubmitDialogProps {
   onSubmitted: (student: string) => void;
 }
 
-const MIME_JSON = 'application/json';
-
 /**
  * The dialog a student hands a received mission in with (S145, D142): the brief to read, the
  * progress and the stars of the moment, the name of the student and the link. The mission is not a
  * field here — it travels exactly as it was received — so the dialog has none of the sections the
  * teacher builds a mission with (S143).
  *
- * The link, the copy, the download and the messages are the ones of the export dialog: a submission
- * is a case like any other, with an `entrega` block on top of its mission (D139). Without a name
- * nothing is handed in, because the teacher could not tell whose solution it is.
+ * The link, the copy, the download and the messages are the shared ones of a case (R2-002): a
+ * submission is a case like any other, with an `entrega` block on top of its mission (D139).
+ * Without a name nothing is handed in, because the teacher could not tell whose solution it is.
  */
 export function SubmitDialog({
   open,
@@ -52,15 +48,12 @@ export function SubmitDialog({
   const { t } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
-  const linkRef = useRef<HTMLTextAreaElement>(null);
   const [student, setStudent] = useState(initialStudent);
-  const [status, setStatus] = useState<Status | null>(null);
 
   useEffect(() => {
     if (!open) return;
     const dialog = dialogRef.current;
     if (dialog === null) return;
-    setStatus(null);
     setStudent(initialStudent);
     if (typeof dialog.showModal === 'function') {
       if (!dialog.open) dialog.showModal();
@@ -77,46 +70,27 @@ export function SubmitDialog({
   );
   const ready = named && encoded.ok;
 
-  const base = useMemo<{ origin: string; pathname: string }>(
-    () =>
-      typeof window === 'undefined'
-        ? { origin: '', pathname: '' }
-        : { origin: window.location.origin, pathname: window.location.pathname },
-    [],
-  );
-  const link = ready && encoded.ok ? caseLink(encoded.payload, base.origin, base.pathname) : '';
-
   /** The progress and the stars of the moment, as the panel of the mission shows them (D132). */
   const states = evaluateGoals(lab, mission.goals);
   const done = states.filter((state) => state.met).length;
   const withStars = mission.designGoals.length > 0 || mission.materialLimit !== undefined;
   const stars = missionStars(mission, lab, startingIds);
 
-  async function copy(): Promise<void> {
-    if (!ready) return;
-    onSubmitted(student);
-    if (await copyText(link)) {
-      setStatus({ kind: 'copied' });
-      return;
-    }
-    linkRef.current?.select();
-    setStatus({ kind: 'manual' });
-  }
-
-  function download(): void {
-    if (!ready || !encoded.ok) return;
-    onSubmitted(student);
-    const file = caseFileName(`${meta?.titulo ?? ''} ${student}`.trim(), new Date());
-    downloadText(file, encoded.json, MIME_JSON);
-    setStatus({ kind: 'downloaded', file });
-  }
-
-  // An encoding failure explains why nothing can be handed in; then a missing name does.
-  const message = !encoded.ok
-    ? failureText(t, encoded.failure)
-    : named
-      ? statusText(t, status)
-      : t('submit.needName');
+  // R2-002: the link, the copy, the download and the messages are the shared ones of a case. An
+  // encoding failure explains why nothing can be handed in; a missing name is the other reason.
+  const actions = (
+    <CaseShareActions
+      payload={ready && encoded.ok ? encoded.payload : null}
+      json={ready && encoded.ok ? encoded.json : null}
+      failure={encoded.ok ? null : encoded.failure}
+      fileName={() => caseFileName(`${meta?.titulo ?? ''} ${student}`.trim(), new Date())}
+      linkId="submit-link"
+      enabled={ready}
+      blockedText={named ? undefined : t('submit.needName')}
+      onShared={() => onSubmitted(student)}
+      onClose={onClose}
+    />
+  );
 
   if (!open) return null;
 
@@ -159,43 +133,15 @@ export function SubmitDialog({
             maxLength={MAX_CASE_AUTHOR}
             value={student}
             onChange={(event) => {
+              // The name is part of the payload, so the shared actions drop their stamp with it.
               setStudent(event.target.value);
-              setStatus(null);
             }}
           />
         </label>
       </div>
 
-      <label className="field" htmlFor="submit-link">
-        <span className="field__label">{t('export.linkLabel')}</span>
-        <textarea
-          id="submit-link"
-          ref={linkRef}
-          className="field__input dialog__link"
-          readOnly
-          rows={3}
-          value={link}
-        />
-      </label>
-
-      <div className="dialog__actions">
-        <button type="button" className="button" disabled={!ready} onClick={() => void copy()}>
-          {t('export.actionCopy')}
-        </button>
-        <button type="button" className="button" disabled={!ready} onClick={download}>
-          {t('export.actionDownload')}
-        </button>
-        <button type="button" className="button" onClick={onClose}>
-          {t('dialog.close')}
-        </button>
-      </div>
-
-      <p
-        className={encoded.ok ? 'dialog__status' : 'dialog__status dialog__status--error'}
-        role="status"
-      >
-        {message}
-      </p>
+      {/* S145, D142, R2-002: the link and the two actions, shared with the export dialog. */}
+      {actions}
     </dialog>
   );
 }
