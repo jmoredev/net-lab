@@ -62,11 +62,13 @@ export function serializeCase(value: StoredCase): string {
   if (mission === null) return JSON.stringify({ version: VERSION, caso: value.meta });
 
   // D140: the origin and the submission only travel on top of a mission — the early return above
-  // keeps them out of a case with none — and only when they say something. A submission the reader
+  // keeps them out of a case with none — and only when they say something. A submission is only a
+  // thing a received mission has (R2-001): an own case that carries one writes no `entrega`, so a
+  // stored case can never say a student handed in the case of the teacher. A submission the reader
   // would drop (a blank name, one over the cap) is not written either.
-  const received = mission !== null && value.origin === 'received';
+  const received = value.origin === 'received';
   const submission =
-    mission !== null && value.submission ? readSubmission({ alumno: value.submission.student }) : null;
+    received && value.submission ? readSubmission({ alumno: value.submission.student }) : null;
 
   return JSON.stringify({
     version: VERSION,
@@ -111,10 +113,12 @@ export function parseCase(raw: string | null | undefined, lab: Lab): StoredCase 
   const stored: StoredCase = { meta, mission, startingIds: readStartingIds(payload.equipos, mission) };
   if (mission === null) return stored;
 
-  // D140: the origin and the submission only exist on top of a mission; anything unreadable is
-  // dropped and the case still loads, like a mission that cannot be read.
-  if (payload.origen === 'recibido') stored.origin = 'received';
-  const submission = readSubmission(payload.entrega);
+  // D140 and R2-001: the origin and the submission only exist on top of a mission, and a submission
+  // only on a received one — a stored `entrega` with no `origen: "recibido"` is dropped. Anything
+  // unreadable is dropped too, and the case still loads, like a mission that cannot be read.
+  const received = payload.origen === 'recibido';
+  if (received) stored.origin = 'received';
+  const submission = received ? readSubmission(payload.entrega) : null;
   if (submission !== null) stored.submission = submission;
   return stored;
 }

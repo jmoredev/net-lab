@@ -71,6 +71,22 @@ describe('caseStorage: origin and submission (D140)', () => {
     expect(parsed?.submission).toBeUndefined();
   });
 
+  it('writes no entrega for an own case that carries a submission (R2-001)', () => {
+    const ownSubmitted: StoredCase = { ...own, submission: { student: 'Juan' } };
+    expect(raw(ownSubmitted).entrega).toBeUndefined();
+    expect(Object.keys(raw(ownSubmitted))).toEqual(['version', 'caso', 'mision', 'equipos']);
+    // The submission is not a thing an own case has, so it is not there when it reads back either.
+    expect(parseCase(serializeCase(ownSubmitted), lab)).toEqual(own);
+  });
+
+  it('drops a stored entrega with no origen "recibido", and the case still loads (R2-001)', () => {
+    const impossible = JSON.stringify({ ...raw(own), entrega: { alumno: 'Juan' } });
+    const parsed = parseCase(impossible, lab);
+    expect(parsed?.submission).toBeUndefined();
+    expect(parsed?.origin).toBeUndefined();
+    expect(parsed).toEqual(own);
+  });
+
   it('drops an unreadable entrega and keeps the rest of the case', () => {
     const broken = JSON.stringify({ ...raw(submitted), entrega: { alumno: '' } });
     expect(parseCase(broken, lab)).toEqual(received);
