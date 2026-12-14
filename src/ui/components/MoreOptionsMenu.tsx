@@ -11,6 +11,11 @@ export interface MoreOptionsMenuProps {
   onClearLab: () => void;
   onImportCase: () => void;
   onShareCase: () => void;
+  /**
+   * D141: set when the case on screen is a received mission. The share option then reads
+   * «Entregar solución» and this seventh option, «Editar como misión nueva», follows it.
+   */
+  onEditAsMission?: () => void;
 }
 
 /** One option of the menu: the catalogue key of its label, its action and whether it is off. */
@@ -37,6 +42,7 @@ export function MoreOptionsMenu({
   onClearLab,
   onImportCase,
   onShareCase,
+  onEditAsMission,
 }: MoreOptionsMenuProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -127,7 +133,12 @@ export function MoreOptionsMenu({
     { key: 'header.loadExample', run: onLoadExample, disabled: busy },
     { key: 'header.clearLab', run: onClearLab, disabled: busy },
     { key: 'header.importCase', run: onImportCase, disabled: busy },
-    { key: 'header.shareCase', run: onShareCase, disabled: busy },
+    ...(onEditAsMission === undefined
+      ? [{ key: 'header.shareCase' as const, run: onShareCase, disabled: busy }]
+      : [
+          { key: 'header.submitSolution' as const, run: onShareCase, disabled: busy },
+          { key: 'header.editAsMission' as const, run: onEditAsMission, disabled: busy },
+        ]),
   ];
 
   return (

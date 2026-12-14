@@ -49,7 +49,7 @@ const EMPTY_META: CaseMeta = { titulo: '', consigna: '', autor: '' };
 const MIME_JSON = 'application/json';
 
 /** What the last action did, so the status line can say it and a screen reader can read it. */
-type Status = { kind: 'copied' } | { kind: 'manual' } | { kind: 'downloaded'; file: string };
+export type Status = { kind: 'copied' } | { kind: 'manual' } | { kind: 'downloaded'; file: string };
 
 /**
  * The export dialog (S49–S52, S63): the case of the lab on screen, as a link or as a file.
@@ -411,7 +411,7 @@ export function ExportDialog({
 }
 
 /** The bound `t` of the provider, so the helpers below cannot reach another language. */
-type Translate = (key: MessageKey, params?: MessageParams) => string;
+export type Translate = (key: MessageKey, params?: MessageParams) => string;
 
 /** What the dialog is refilled with when it opens: the mission in force, read against the lab. */
 interface Prefilled {
@@ -487,14 +487,14 @@ function hasContent(meta: CaseMeta): boolean {
 }
 
 /** The failure of `encodeCase` in the language on screen, never a raw message (S57). */
-function failureText(t: Translate, { code, params, detail }: CaseFailure): string {
+export function failureText(t: Translate, { code, params, detail }: CaseFailure): string {
   if (detail === undefined) return t(code, params);
   // A cable failure reuses the sentence the domain already knows how to say (S57, D33), so the
   // student reads exactly what they would get by trying that cable in the app.
   return t(code, { ...params, detalle: t(detail.code, detail.params) });
 }
 
-function statusText(t: Translate, status: Status | null): string {
+export function statusText(t: Translate, status: Status | null): string {
   if (status === null) return '';
   if (status.kind === 'copied') return t('export.copied');
   if (status.kind === 'manual') return t('export.copyManual');

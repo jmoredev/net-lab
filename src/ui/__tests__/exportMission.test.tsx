@@ -594,7 +594,9 @@ describe('the app keeps the mission of the case it exported (D133)', () => {
     fireEvent.click(canvasCaption('Portátil-1'));
     await user.click(screen.getByRole('button', { name: ES['action.deleteDevice'] }));
 
-    await chooseMoreOption(user, ES['header.shareCase']);
+    // D141: an imported mission is received, so the editor is reached through «Editar como misión
+    // nueva» and not through the share option, which hands it in.
+    await chooseMoreOption(user, ES['header.editAsMission']);
 
     expect(screen.getByText(ES['mission.droppedOne'])).toBeTruthy();
     expect(within(builder()).getByText(namedSentence('Router', 'Router-2B'))).toBeTruthy();

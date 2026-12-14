@@ -32,8 +32,8 @@ Estado: el usuario aprobó S143–S147 (L1–L2). D139 en adelante son decisione
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 — Dominio: bloque opcional `entrega` en el caso (escribir, leer, validar) y origen del caso guardado | S144, S147, D139, D140 | inline, test primero | — |
-| T2 — UI: diálogo de entrega, menú según origen, «Editar como misión nueva», panel «Entrega de X», i18n | S144–S148, D141, D142 | inline, test primero | — |
+| T1 — Dominio: bloque opcional `entrega` en el caso (escribir, leer, validar) y origen del caso guardado | S144, S147, D139, D140 | inline, test primero; verify independiente (pass); revisión nativa aprobada tras una corrección (R3-001) | df5b4d3, 3a3887b |
+| T2 — UI: diálogo de entrega, menú según origen, «Editar como misión nueva», panel «Entrega de X», i18n | S144–S148, D141, D142 | inline, test primero | (este commit) |
 | T3 — README y verificación en navegador | S143–S148 | inline | — |
 
 ## Log
