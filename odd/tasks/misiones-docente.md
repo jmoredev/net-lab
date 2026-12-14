@@ -131,7 +131,7 @@ En el diálogo:
 | T3 — Docente: constructor de objetivos en el diálogo de exportar, extras y reexportar con la misión cargada | S137–S139, S141, D133, D134 | worker | 14ca2b3 |
 | T4 — Navegador (el docente exporta, el alumno abre y la cumple) y README | S136–S141 | inline | inline (browse) |
 | T5 — S142: aviso de objetivos imposibles o que obligan a mover un equipo, en el diálogo de compartir | S142, D137 | worker | cc40da5 |
-| T6 — Avisos de la revisión de rama (L7): R3-001, la rama de la fibra juzga solo si el router está fijo; R2-003, el comentario de `GoalFeasibility` dice que `ok` es «la regla de las tomas no tiene objeción» | S142, D137 | worker | (commit T6) |
+| T6 — Avisos de la revisión de rama (L7): R3-001, la rama de la fibra juzga solo si el router está fijo; R2-003, el comentario de `GoalFeasibility` dice que `ok` es «la regla de las tomas no tiene objeción» | S142, D137 | worker | 8b4b7a1 |
 
 ## Log
 
