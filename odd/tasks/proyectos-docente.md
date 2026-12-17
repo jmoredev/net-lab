@@ -37,8 +37,8 @@ Estado: el usuario eligió las opciones de S150–S153 (L2). D143 en adelante so
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
 | T1 — Hoja del enunciado e impresión: niveles, casos y misiones; botón en `Más opciones` y en `Compartir caso`; i18n | S152, S153, D148, D149 | worker A (worktree `.wt/pdf`), test primero (RED 8/8 observado, 1454 tests en verde) | 4aa2a5a, c94819d, 8b88269 |
-| T2 — Dominio: `plan` en el laboratorio (casas, guardado, caso `casa`), objetivo `placed` (evaluar, frase, codificar/leer, versión 2), plano dibujado desde `plan`, `Diseñar proyecto` | S149–S151, D143–D146 | worker B (worktree `.wt/plan`), test primero; Risk: item 3 (formato del caso) | |
-| T3 — UI: `Entregar la casa vacía`, requisitos derivados y editables en el constructor, aviso de montaje, caso exportado vacío; integración con la hoja del enunciado | S150, S151, D145, D147 | tras T1+T2 | |
+| T2 — Dominio: `plan` en el laboratorio (casas, guardado, caso `casa`), objetivo `placed` (evaluar, frase, codificar/leer, versión 2), plano dibujado desde `plan`, `Diseñar proyecto` | S149–S151, D143–D146 | worker B (worktree `.wt/plan`), test primero (RED por regla observado); Risk: item 3 (formato del caso, commit propio 6ae8231); fusión con T1: plano desde `lab.plan` en la hoja, menú de 8 opciones; 1496 tests en verde | f6fcf61, 2d65f32, 6ae8231, 4c3524d, 117bb1b, fusión |
+| T3 — UI: `Entregar la casa vacía`, requisitos derivados y editables en el constructor, aviso de montaje, caso exportado vacío; integración con la hoja del enunciado | S150, S151, D145, D147 | tras T1+T2: T3a constructor del requisito de colocación y T3b «Entregar la casa vacía», workers en paralelo | |
 | T4 — README, verificación independiente (item 3) y navegador | S149–S153 | inline + gentle-ai-verify | |
 
 ## Log
@@ -46,3 +46,5 @@ Estado: el usuario eligió las opciones de S150–S153 (L2). D143 en adelante so
 **L1 — Petición original (verbatim).** «QUiero añadir una nueva funcionalidad y es que se pueda diseñar un proyecto con requisitos para que lo resuelva el alumnado. Se parte de una configuración es estancia ya existente (piso estudiante, oficina etc) y el docente puede poner los requisitos que quieren que cumplas los alumnos desde 0, incluidos los equipos que hay que poner y donde colocarlos (por ejemplo, tv en la cocina, ordenador portátil en el estudio, etc) De tal forma que el alumnado recibe únicamente la estancia vacía y la lista de requisitos. Para que también les sea más sencillo, el enunciado con la lista de reqiusitos de debe de poder exportar a pdf para dárselo al alumnado. Incluso el alumnado al compartirle el caso y cargar el proyecto que pueda descargar elenunciado en pdf (esto se debe de poder aplicar a todos los proyectos, los de ejemplo actuales también)»
 
 **L2 — Decisiones del usuario.** 1. «Monta la solución y se vacía al exportar (recomendado)». 2. «El docente decide equipo a equipo (recomendado)». 3. «Imprimir → «Guardar como PDF»». 4. «Todo: los 22 desafíos y las misiones».
+
+**L3 — Evidencia.** T1 y T2 fusionados en `feat/proyectos-docente`; suite 1496/1496, typecheck y build en verde. Feasibility de `placed` (worker B): toma en la habitación del router para todas las vías; `wired` además toma en la habitación destino salvo que sea la del router; router fijo → imposible, libre → necesita moverlo.
