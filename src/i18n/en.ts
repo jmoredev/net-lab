@@ -34,6 +34,11 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'mission.fieldDevice': 'Device',
   'mission.fieldBand': 'Band',
   'mission.fieldName': 'Name it must have',
+  // D145: the four controls of a placement goal.
+  'mission.fieldDeviceKind': 'Device type',
+  'mission.fieldRoom': 'Room',
+  'mission.fieldVia': 'Condition',
+  'mission.fieldCount': 'Quantity',
   'mission.add': 'Add',
   'mission.remove': 'Remove',
   'mission.cap': 'At most {max}.',
@@ -49,13 +54,18 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'mission.needsMove':
     'Only possible if the student moves a device: {room} has no wall socket.',
   'mission.impossible': 'Cannot be met: {room} has no wall socket.',
-  // S138: the five goal kinds, with the name the card of the dialog shows.
-  'mission.kind.placed': 'Device placed in a room',
+  // S138 and D145: the five goal kinds and the placement goal, with the name the card shows.
+  'mission.kind.placed': 'Device in a room',
   'mission.kind.online': 'Reaches the Internet',
   'mission.kind.wired-online': 'Browses over a cable',
   'mission.kind.band-is': 'Browses over WiFi on a band',
   'mission.kind.manual-online': 'Browses with a manual IP',
   'mission.kind.device-named': 'Has a given name',
+  // D145: the four conditions of a placement goal.
+  'mission.via.online': 'reaches the Internet',
+  'mission.via.wired': 'by cable',
+  'mission.via.wifi': 'over WiFi',
+  'mission.via.5ghz': 'over WiFi on 5 GHz',
   // D143: the teacher's workshop over one of the five houses.
   'header.designProject': 'Design a project',
   'project.dialogTitle': 'Design a project',

@@ -11,6 +11,7 @@ import type {
   DiagnosticMessageCode,
   DomainMessageCode,
   PlacedDeviceKind,
+  PlacedVia,
 } from '../domain/types';
 
 export type Lang = 'es' | 'en';
@@ -51,6 +52,11 @@ export type UiKey =
   | 'mission.fieldDevice'
   | 'mission.fieldBand'
   | 'mission.fieldName'
+  // D145: the four controls of a placement goal — device kind, room, condition and quantity.
+  | 'mission.fieldDeviceKind'
+  | 'mission.fieldRoom'
+  | 'mission.fieldVia'
+  | 'mission.fieldCount'
   | 'mission.add'
   | 'mission.remove'
   | 'mission.cap'
@@ -67,6 +73,8 @@ export type UiKey =
   | 'mission.impossible'
   // The five kinds of S138 and the placement goal of D145, named after the goal kind.
   | `mission.kind.${MissionGoalKind}`
+  // D145: the labels of the condition select of a placement goal.
+  | `mission.via.${PlacedVia}`
   // D145: the sentence of a placement goal, built from the device, the room and the condition.
   | 'levels.goalPlaced'
   | `placed.device.${PlacedDeviceKind}.one`
