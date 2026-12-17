@@ -482,6 +482,33 @@ body {
   font-size: 0.875rem;
 }
 
+/* D147: «Entregar la casa vacía» — the device-by-device choice of the teacher. */
+.empty-house__choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.empty-house__choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 6px 10px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.empty-house__legend {
+  padding: 0 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 /* The two numbers of the cap of material, side by side (S139). */
 .mission-builder__counts {
   display: flex;

@@ -139,6 +139,16 @@ export type UiKey =
   | 'export.copied'
   | 'export.copyManual'
   | 'export.downloaded'
+  // D147: «Entregar la casa vacía» and the derived placement requirements of the export dialog.
+  | 'emptyHouse.sectionLabel'
+  | 'emptyHouse.checkbox'
+  | 'emptyHouse.hint'
+  | 'emptyHouse.stay'
+  | 'emptyHouse.place'
+  | 'emptyHouse.offlineWarning'
+  | 'emptyHouse.outsideWarning'
+  | 'emptyHouse.overCapOne'
+  | 'emptyHouse.overCapMany'
   // Import dialog (S53–S55).
   | 'import.title'
   | 'import.hint'
