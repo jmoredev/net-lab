@@ -38,6 +38,11 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'mission.fieldDevice': 'Equipo',
   'mission.fieldBand': 'Banda',
   'mission.fieldName': 'Nombre que tiene que tener',
+  // D145: los cuatro controles del requisito de colocación.
+  'mission.fieldDeviceKind': 'Tipo de equipo',
+  'mission.fieldRoom': 'Habitación',
+  'mission.fieldVia': 'Condición',
+  'mission.fieldCount': 'Cantidad',
   'mission.add': 'Añadir',
   'mission.remove': 'Quitar',
   'mission.cap': 'Máximo {max}.',
@@ -53,13 +58,19 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'mission.needsMove':
     'Solo se puede cumplir si el alumno mueve un equipo: {room} no tiene toma de pared.',
   'mission.impossible': 'No se puede cumplir: {room} no tiene toma de pared.',
-  // S138: los cinco tipos de objetivo, con el nombre que la tarjeta del diálogo enseña.
-  'mission.kind.placed': 'Equipo colocado en una habitación',
+  // S138 y D145: los cinco tipos de objetivo y el requisito de colocación, con el nombre que
+  // la tarjeta del diálogo enseña.
+  'mission.kind.placed': 'Equipo en una habitación',
   'mission.kind.online': 'Llega a Internet',
   'mission.kind.wired-online': 'Navega por cable',
   'mission.kind.band-is': 'Navega por WiFi en una banda',
   'mission.kind.manual-online': 'Navega con IP manual',
   'mission.kind.device-named': 'Tiene un nombre concreto',
+  // D145: las cuatro condiciones del requisito de colocación.
+  'mission.via.online': 'llega a Internet',
+  'mission.via.wired': 'por cable',
+  'mission.via.wifi': 'por WiFi',
+  'mission.via.5ghz': 'por WiFi en 5 GHz',
   // D143: el taller del docente sobre una de las cinco casas.
   'header.designProject': 'Diseñar proyecto',
   'project.dialogTitle': 'Diseñar proyecto',
@@ -105,6 +116,20 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'export.copied': 'Enlace copiado.',
   'export.copyManual': 'No se pudo copiar solo. El enlace está seleccionado: pulsa Ctrl+C.',
   'export.downloaded': 'Descarga iniciada: {file}',
+  // D147: «Entregar la casa vacía», la elección equipo a equipo y los avisos de los derivados.
+  'emptyHouse.sectionLabel': 'Casa vacía',
+  'emptyHouse.checkbox': 'Entregar la casa vacía',
+  'emptyHouse.hint':
+    'Elige qué equipos se quedan en el plano y cuáles tendrá que colocar el alumno. Los clientes que coloque el alumno se convierten en objetivos de colocación.',
+  'emptyHouse.stay': 'Se queda',
+  'emptyHouse.place': 'Lo coloca el alumno',
+  'emptyHouse.offlineWarning': 'En tu montaje, {name} no llega a Internet.',
+  'emptyHouse.outsideWarning':
+    'En tu montaje, {name} está fuera de todas las habitaciones: no se ha creado ningún requisito.',
+  'emptyHouse.overCapOne':
+    'Se ha omitido 1 requisito derivado: la misión ya tiene el máximo de {max} objetivos.',
+  'emptyHouse.overCapMany':
+    'Se han omitido {count} requisitos derivados: la misión ya tiene el máximo de {max} objetivos.',
 
   // Import dialog (S53–S55)
   'import.title': 'Abrir un caso',
