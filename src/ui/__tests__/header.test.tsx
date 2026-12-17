@@ -79,7 +79,7 @@ describe('header: the challenges first, and the rest behind the menu', () => {
     ).toEqual([ES['header.labGroup'], ES['lang.switcher']]);
   });
 
-  it('reads the six options of the menu in the order of D56', async () => {
+  it('reads the options of the menu in the order of D56 and D143', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -93,6 +93,7 @@ describe('header: the challenges first, and the rest behind the menu', () => {
       ES['dictionary.title'],
       ES['header.menuHowItWorks'],
       ES['header.loadExample'],
+      ES['header.designProject'],
       ES['header.clearLab'],
       ES['header.importCase'],
       ES['header.shareCase'],

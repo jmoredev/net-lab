@@ -3,7 +3,7 @@ import type { CaseData } from './domain/case';
 import { computeStatus } from './domain/diagnostics';
 import { createExampleLab } from './domain/example';
 import { getDevice } from './domain/lab';
-import { levelsIn, lockedDeviceIds, type Level, type Stars } from './domain/levels';
+import { emptyHouseLab, levelsIn, lockedDeviceIds, type Level, type Stars } from './domain/levels';
 import { findHops } from './domain/path';
 import { LanguageProvider, useI18n } from './i18n/LanguageProvider';
 import { deviceNames, resolveStoredMessage, translate } from './i18n';
@@ -19,6 +19,7 @@ import { GoalsPanel } from './ui/components/GoalsPanel';
 import { ImportDialog } from './ui/components/ImportDialog';
 import { LevelsDialog } from './ui/components/LevelsDialog';
 import { MissionPanel } from './ui/components/MissionPanel';
+import { DesignProjectDialog } from './ui/components/DesignProjectDialog';
 import { MoreOptionsMenu } from './ui/components/MoreOptionsMenu';
 import { WelcomeDialog, firstLevelIn } from './ui/components/WelcomeDialog';
 import { DevicePalette } from './ui/components/DevicePalette';
@@ -138,6 +139,8 @@ function NetLab() {
   const [levelsOpen, setLevelsOpen] = useState(false);
   /** The dictionary of the menu (D57): a dialog of its own, over whatever is on screen. */
   const [dictionaryOpen, setDictionaryOpen] = useState(false);
+  /** D143: the dialog that starts a free project from one of the five houses. */
+  const [designOpen, setDesignOpen] = useState(false);
   /**
    * The welcome of the first visit (D55). It is decided here and only here: the stored flag
    * and the case link are read before the hash is cleared, so a `#c=` link never opens it and
@@ -366,6 +369,16 @@ function NetLab() {
     resetCanvasZoom();
   }
 
+  /** D143: loads the empty house of a free project; the dialog already asked when it had to. */
+  function designProject(level: Level): void {
+    dispatch({ type: 'load', lab: emptyHouseLab(level) });
+    setTravel(null);
+    leaveLevel();
+    setDesignOpen(false);
+    setStoredCase(EMPTY_STORED_CASE);
+    resetCanvasZoom();
+  }
+
   /**
    * Stores the progress of S66 and keeps the state on screen in step. The two writes of the
    * spec go through here, and the completion is reported once by the panel, so nothing is
@@ -475,6 +488,7 @@ function NetLab() {
             onDictionary={() => setDictionaryOpen(true)}
             onHowItWorks={() => setWelcomeOpen(true)}
             onLoadExample={loadExample}
+            onDesignProject={() => setDesignOpen(true)}
             onClearLab={resetLab}
             onImportCase={() => setImportOpen(true)}
             onShareCase={() => (receivedMission ? setSubmitOpen(true) : setExportOpen(true))}
@@ -610,6 +624,14 @@ function NetLab() {
 
       {/* The dictionary of D57: every analogy of the app, folded, in the language on screen. */}
       <DictionaryDialog open={dictionaryOpen} onClose={() => setDictionaryOpen(false)} />
+
+      {/* D143: the five houses of «Proyectos» as the starting point of a free project. */}
+      <DesignProjectDialog
+        open={designOpen}
+        lab={state.lab}
+        onClose={() => setDesignOpen(false)}
+        onDesign={designProject}
+      />
 
       {/* The welcome of D55: the first visit, or «Cómo funciona» from the menu. It offers the
           first level of the walk, the selector, or the free editor, and every door remembers

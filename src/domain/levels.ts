@@ -1335,6 +1335,33 @@ function sharedFlat(names: DeviceNames): Lab {
 }
 
 /**
+ * D143: the free lab of a house for «Diseñar proyecto» — its walls, rooms, sockets and plan, with
+ * the Internet node and the router at the place of the level, and no other device. Everything is
+ * copied so the teacher's edits never touch the cached level.
+ */
+export function emptyHouseLab(level: Level): Lab {
+  const base = level.startLab;
+  const devices = base.devices
+    .filter((device) => device.kind === 'internet' || device.kind === 'router')
+    .map((device) => ({ ...device, position: { ...device.position } }));
+  const kept = new Set(devices.map((device) => device.id));
+  const links = base.links
+    .filter((link) => kept.has(link.a.deviceId) && kept.has(link.b.deviceId))
+    .map((link) => ({ id: link.id, a: { ...link.a }, b: { ...link.b } }));
+  return {
+    ...base,
+    devices,
+    links,
+    router: base.router === null ? null : { ...base.router },
+    ...(base.walls === undefined ? {} : { walls: base.walls.map((wall) => ({ ...wall })) }),
+    ...(base.rooms === undefined
+      ? {}
+      : { rooms: base.rooms.map((room) => ({ id: room.id, rect: { ...room.rect } })) }),
+    ...(base.sockets === undefined ? {} : { sockets: base.sockets.map((socket) => ({ ...socket })) }),
+  };
+}
+
+/**
  * Every start lab and every goal of one language, built once and cached per language (D44):
  * `deviceNames('es')` and `deviceNames('en')` are stable objects, so the twenty-two levels of the
  * language on screen are built the first time they are asked for and reused afterwards.

@@ -87,6 +87,10 @@ export type UiKey =
   | 'placed.via.5ghz.many.f'
   | `placed.room.${'entrada' | 'salon' | 'cocina' | 'dormitorio' | 'estudio' | 'oficina' | 'bano' | 'jardin' | 'pasillo' | 'galeria' | 'invitados'}`
   | 'placed.room.unknown'
+  // D143: «Diseñar proyecto», its dialog and the line that explains it.
+  | 'header.designProject'
+  | 'project.dialogTitle'
+  | 'project.dialogHint'
   | 'header.clearLab'
   | 'header.shareCase'
   | 'header.submitSolution'

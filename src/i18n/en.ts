@@ -56,6 +56,11 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'mission.kind.band-is': 'Browses over WiFi on a band',
   'mission.kind.manual-online': 'Browses with a manual IP',
   'mission.kind.device-named': 'Has a given name',
+  // D143: the teacher's workshop over one of the five houses.
+  'header.designProject': 'Design a project',
+  'project.dialogTitle': 'Design a project',
+  'project.dialogHint':
+    'Pick a house to start a free project: you will have its walls, rooms and wall sockets, with no devices except the router.',
   'header.clearLab': 'Clear lab',
   'header.shareCase': 'Share case',
   'header.submitSolution': 'Hand in solution',

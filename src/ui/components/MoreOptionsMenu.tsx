@@ -8,6 +8,8 @@ export interface MoreOptionsMenuProps {
   onDictionary: () => void;
   onHowItWorks: () => void;
   onLoadExample: () => void;
+  /** D143: opens the dialog that lists the five houses for a free project. */
+  onDesignProject: () => void;
   onClearLab: () => void;
   onImportCase: () => void;
   onShareCase: () => void;
@@ -39,6 +41,7 @@ export function MoreOptionsMenu({
   onDictionary,
   onHowItWorks,
   onLoadExample,
+  onDesignProject,
   onClearLab,
   onImportCase,
   onShareCase,
@@ -131,6 +134,7 @@ export function MoreOptionsMenu({
     { key: 'dictionary.title', run: onDictionary },
     { key: 'header.menuHowItWorks', run: onHowItWorks },
     { key: 'header.loadExample', run: onLoadExample, disabled: busy },
+    { key: 'header.designProject', run: onDesignProject, disabled: busy },
     { key: 'header.clearLab', run: onClearLab, disabled: busy },
     { key: 'header.importCase', run: onImportCase, disabled: busy },
     ...(onEditAsMission === undefined
