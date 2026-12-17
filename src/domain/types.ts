@@ -14,6 +14,34 @@ export type DeviceKind =
   | 'printer'
   | 'internet';
 
+/** D145: the client kinds a placement goal may ask for. */
+export type PlacedDeviceKind = 'laptop' | 'desktop' | 'phone' | 'tv' | 'console' | 'printer';
+
+/** D145: the way a placed client must meet the network. */
+export type PlacedVia = 'online' | 'wired' | 'wifi' | '5ghz';
+
+export const PLACED_DEVICE_KINDS: readonly PlacedDeviceKind[] = [
+  'laptop',
+  'desktop',
+  'phone',
+  'tv',
+  'console',
+  'printer',
+];
+
+export const PLACED_VIAS: readonly PlacedVia[] = ['online', 'wired', 'wifi', '5ghz'];
+
+export const MIN_PLACED_COUNT = 1;
+export const MAX_PLACED_COUNT = 9;
+
+export function isPlacedDeviceKind(value: string): value is PlacedDeviceKind {
+  return (PLACED_DEVICE_KINDS as readonly string[]).includes(value);
+}
+
+export function isPlacedVia(value: string): value is PlacedVia {
+  return (PLACED_VIAS as readonly string[]).includes(value);
+}
+
 export type AddressingMode = 'dhcp' | 'manual';
 
 export interface Point {

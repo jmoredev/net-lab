@@ -6,7 +6,12 @@
  */
 
 import type { MissionGoalKind } from '../domain/mission';
-import type { CaseMessageCode, DiagnosticMessageCode, DomainMessageCode } from '../domain/types';
+import type {
+  CaseMessageCode,
+  DiagnosticMessageCode,
+  DomainMessageCode,
+  PlacedDeviceKind,
+} from '../domain/types';
 
 export type Lang = 'es' | 'en';
 
@@ -60,8 +65,28 @@ export type UiKey =
   // se puede cumplir. Los dos nombran la habitación que no tiene toma de pared (D120).
   | 'mission.needsMove'
   | 'mission.impossible'
-  // The five kinds of S138, named after the goal kind that answers them.
+  // The five kinds of S138 and the placement goal of D145, named after the goal kind.
   | `mission.kind.${MissionGoalKind}`
+  // D145: the sentence of a placement goal, built from the device, the room and the condition.
+  | 'levels.goalPlaced'
+  | `placed.device.${PlacedDeviceKind}.one`
+  | `placed.device.${PlacedDeviceKind}.many`
+  | 'placed.via.online.one'
+  | 'placed.via.online.many'
+  | 'placed.via.wired.one.m'
+  | 'placed.via.wired.one.f'
+  | 'placed.via.wired.many.m'
+  | 'placed.via.wired.many.f'
+  | 'placed.via.wifi.one.m'
+  | 'placed.via.wifi.one.f'
+  | 'placed.via.wifi.many.m'
+  | 'placed.via.wifi.many.f'
+  | 'placed.via.5ghz.one.m'
+  | 'placed.via.5ghz.one.f'
+  | 'placed.via.5ghz.many.m'
+  | 'placed.via.5ghz.many.f'
+  | `placed.room.${'entrada' | 'salon' | 'cocina' | 'dormitorio' | 'estudio' | 'oficina' | 'bano' | 'jardin' | 'pasillo' | 'galeria' | 'invitados'}`
+  | 'placed.room.unknown'
   | 'header.clearLab'
   | 'header.shareCase'
   | 'header.submitSolution'
