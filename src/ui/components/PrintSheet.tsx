@@ -19,8 +19,8 @@ export interface PrintSheetProps {
   /** The lab of the moment: the sentences name its devices as they are now. */
   lab: Lab;
   /**
-   * The level whose floor plan names the rooms of the house (D148). It is the active level for
-   * now; `Lab.plan` (D144) will extend `namedRooms` below when it arrives.
+   * The level whose floor plan names the rooms of the house (D148): the active level first, then
+   * the `plan` the lab carries (D144).
    */
   levelId?: LevelId | null;
 }
@@ -30,13 +30,13 @@ type Translate = (key: MessageKey, params?: MessageParams) => string;
 /**
  * The rooms of the house, named for the sheet (D148).
  *
- * The room source lives in this one function: today it is the plan of the active level, read
- * through `floorPlanOf`, and the lab has to carry the rooms of that house. When the lab owns
- * its own `plan` (D144), only this function changes.
+ * The room source lives in this one function: the plan of the active level, else the `plan` the
+ * lab carries (D144), read through `floorPlanOf`; the lab has to carry the rooms of that house.
  */
 function namedRooms(t: Translate, lab: Lab, levelId: LevelId | null): string[] {
   if ((lab.rooms?.length ?? 0) === 0) return [];
-  const plan = levelId === null ? undefined : floorPlanOf(levelId);
+  const planId = levelId ?? lab.plan ?? null;
+  const plan = planId === null ? undefined : floorPlanOf(planId);
   if (plan === undefined) return [];
 
   const names: string[] = [];

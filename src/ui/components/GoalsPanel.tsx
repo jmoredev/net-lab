@@ -12,8 +12,9 @@ import {
   type Stars,
 } from '../../domain/levels';
 import { useI18n } from '../../i18n/LanguageProvider';
-import type { MessageKey, MessageParams } from '../../i18n/types';
+import type { MessageKey, MessageParams, UiKey } from '../../i18n/types';
 import type { LevelProgress } from '../levelProgress';
+import { roomPhrase } from '../roomNames';
 import { levelTextKey, difficultyBadgeClass, difficultyTextKey } from './LevelsDialog';
 import { StarsMark } from './StarsMark';
 
@@ -71,7 +72,32 @@ export function goalSentence(
     case 'wired-online':
       // D90: the design goal of «por cable», with the name the device has right now.
       return t('levels.goalWiredOnline', { name: nameOf(goal.deviceId) });
+    case 'placed':
+      // D145: the device, the room and the condition, each in its own phrase of the catalogue.
+      return t('levels.goalPlaced', {
+        device: placedDevicePhrase(t, goal),
+        room: roomPhrase(t, null, goal.roomId, lab.plan ?? null),
+        condition: t(placedConditionKey(goal)),
+      });
   }
+}
+
+/** The device of a placement goal, with its article or its count: «una Smart TV», «2 portátiles». */
+function placedDevicePhrase(
+  t: (key: MessageKey, params?: MessageParams) => string,
+  goal: Extract<Goal, { kind: 'placed' }>,
+): string {
+  const number = goal.count === 1 ? 'one' : 'many';
+  const key = `placed.device.${goal.deviceKind}.${number}` as UiKey;
+  return t(key, goal.count === 1 ? undefined : { count: goal.count });
+}
+
+/** The condition of a placement goal, agreeing in gender and number in Spanish (D145). */
+function placedConditionKey(goal: Extract<Goal, { kind: 'placed' }>): UiKey {
+  const number = goal.count === 1 ? 'one' : 'many';
+  if (goal.via === 'online') return `placed.via.online.${number}` as UiKey;
+  const feminine = goal.deviceKind === 'tv' || goal.deviceKind === 'console' || goal.deviceKind === 'printer';
+  return `placed.via.${goal.via}.${number}.${feminine ? 'f' : 'm'}` as UiKey;
 }
 
 /**

@@ -135,7 +135,7 @@ describe('the «Enunciado en PDF» entry of «Más opciones» (D149)', () => {
     expect(printItem().disabled).toBe(false);
   });
 
-  it('keeps the six previous menu options in order before the print entry', async () => {
+  it('keeps the previous menu options in order before the print entry', async () => {
     const user = userEvent.setup();
     render(<App />);
     await user.click(screen.getByRole('button', { name: ES['header.moreOptions'] }));
@@ -147,6 +147,7 @@ describe('the «Enunciado en PDF» entry of «Más opciones» (D149)', () => {
       ES['dictionary.title'],
       ES['header.menuHowItWorks'],
       ES['header.loadExample'],
+      ES['header.designProject'],
       ES['header.clearLab'],
       ES['header.importCase'],
       ES['header.shareCase'],

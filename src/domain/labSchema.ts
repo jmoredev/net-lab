@@ -1,4 +1,5 @@
 import { INTERNET_ID, dhcpRangeProblemFor } from './lab';
+import { isProjectLevelId, type LevelId } from './levels';
 import { missingSocketBetween, socketOnWall, type LabPlan } from './rooms';
 import { isHostIp, isIpv4, networkOf } from './subnet';
 import {
@@ -88,8 +89,12 @@ export function validateLab(value: unknown): LabValidation {
   const walls = readWalls(value.walls);
   if (isProblem(walls)) return walls;
 
-  // A lab without a plan keeps having no field at all, so a lab that predates D101 and D117 reads
-  // back exactly as it was written.
+  // D144: an unknown plan is dropped instead of refusing the lab, so a stored lab that carries a
+  // house the app no longer knows still opens with its walls, rooms and devices.
+  const plan = readPlan(value.plan);
+
+  // A lab without a plan keeps having no field at all, so a lab that predates D101, D117 and D144
+  // reads back exactly as it was written.
   return {
     ok: true,
     lab: {
@@ -100,8 +105,15 @@ export function validateLab(value: unknown): LabValidation {
       ...(walls === undefined ? {} : { walls }),
       ...(rooms === undefined ? {} : { rooms }),
       ...(sockets === undefined ? {} : { sockets }),
+      ...(plan === undefined ? {} : { plan }),
     },
   };
+}
+
+/** The plan id of a lab (D144): only a house of «Proyectos»; anything else is dropped. */
+function readPlan(value: unknown): LevelId | undefined {
+  if (typeof value !== 'string' || !isProjectLevelId(value)) return undefined;
+  return value;
 }
 
 function readDevices(raw: unknown[]): Device[] | LabProblem {

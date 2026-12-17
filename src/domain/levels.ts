@@ -17,7 +17,19 @@ import {
   type Result,
 } from './lab';
 import { isHostIp } from './subnet';
-import { DEFAULT_DEVICE_NAMES, type DeviceKind, type DeviceNames, type Point, type Room, type Wall, type WallSocket } from './types';
+import { deviceRoom } from './rooms';
+import {
+  DEFAULT_DEVICE_NAMES,
+  type Device,
+  type DeviceKind,
+  type DeviceNames,
+  type PlacedDeviceKind,
+  type PlacedVia,
+  type Point,
+  type Room,
+  type Wall,
+  type WallSocket,
+} from './types';
 
 /**
  * One thing a level asks the student to make true (S65, S73, D71). Two kinds cover reaching the
@@ -62,7 +74,15 @@ export type Goal =
   | { kind: 'stays-put'; devices: readonly StaysPutDevice[] }
   | { kind: 'band-is'; deviceId: string; band: WifiBand }
   | { kind: 'wifi-via'; deviceId: string; emitterId: string }
-  | { kind: 'wired-online'; deviceId: string };
+  | { kind: 'wired-online'; deviceId: string }
+  // D145: at least `count` clients of a kind whose centre is in a room and meet a condition.
+  | {
+      kind: 'placed';
+      deviceKind: PlacedDeviceKind;
+      roomId: string;
+      via: PlacedVia;
+      count: number;
+    };
 
 /**
  * One device a `stays-put` goal holds in place: which device, and the point the level wrote into
@@ -216,9 +236,10 @@ function isGoalMet(
   statuses: ReturnType<typeof computeStatus>,
   goal: Goal,
 ): boolean {
-  // The two goals that ask about the lab and not about one device never look one up.
+  // The goals that ask about the lab and not about one device never look one up.
   if (goal.kind === 'router-network') return routerNetworkIsMet(lab, goal);
   if (goal.kind === 'stays-put') return staysPutIsMet(lab, goal);
+  if (goal.kind === 'placed') return placedIsMet(lab, statuses, goal);
 
   const device = getDevice(lab, goal.deviceId);
   if (device === undefined) return false;
@@ -291,6 +312,42 @@ function staysPutIsMet(lab: Lab, goal: { devices: readonly StaysPutDevice[] }): 
 function wiredToInternet(lab: Lab, deviceId: string): boolean {
   const hops = findHops(lab, deviceId, INTERNET_ID);
   return hops !== null && hops.length > 0 && hops[0].via === 'link';
+}
+
+/**
+ * Whether a placement goal is met (D145): at least `count` devices of the kind stand with their
+ * centre in the room and meet the condition. Without rooms no device is in the room, so the goal
+ * fails instead of matching by accident.
+ */
+function placedIsMet(
+  lab: Lab,
+  statuses: ReturnType<typeof computeStatus>,
+  goal: Extract<Goal, { kind: 'placed' }>,
+): boolean {
+  let found = 0;
+  for (const device of lab.devices) {
+    if (device.kind !== goal.deviceKind) continue;
+    if (deviceRoom(lab, device)?.id !== goal.roomId) continue;
+    if (!placedViaIsMet(lab, device, statuses[device.id], goal.via)) continue;
+    found += 1;
+    if (found >= goal.count) return true;
+  }
+  return false;
+}
+
+/** Whether one placed client reaches the network the way the goal asks (D145). */
+function placedViaIsMet(
+  lab: Lab,
+  device: Device,
+  status: ReturnType<typeof computeStatus>[string] | undefined,
+  via: PlacedVia,
+): boolean {
+  if (status === undefined || !status.hasInternet) return false;
+  if (via === 'online') return true;
+  if (via === 'wired') return wiredToInternet(lab, device.id);
+  const link = wifiLinkFor(lab, device);
+  if (!device.wifiAssociated || link === null) return false;
+  return via === 'wifi' || link.band === '5';
 }
 
 /** A level is complete when it asked for something and all of it is met (S69). */
@@ -1158,6 +1215,7 @@ function studentsFlat(names: DeviceNames): Lab {
     walls: wallsOfHouse(FLAT_WALLS),
     rooms: roomsOfHouse(FLAT_ROOMS),
     sockets: socketsOfHouse(FLAT_SOCKETS),
+    plan: 'el-piso-de-estudiantes',
   };
 }
 
@@ -1183,6 +1241,7 @@ function familyHouse(names: DeviceNames): Lab {
     walls: wallsOfHouse(FAMILY_WALLS),
     rooms: roomsOfHouse(FAMILY_ROOMS),
     sockets: socketsOfHouse(FAMILY_SOCKETS),
+    plan: 'la-casa-familiar',
   };
 }
 
@@ -1213,6 +1272,7 @@ function houseWithOffice(names: DeviceNames): Lab {
     walls: wallsOfHouse(OFFICE_WALLS),
     rooms: roomsOfHouse(OFFICE_ROOMS),
     sockets: socketsOfHouse(OFFICE_SOCKETS),
+    plan: 'la-casa-con-oficina',
   };
 }
 
@@ -1238,6 +1298,7 @@ function grandparentsHouse(names: DeviceNames): Lab {
     walls: wallsOfHouse(GRANDPARENTS_WALLS),
     rooms: roomsOfHouse(GRANDPARENTS_ROOMS),
     sockets: socketsOfHouse(GRANDPARENTS_SOCKETS),
+    plan: 'la-casa-de-los-abuelos',
   };
 }
 
@@ -1269,6 +1330,34 @@ function sharedFlat(names: DeviceNames): Lab {
     walls: wallsOfHouse(SHARED_FLAT_WALLS),
     rooms: roomsOfHouse(SHARED_FLAT_ROOMS),
     sockets: socketsOfHouse(SHARED_FLAT_SOCKETS),
+    plan: 'el-piso-compartido',
+  };
+}
+
+/**
+ * D143: the free lab of a house for «Diseñar proyecto» — its walls, rooms, sockets and plan, with
+ * the Internet node and the router at the place of the level, and no other device. Everything is
+ * copied so the teacher's edits never touch the cached level.
+ */
+export function emptyHouseLab(level: Level): Lab {
+  const base = level.startLab;
+  const devices = base.devices
+    .filter((device) => device.kind === 'internet' || device.kind === 'router')
+    .map((device) => ({ ...device, position: { ...device.position } }));
+  const kept = new Set(devices.map((device) => device.id));
+  const links = base.links
+    .filter((link) => kept.has(link.a.deviceId) && kept.has(link.b.deviceId))
+    .map((link) => ({ id: link.id, a: { ...link.a }, b: { ...link.b } }));
+  return {
+    ...base,
+    devices,
+    links,
+    router: base.router === null ? null : { ...base.router },
+    ...(base.walls === undefined ? {} : { walls: base.walls.map((wall) => ({ ...wall })) }),
+    ...(base.rooms === undefined
+      ? {}
+      : { rooms: base.rooms.map((room) => ({ id: room.id, rect: { ...room.rect } })) }),
+    ...(base.sockets === undefined ? {} : { sockets: base.sockets.map((socket) => ({ ...socket })) }),
   };
 }
 

@@ -48,6 +48,7 @@ export function upgradeHousePlan(lab: Lab, levels: Level[] = levelsIn()): HouseP
     // After the walls, as the builders of the houses write them, so a stored lab keeps its order.
     rooms: house.rooms.map((room) => ({ id: room.id, rect: { ...room.rect } })),
     sockets: house.sockets.map((socket) => ({ ...socket })),
+    plan: house.plan,
   };
 
   let removedCables = 0;
@@ -75,7 +76,10 @@ export function upgradeHousePlan(lab: Lab, levels: Level[] = levelsIn()): HouseP
  * walls are compared as the set they are — see `canonicalWalls` — so a stored lab whose segments
  * were written in another order, or from their other end, is still the same house.
  */
-function houseOf(lab: Lab, levels: Level[]): { rooms: Room[]; sockets: WallSocket[] } | null {
+function houseOf(
+  lab: Lab,
+  levels: Level[],
+): { plan: Level['id']; rooms: Room[]; sockets: WallSocket[] } | null {
   const walls = canonicalWalls(lab.walls);
   // A lab with no walls is a lab with no plan: no house is that, so there is nothing to look for.
   if (walls.length === 0) return null;
@@ -84,7 +88,9 @@ function houseOf(lab: Lab, levels: Level[]): { rooms: Room[]; sockets: WallSocke
     if (level.category !== 'project') continue;
     const { rooms, sockets } = level.startLab;
     if (rooms === undefined || sockets === undefined) continue;
-    if (sameList(walls, canonicalWalls(level.startLab.walls))) return { rooms, sockets };
+    if (sameList(walls, canonicalWalls(level.startLab.walls))) {
+      return { plan: level.id, rooms, sockets };
+    }
   }
   return null;
 }
