@@ -105,6 +105,20 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'export.copied': 'Enlace copiado.',
   'export.copyManual': 'No se pudo copiar solo. El enlace está seleccionado: pulsa Ctrl+C.',
   'export.downloaded': 'Descarga iniciada: {file}',
+  // D147: «Entregar la casa vacía», la elección equipo a equipo y los avisos de los derivados.
+  'emptyHouse.sectionLabel': 'Casa vacía',
+  'emptyHouse.checkbox': 'Entregar la casa vacía',
+  'emptyHouse.hint':
+    'Elige qué equipos se quedan en el plano y cuáles tendrá que colocar el alumno. Los clientes que coloque el alumno se convierten en objetivos de colocación.',
+  'emptyHouse.stay': 'Se queda',
+  'emptyHouse.place': 'Lo coloca el alumno',
+  'emptyHouse.offlineWarning': 'En tu montaje, {name} no llega a Internet.',
+  'emptyHouse.outsideWarning':
+    'En tu montaje, {name} está fuera de todas las habitaciones: no se ha creado ningún requisito.',
+  'emptyHouse.overCapOne':
+    'Se ha omitido 1 requisito derivado: la misión ya tiene el máximo de {max} objetivos.',
+  'emptyHouse.overCapMany':
+    'Se han omitido {count} requisitos derivados: la misión ya tiene el máximo de {max} objetivos.',
 
   // Import dialog (S53–S55)
   'import.title': 'Abrir un caso',

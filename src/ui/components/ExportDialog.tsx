@@ -6,6 +6,11 @@ import {
   encodeCase,
   type CaseMeta,
 } from '../../domain/case';
+import {
+  buildStudentLab,
+  derivePlacementRequirements,
+  type PlacementDerivation,
+} from '../../domain/emptyHouse';
 import type { Lab } from '../../domain/lab';
 import type { LevelId, MaterialLimit } from '../../domain/levels';
 import {
@@ -18,7 +23,7 @@ import {
 import { useI18n } from '../../i18n/LanguageProvider';
 import { caseFileName } from '../caseLink';
 import { CaseShareActions } from './CaseShareActions';
-import { MissionBuilder } from './MissionBuilder';
+import { MissionBuilder, sameMissionGoal } from './MissionBuilder';
 import { PrintSheet } from './PrintSheet';
 
 export interface ExportDialogProps {
@@ -43,6 +48,39 @@ export interface ExportDialogProps {
 
 /** The three fields start empty and are replaced by the case in force every time the dialog opens. */
 const EMPTY_META: CaseMeta = { titulo: '', consigna: '', autor: '' };
+
+/** D147: what the teacher decides for one device of the empty house. */
+type PlacementChoice = 'stay' | 'student';
+
+/** Routers stay by default; every other device is placed by the student (D147). */
+function defaultChoice(device: Lab['devices'][number]): PlacementChoice {
+  return device.kind === 'router' ? 'stay' : 'student';
+}
+
+function choiceOf(
+  device: Lab['devices'][number],
+  choices: Record<string, PlacementChoice>,
+): PlacementChoice {
+  return choices[device.id] ?? defaultChoice(device);
+}
+
+/** Whether a goal can travel with the lab that has `presentIds` (D147, D133). */
+function goalPresent(goal: MissionGoal, presentIds: ReadonlySet<string>): boolean {
+  return goal.kind === 'placed' || presentIds.has(goal.deviceId);
+}
+
+/** The identity D145 gives two placement goals: kind, room and via, never the count. */
+function placedIdentity(goal: MissionGoal): string | null {
+  return goal.kind === 'placed'
+    ? `${goal.deviceKind}\u0000${goal.roomId}\u0000${goal.via}`
+    : null;
+}
+
+/** The goal a builder removed: the first position where the new list stops matching the old. */
+function removedGoal(before: readonly MissionGoal[], after: readonly MissionGoal[]): MissionGoal | undefined {
+  const index = before.findIndex((goal, position) => after[position] !== goal);
+  return index === -1 ? undefined : before[index];
+}
 
 /**
  * The export dialog (S49–S52, S63): the case of the lab on screen, as a link or as a file.
@@ -84,6 +122,12 @@ export function ExportDialog({
   const [printRequest, setPrintRequest] = useState(0);
   /** How many goals of the case in force talked about a device this lab no longer has (D133). */
   const [dropped, setDropped] = useState(0);
+  /** D147: whether the case hands the house over empty with placement requirements. */
+  const [emptyHouse, setEmptyHouse] = useState(false);
+  /** The device-by-device choice of the empty house, keyed by device id. */
+  const [choices, setChoices] = useState<Record<string, PlacementChoice>>({});
+  /** Derived requirements the teacher removed by hand in this dialog. */
+  const [removedDerived, setRemovedDerived] = useState<string[]>([]);
 
   // The modal itself: `showModal()` when the element has it, the attribute when it does not.
   // The component renders nothing while closed, so the brief of a closed dialog is never on
@@ -110,6 +154,9 @@ export function ExportDialog({
     setSwitches(prefilled.switches);
     setRepeaters(prefilled.repeaters);
     setDropped(prefilled.dropped);
+    setEmptyHouse(false);
+    setChoices({});
+    setRemovedDerived([]);
 
     if (typeof dialog.showModal === 'function') {
       if (!dialog.open) dialog.showModal();
@@ -118,6 +165,76 @@ export function ExportDialog({
     }
     titleRef.current?.focus();
   }, [open]);
+
+  /** D147: the devices the student places in the empty house, read from their choices. */
+  const placedIds = useMemo(
+    () =>
+      emptyHouse
+        ? lab.devices
+            .filter(
+              (device) => device.kind !== 'internet' && choiceOf(device, choices) === 'student',
+            )
+            .map((device) => device.id)
+        : [],
+    [emptyHouse, lab, choices],
+  );
+  /**
+   * D147: the lab the student receives. Without the checkbox it is the teacher's lab, untouched,
+   * so every export without the empty house stays byte-identical to the one of today.
+   */
+  const effectiveLab = useMemo(
+    () => (emptyHouse ? buildStudentLab(lab, placedIds) : lab),
+    [emptyHouse, lab, placedIds],
+  );
+  /** D147: the derived placement requirements, read from the teacher's own solution. */
+  const derivation = useMemo<PlacementDerivation>(
+    () =>
+      emptyHouse
+        ? derivePlacementRequirements(lab, placedIds)
+        : { goals: [], warnings: [] },
+    [emptyHouse, lab, placedIds],
+  );
+  const presentIds = useMemo(
+    () => new Set(effectiveLab.devices.map((device) => device.id)),
+    [effectiveLab],
+  );
+  /** D147: the teacher's own goals that name a device still in the student's lab. */
+  const visibleBaseGoals = useMemo(
+    () => (emptyHouse ? goals.filter((goal) => goalPresent(goal, presentIds)) : goals),
+    [emptyHouse, goals, presentIds],
+  );
+  const visibleBaseDesignGoals = useMemo(
+    () => (emptyHouse ? designGoals.filter((goal) => goalPresent(goal, presentIds)) : designGoals),
+    [emptyHouse, designGoals, presentIds],
+  );
+  /** D147 and D145: the builder's list with the derived requirements, capped at twelve goals. */
+  const mergedGoals = useMemo(() => {
+    if (!emptyHouse) return { goals: visibleBaseGoals, overflow: 0 };
+    const list = [...visibleBaseGoals];
+    let overflow = 0;
+    for (const derived of derivation.goals) {
+      if (removedDerived.includes(placedIdentity(derived) ?? '')) continue;
+      if (list.some((goal) => sameMissionGoal(goal, derived))) continue;
+      if (list.length >= MAX_MISSION_GOALS) {
+        overflow += 1;
+        continue;
+      }
+      list.push(derived);
+    }
+    return { goals: list, overflow };
+  }, [emptyHouse, visibleBaseGoals, derivation, removedDerived]);
+  const visibleGoals = mergedGoals.goals;
+  const effectiveLockedIds = useMemo(
+    () => (emptyHouse ? lockedIds.filter((id) => presentIds.has(id)) : lockedIds),
+    [emptyHouse, lockedIds, presentIds],
+  );
+  const droppedTotal =
+    dropped +
+    (emptyHouse
+      ? [...goals, ...designGoals].filter(
+          (goal) => goal.kind !== 'placed' && !presentIds.has(goal.deviceId),
+        ).length
+      : 0);
 
   /** The case as the payload will carry it: three empty fields mean no case at all (S51). */
   const meta: CaseMeta | null = hasContent(fields) ? fields : null;
@@ -131,17 +248,20 @@ export function ExportDialog({
    */
   const mission = useMemo<Mission | null>(
     () =>
-      goals.length === 0
+      visibleGoals.length === 0
         ? null
         : {
-            goals,
-            designGoals,
+            goals: visibleGoals,
+            designGoals: visibleBaseDesignGoals,
             ...(materialLimit === undefined ? {} : { materialLimit }),
-            lockedIds,
+            lockedIds: effectiveLockedIds,
           },
-    [goals, designGoals, materialLimit, lockedIds],
+    [visibleGoals, visibleBaseDesignGoals, materialLimit, effectiveLockedIds],
   );
-  const encoded = useMemo(() => encodeCase({ meta, lab, mission }), [meta, lab, mission]);
+  const encoded = useMemo(
+    () => encodeCase({ meta, lab: effectiveLab, mission }),
+    [meta, effectiveLab, mission],
+  );
 
   // D149: the sheet of the dialog prints the mission being edited, without exporting anything.
   // The effect runs after the sheet is in the document, so `window.print` finds it prepared.
@@ -159,12 +279,79 @@ export function ExportDialog({
     setFields((current) => ({ ...current, [field]: value }));
   }
 
+  /**
+   * D147: the builder edits the visible list, which also carries the derived requirements. An added
+   * goal joins the teacher's own list; removing a derived requirement suppresses that identity for
+   * this empty house until a device choice recalculates the derived ones.
+   */
   function editGoals(next: MissionGoal[]): void {
-    setGoals(next);
+    if (!emptyHouse) {
+      setGoals(next);
+      return;
+    }
+    if (next.length > visibleGoals.length) {
+      const added = next[next.length - 1];
+      if (added !== undefined) setGoals((current) => [...current, added]);
+      return;
+    }
+    if (next.length < visibleGoals.length) {
+      const removed = removedGoal(visibleGoals, next);
+      if (removed === undefined) return;
+      if (goals.includes(removed)) {
+        setGoals((current) => {
+          const index = current.indexOf(removed);
+          return index === -1 ? current : current.filter((_, position) => position !== index);
+        });
+        return;
+      }
+      const identity = placedIdentity(removed);
+      if (identity !== null) {
+        setRemovedDerived((current) =>
+          current.includes(identity) ? current : [...current, identity],
+        );
+      }
+    }
   }
 
   function editDesignGoals(next: MissionGoal[]): void {
-    setDesignGoals(next);
+    if (!emptyHouse) {
+      setDesignGoals(next);
+      return;
+    }
+    if (next.length > visibleBaseDesignGoals.length) {
+      const added = next[next.length - 1];
+      if (added !== undefined) setDesignGoals((current) => [...current, added]);
+      return;
+    }
+    if (next.length < visibleBaseDesignGoals.length) {
+      const removed = removedGoal(visibleBaseDesignGoals, next);
+      if (removed === undefined || !designGoals.includes(removed)) return;
+      setDesignGoals((current) => {
+        const index = current.indexOf(removed);
+        return index === -1 ? current : current.filter((_, position) => position !== index);
+      });
+    }
+  }
+
+  /** D147: checking starts from the default choices; unchecking restores today's dialog. */
+  function toggleEmptyHouse(checked: boolean): void {
+    setEmptyHouse(checked);
+    setRemovedDerived([]);
+    setChoices(
+      checked
+        ? Object.fromEntries(
+            lab.devices
+              .filter((device) => device.kind !== 'internet')
+              .map((device) => [device.id, defaultChoice(device)]),
+          )
+        : {},
+    );
+  }
+
+  /** Changing one device's choice recalculates the derived requirements from scratch (D147). */
+  function setChoice(deviceId: string, choice: PlacementChoice): void {
+    setChoices((current) => ({ ...current, [deviceId]: choice }));
+    setRemovedDerived([]);
   }
 
   function toggleLocked(deviceId: string, locked: boolean): void {
@@ -247,42 +434,124 @@ export function ExportDialog({
         </label>
       </div>
 
+      {/* D147: «Entregar la casa vacía», only with a house plan. Unchecked, nothing of this
+          section exists on screen and the dialog behaves exactly as it did before. */}
+      {lab.plan === undefined ? null : (
+        <section className="mission-builder empty-house" aria-label={t('emptyHouse.sectionLabel')}>
+          <label className="toggle" htmlFor="export-empty-house">
+            <input
+              id="export-empty-house"
+              className="toggle__input"
+              type="checkbox"
+              checked={emptyHouse}
+              onChange={(event) => toggleEmptyHouse(event.target.checked)}
+            />
+            <span className="toggle__label">{t('emptyHouse.checkbox')}</span>
+          </label>
+          {!emptyHouse ? null : (
+            <>
+              <p className="mission-builder__hint">{t('emptyHouse.hint')}</p>
+              <ul className="empty-house__choices">
+                {lab.devices
+                  .filter((device) => device.kind !== 'internet')
+                  .map((device) => {
+                    const choice = choiceOf(device, choices);
+                    return (
+                      <li key={device.id}>
+                        <fieldset className="empty-house__choice">
+                          <legend className="empty-house__legend">{device.name}</legend>
+                          <label className="toggle">
+                            <input
+                              className="toggle__input"
+                              type="radio"
+                              name={`export-empty-house-${device.id}`}
+                              checked={choice === 'stay'}
+                              onChange={() => setChoice(device.id, 'stay')}
+                            />
+                            <span className="toggle__label">{t('emptyHouse.stay')}</span>
+                          </label>
+                          <label className="toggle">
+                            <input
+                              className="toggle__input"
+                              type="radio"
+                              name={`export-empty-house-${device.id}`}
+                              checked={choice === 'student'}
+                              onChange={() => setChoice(device.id, 'student')}
+                            />
+                            <span className="toggle__label">{t('emptyHouse.place')}</span>
+                          </label>
+                        </fieldset>
+                      </li>
+                    );
+                  })}
+              </ul>
+              {derivation.warnings.map((warning) => {
+                const name =
+                  lab.devices.find((device) => device.id === warning.deviceId)?.name ??
+                  t('canvas.unknownDevice');
+                return (
+                  <p
+                    key={`${warning.kind}-${warning.deviceId}`}
+                    className="mission-builder__warning"
+                    role="note"
+                  >
+                    {warning.kind === 'offline'
+                      ? t('emptyHouse.offlineWarning', { name })
+                      : t('emptyHouse.outsideWarning', { name })}
+                  </p>
+                );
+              })}
+              {mergedGoals.overflow === 0 ? null : (
+                <p className="dialog__note" role="note">
+                  {mergedGoals.overflow === 1
+                    ? t('emptyHouse.overCapOne', { max: MAX_MISSION_GOALS })
+                    : t('emptyHouse.overCapMany', {
+                        count: mergedGoals.overflow,
+                        max: MAX_MISSION_GOALS,
+                      })}
+                </p>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
       {/* D133 and S137–S139: the mission of the case, below título, consigna y autor, in the
           order the spec fixes: los objetivos, el buen diseño, los equipos fijos y el material. */}
       <MissionBuilder
         title={t('mission.goalsTitle')}
         hint={t('mission.goalsHint')}
-        goals={goals}
+        goals={visibleGoals}
         max={MAX_MISSION_GOALS}
-        lab={lab}
-        lockedIds={lockedIds}
+        lab={effectiveLab}
+        lockedIds={effectiveLockedIds}
         levelId={levelId}
         onChange={editGoals}
       />
 
       {/* S141 and D133: a goal whose device the lab no longer has cannot be exported, and the
           teacher is told instead of finding a case that does not open (the risk note of T2). */}
-      {dropped === 0 ? null : (
+      {droppedTotal === 0 ? null : (
         <p className="dialog__note">
-          {dropped === 1
+          {droppedTotal === 1
             ? t('mission.droppedOne')
-            : t('mission.droppedMany', { count: dropped })}
+            : t('mission.droppedMany', { count: droppedTotal })}
         </p>
       )}
 
       {/* D133: the extras only exist on top of an objective, so with no objective they stay on
           screen — the teacher sees what a mission can carry — and neither works. */}
-      {goals.length === 0 ? <p className="dialog__note">{t('mission.needGoal')}</p> : null}
+      {visibleGoals.length === 0 ? <p className="dialog__note">{t('mission.needGoal')}</p> : null}
 
       <MissionBuilder
         title={t('mission.designTitle')}
         hint={t('mission.designHint')}
-        goals={designGoals}
+        goals={visibleBaseDesignGoals}
         max={MAX_MISSION_DESIGN_GOALS}
-        lab={lab}
-        lockedIds={lockedIds}
+        lab={effectiveLab}
+        lockedIds={effectiveLockedIds}
         levelId={levelId}
-        disabled={goals.length === 0}
+        disabled={visibleGoals.length === 0}
         onChange={editDesignGoals}
       />
 
@@ -291,7 +560,7 @@ export function ExportDialog({
         <p className="mission-builder__hint">{t('mission.lockedHint')}</p>
         <ul className="mission-builder__checks">
           {/* S139: one checkbox per device, and the Internet node is never a device of a case. */}
-          {lab.devices
+          {effectiveLab.devices
             .filter((device) => device.kind !== 'internet')
             .map((device) => (
               <li key={device.id}>
@@ -300,8 +569,8 @@ export function ExportDialog({
                     id={`export-locked-${device.id}`}
                     className="toggle__input"
                     type="checkbox"
-                    checked={lockedIds.includes(device.id)}
-                    disabled={goals.length === 0}
+                    checked={effectiveLockedIds.includes(device.id)}
+                    disabled={visibleGoals.length === 0}
                     onChange={(event) => toggleLocked(device.id, event.target.checked)}
                   />
                   <span>{device.name}</span>
@@ -325,7 +594,7 @@ export function ExportDialog({
               max={MAX_MISSION_MATERIAL}
               step={1}
               value={switches}
-              disabled={goals.length === 0}
+              disabled={visibleGoals.length === 0}
               onChange={(event) => {
                 setSwitches(readCount(event.target.value));
               }}
@@ -341,7 +610,7 @@ export function ExportDialog({
               max={MAX_MISSION_MATERIAL}
               step={1}
               value={repeaters}
-              disabled={goals.length === 0}
+              disabled={visibleGoals.length === 0}
               onChange={(event) => {
                 setRepeaters(readCount(event.target.value));
               }}
@@ -357,7 +626,7 @@ export function ExportDialog({
 
       {/* D148: the print-only sheet of the mission as the dialog holds it right now. */}
       {printRequest === 0 ? null : (
-        <PrintSheet meta={meta} mission={mission} lab={lab} levelId={levelId} />
+        <PrintSheet meta={meta} mission={mission} lab={effectiveLab} levelId={levelId} />
       )}
     </>
   );

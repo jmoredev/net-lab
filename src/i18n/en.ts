@@ -101,6 +101,20 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'export.copied': 'Link copied.',
   'export.copyManual': 'It could not be copied on its own. The link is selected: press Ctrl+C.',
   'export.downloaded': 'Download started: {file}',
+  // D147: «Hand over the empty house», the device-by-device choice and the derived notices.
+  'emptyHouse.sectionLabel': 'Empty house',
+  'emptyHouse.checkbox': 'Hand over the empty house',
+  'emptyHouse.hint':
+    'Choose which devices stay in the plan and which the student must place. Clients the student places become placement goals.',
+  'emptyHouse.stay': 'Stays',
+  'emptyHouse.place': 'Student places it',
+  'emptyHouse.offlineWarning': 'In your setup, {name} does not reach the Internet.',
+  'emptyHouse.outsideWarning':
+    'In your setup, {name} is outside every room: no requirement was created.',
+  'emptyHouse.overCapOne':
+    '1 derived requirement was left out: the mission already has the maximum of {max} goals.',
+  'emptyHouse.overCapMany':
+    '{count} derived requirements were left out: the mission already has the maximum of {max} goals.',
 
   // Import dialog (S53–S55)
   'import.title': 'Open a case',
