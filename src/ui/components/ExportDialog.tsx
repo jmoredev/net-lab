@@ -393,8 +393,10 @@ function prefillMission(mission: Mission | null, lab: Lab): Prefilled {
   const present = new Set(
     lab.devices.filter((device) => device.kind !== 'internet').map((device) => device.id),
   );
-  const goals = mission.goals.filter((goal) => present.has(goal.deviceId));
-  const designGoals = mission.designGoals.filter((goal) => present.has(goal.deviceId));
+  // D145: a placement goal names no device, so it always stays; only goals of a deleted device go.
+  const kept = (goal: MissionGoal): boolean => goal.kind === 'placed' || present.has(goal.deviceId);
+  const goals = mission.goals.filter(kept);
+  const designGoals = mission.designGoals.filter(kept);
   const limit = mission.materialLimit;
 
   return {

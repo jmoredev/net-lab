@@ -34,7 +34,7 @@ describe('startup: a link that carries a case (S58)', () => {
   });
 
   it('reports a payload of another version', () => {
-    const json = JSON.stringify({ v: 2, lab: { dispositivos: [], cables: [] } });
+    const json = JSON.stringify({ v: 3, lab: { dispositivos: [], cables: [] } });
     const startup = readCaseFromHash(`#c=${json}`);
 
     expect(startup?.failure?.code).toBe('version-no-soportada');

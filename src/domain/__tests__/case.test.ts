@@ -521,9 +521,9 @@ describe('case codec: the six failure codes', () => {
   });
 
   it('version-no-soportada: a version this build does not know', () => {
-    const failure = failureOf(payloadFor({ v: 2, lab: 42 }));
+    const failure = failureOf(payloadFor({ v: 3, lab: 42 }));
     expect(failure.code).toBe('version-no-soportada');
-    expect(failure.params).toEqual({ v: 2 });
+    expect(failure.params).toEqual({ v: 3 });
   });
 
   it('version-no-soportada: v is checked before anything else', () => {
@@ -829,12 +829,19 @@ const MISSION_FIELDS: Record<keyof Mission, true> = {
   lockedIds: true,
 };
 
-/** The four fields a goal of a mission may carry, whatever its kind (D128). */
-const MISSION_GOAL_FIELDS: Record<'kind' | 'deviceId' | 'band' | 'name', true> = {
+/** The fields a goal of a mission may carry, whatever its kind (D128, D145). */
+const MISSION_GOAL_FIELDS: Record<
+  'kind' | 'deviceId' | 'band' | 'name' | 'deviceKind' | 'roomId' | 'via' | 'count',
+  true
+> = {
   kind: true,
   deviceId: true,
   band: true,
   name: true,
+  deviceKind: true,
+  roomId: true,
+  via: true,
+  count: true,
 };
 
 const ROUTER_FIELDS: Record<keyof RouterSettings, true> = {
@@ -855,6 +862,6 @@ describe('case codec: the mapping covers the domain', () => {
 
   it('lists every field of a mission and of its goals', () => {
     expect(Object.keys(MISSION_FIELDS)).toHaveLength(4);
-    expect(Object.keys(MISSION_GOAL_FIELDS)).toHaveLength(4);
+    expect(Object.keys(MISSION_GOAL_FIELDS)).toHaveLength(8);
   });
 });

@@ -89,6 +89,8 @@ function canonical(lab: Lab): string {
       // list: each one has its own canonical form.
       rooms: canonicalRooms(lab.rooms),
       sockets: canonicalSockets(lab.sockets),
+      // D144: the house a plan belongs to is visible on screen too.
+      plan: lab.plan ?? null,
     }),
   );
 }
