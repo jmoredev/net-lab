@@ -646,7 +646,9 @@ interface Prefilled {
 /**
  * The mission of the case in force as the form holds it (D133), with the goals of a device the lab
  * no longer has left out and counted: `encodeCase` refuses a goal it cannot index, and a teacher who
- * deleted a device would otherwise get a case that never encodes.
+ * deleted a device would otherwise get a case that never encodes. A placement goal whose room the
+ * lab no longer has — or any placement goal in a lab with no plan — is dropped and counted the
+ * same way (R3-002).
  */
 function prefillMission(mission: Mission | null, lab: Lab): Prefilled {
   const empty: Prefilled = {
@@ -662,8 +664,14 @@ function prefillMission(mission: Mission | null, lab: Lab): Prefilled {
   const present = new Set(
     lab.devices.filter((device) => device.kind !== 'internet').map((device) => device.id),
   );
-  // D145: a placement goal names no device, so it always stays; only goals of a deleted device go.
-  const kept = (goal: MissionGoal): boolean => goal.kind === 'placed' || present.has(goal.deviceId);
+  // D145 and R3-002: a placement goal names a room of a lab with a plan, so a goal of a room that
+  // no longer exists (or of a lab with no plan) goes just like a goal of a deleted device.
+  const hasPlan = lab.plan !== undefined;
+  const roomIds = new Set((lab.rooms ?? []).map((room) => room.id));
+  const kept = (goal: MissionGoal): boolean =>
+    goal.kind === 'placed'
+      ? hasPlan && roomIds.has(goal.roomId)
+      : present.has(goal.deviceId);
   const goals = mission.goals.filter(kept);
   const designGoals = mission.designGoals.filter(kept);
   const limit = mission.materialLimit;

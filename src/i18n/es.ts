@@ -58,6 +58,8 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'mission.needsMove':
     'Solo se puede cumplir si el alumno mueve un equipo: {room} no tiene toma de pared.',
   'mission.impossible': 'No se puede cumplir: {room} no tiene toma de pared.',
+  // R3-001: la condici�n que el tipo de equipo no admite (un m�vil por cable, un PC por WiFi).
+  'mission.impossibleVia': 'No se puede cumplir: ese tipo de equipo no admite esa condici�n.',
   // S138 y D145: los cinco tipos de objetivo y el requisito de colocación, con el nombre que
   // la tarjeta del diálogo enseña.
   'mission.kind.placed': 'Equipo en una habitación',

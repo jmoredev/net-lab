@@ -14,6 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../App';
 import { decodeCase, encodeCase, type CaseMeta } from '../../domain/case';
 import { createExampleLab } from '../../domain/example';
+import { levelsIn } from '../../domain/levels';
 import type { Lab } from '../../domain/lab';
 import {
   MAX_MISSION_DESIGN_GOALS,
@@ -37,6 +38,13 @@ type User = ReturnType<typeof userEvent.setup>;
 
 /** The lab the teacher has on screen: a router, a switch, two laptops and a phone (S24). */
 const lab: Lab = createExampleLab(deviceNames('es'));
+
+/** House 18, which has a plan and the rooms of the specification (D144, D145). */
+function plannedHouse(): Lab {
+  const level = levelsIn(deviceNames('es')).find((candidate) => candidate.id === 'el-piso-de-estudiantes');
+  if (level === undefined) throw new Error('there is no house 18');
+  return level.startLab;
+}
 
 const META: CaseMeta = {
   titulo: 'Red del aula 2.ÂºB',
@@ -503,6 +511,51 @@ describe('the teacher exports and keeps the mission (D133)', () => {
     expect(exportedMission()?.goals).toEqual([
       { kind: 'device-named', deviceId: routerId, name: 'Router-2B' },
     ]);
+  });
+});
+
+describe('a placement goal prefilled against the plan (R3-002)', () => {
+  it('drops a placement goal whose room the lab does not have, and says so', () => {
+    const source = plannedHouse();
+    const mission: Mission = {
+      goals: [
+        { kind: 'placed', deviceKind: 'laptop', roomId: 'attic', via: 'online', count: 1 },
+        { kind: 'placed', deviceKind: 'tv', roomId: 'kitchen', via: 'online', count: 1 },
+      ],
+      designGoals: [],
+      lockedIds: [],
+    };
+    renderDialog({ mission, source });
+
+    expect(screen.getByText(ES['mission.droppedOne'])).toBeTruthy();
+    expect(
+      within(builder()).queryByText('Un portátil en esa habitación que llegue a Internet'),
+    ).toBeNull();
+    expect(
+      within(builder()).getByText('Una Smart TV en la cocina que llegue a Internet'),
+    ).toBeTruthy();
+    // The case still encodes: the stale goal never reaches `encodeCase`.
+    expect(exportedMission()?.goals).toEqual([
+      { kind: 'placed', deviceKind: 'tv', roomId: 'kitchen', via: 'online', count: 1 },
+    ]);
+  });
+
+  it('drops placement goals when the lab has no plan, even if the rooms are still there', () => {
+    const { plan: _plan, ...withoutPlan } = plannedHouse();
+    const mission: Mission = {
+      goals: [{ kind: 'placed', deviceKind: 'tv', roomId: 'kitchen', via: 'online', count: 1 }],
+      designGoals: [
+        { kind: 'placed', deviceKind: 'phone', roomId: 'living', via: 'wifi', count: 1 },
+      ],
+      lockedIds: [],
+    };
+    renderDialog({ mission, source: withoutPlan as Lab });
+
+    expect(screen.getByText(sentence(ES['mission.droppedMany'], { count: '2' }))).toBeTruthy();
+    expect(
+      within(builder()).queryByText('Una Smart TV en la cocina que llegue a Internet'),
+    ).toBeNull();
+    expect(exportedMission()).toBeNull();
   });
 });
 

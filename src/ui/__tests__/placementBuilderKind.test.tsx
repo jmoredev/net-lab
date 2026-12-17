@@ -147,10 +147,18 @@ async function addPlaced(
 const deviceKinds: PlacedDeviceKind[] = ['laptop', 'desktop', 'phone', 'tv', 'console', 'printer'];
 const vias: PlacedVia[] = ['online', 'wired', 'wifi', '5ghz'];
 
+/** The conditions each client kind supports (R3-001): a phone has no cable, a desktop no radio. */
+const supportedViasFor = (deviceKind: PlacedDeviceKind): PlacedVia[] =>
+  deviceKind === 'phone'
+    ? vias.filter((via) => via !== 'wired')
+    : deviceKind === 'desktop'
+      ? vias.filter((via) => via !== 'wifi' && via !== '5ghz')
+      : [...vias];
+
 const distinctGoals = (count: number): { deviceKind: PlacedDeviceKind; via: PlacedVia }[] => {
   const all: { deviceKind: PlacedDeviceKind; via: PlacedVia }[] = [];
   for (const deviceKind of deviceKinds) {
-    for (const via of vias) all.push({ deviceKind, via });
+    for (const via of supportedViasFor(deviceKind)) all.push({ deviceKind, via });
   }
   return all.slice(0, count);
 };
@@ -366,6 +374,54 @@ describe('adding a placement goal (D145)', () => {
     expect(within(region).getByLabelText('Room')).toBeTruthy();
     expect(within(region).getByLabelText('Condition')).toBeTruthy();
     expect(within(region).getByLabelText('Quantity')).toBeTruthy();
+  });
+});
+
+describe('the conditions a placement goal offers (R3-001)', () => {
+  it('only offers the conditions the chosen device kind supports, and resets an unsupported one', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+    const region = builder();
+    await user.selectOptions(selectIn(region, ES['mission.fieldKind']), 'placed');
+
+    const deviceKinds = (): HTMLSelectElement => selectIn(region, ES['mission.fieldDeviceKind']);
+    const viaSelect = (): HTMLSelectElement => selectIn(region, ES['mission.fieldVia']);
+
+    expect(optionValues(viaSelect())).toEqual(['online', 'wired', 'wifi', '5ghz']);
+
+    await user.selectOptions(deviceKinds(), 'desktop');
+    expect(optionValues(viaSelect())).toEqual(['online', 'wired']);
+
+    await user.selectOptions(deviceKinds(), 'phone');
+    expect(optionValues(viaSelect())).toEqual(['online', 'wifi', '5ghz']);
+
+    // Choosing a kind that cannot use the condition in the draft falls back to one it supports.
+    await user.selectOptions(deviceKinds(), 'laptop');
+    await user.selectOptions(viaSelect(), 'wired');
+    await user.selectOptions(deviceKinds(), 'phone');
+    expect(viaSelect().value).toBe('online');
+    await user.click(addButtonIn(region));
+    expect(exportedMission()?.goals).toEqual([
+      { kind: 'placed', deviceKind: 'phone', roomId: 'kitchen', via: 'online', count: 1 },
+    ]);
+
+    await user.selectOptions(deviceKinds(), 'laptop');
+    await user.selectOptions(viaSelect(), 'wifi');
+    await user.selectOptions(deviceKinds(), 'desktop');
+    expect(viaSelect().value).toBe('online');
+  });
+
+  it('warns that an online desktop needs the target-room socket (R3-001)', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await addPlaced(user, { deviceKind: 'desktop', room: 'bedroom', via: 'online' });
+
+    expect(
+      within(builder()).getByText(
+        ES['mission.needsMove'].replace('{room}', ES['room.dormitorio']),
+      ),
+    ).toBeTruthy();
   });
 });
 

@@ -79,6 +79,50 @@ describe('the feasibility of a placement goal (D145)', () => {
     expect(goalFeasibility(placed('bedroom-front', 'wifi'), lab, locked)).toEqual({ status: 'ok' });
   });
 
+  it('treats online on a kind without radio like wired for the target-room socket (R3-001)', () => {
+    const lab = flat();
+    const locked = [...routers(lab)];
+
+    // The bedroom has no socket and the router is in the hall: a desktop needs a cable out.
+    expect(goalFeasibility(placed('bedroom-front', 'online', 'desktop'), lab, [])).toEqual({
+      status: 'needs-move',
+      room: 'bedroom-front',
+    });
+    expect(goalFeasibility(placed('bedroom-front', 'online', 'desktop'), lab, locked)).toEqual({
+      status: 'impossible',
+      room: 'bedroom-front',
+    });
+
+    // The living room has a socket, and a cable inside the router room crosses no wall.
+    expect(goalFeasibility(placed('living', 'online', 'desktop'), lab, locked)).toEqual({ status: 'ok' });
+    expect(goalFeasibility(placed('hall', 'online', 'desktop'), lab, locked)).toEqual({ status: 'ok' });
+
+    // A laptop has a radio, so «online» does not ask for a target-room socket.
+    expect(goalFeasibility(placed('bedroom-front', 'online', 'laptop'), lab, locked)).toEqual({
+      status: 'ok',
+    });
+  });
+
+  it('reports impossible a condition the device kind cannot use (R3-001)', () => {
+    const lab = flat();
+    const unsupported = { status: 'impossible', reason: 'unsupported-via' } as const;
+    for (const locked of [[], routers(lab)]) {
+      expect(goalFeasibility(placed('living', 'wifi', 'desktop'), lab, locked)).toEqual(unsupported);
+      expect(goalFeasibility(placed('living', '5ghz', 'desktop'), lab, locked)).toEqual(unsupported);
+      expect(goalFeasibility(placed('living', 'wired', 'phone'), lab, locked)).toEqual(unsupported);
+    }
+    // The conditions a kind does support are not refused for that reason.
+    expect(goalFeasibility(placed('living', 'online', 'phone'), lab, routers(lab))).toEqual({
+      status: 'ok',
+    });
+    expect(goalFeasibility(placed('living', 'wifi', 'phone'), lab, routers(lab))).toEqual({
+      status: 'ok',
+    });
+    expect(goalFeasibility(placed('living', 'wired', 'desktop'), lab, routers(lab))).toEqual({
+      status: 'ok',
+    });
+  });
+
   it('says ok when there is no plan to judge or the room does not exist', () => {
     const lab = flat();
     expect(goalFeasibility(placed('bedroom-front', 'wired'), { ...lab, rooms: undefined, sockets: undefined }, [])).toEqual({

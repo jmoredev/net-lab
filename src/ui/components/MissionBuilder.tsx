@@ -6,6 +6,7 @@ import {
   MISSION_GOAL_KINDS,
   eligibleDevicesFor,
   goalFeasibility,
+  placedViaSupported,
   type MissionBuilderGoalKind,
   type MissionGoal,
   type MissionGoalKind,
@@ -151,6 +152,17 @@ export function MissionBuilder({
     setDraft(draftFor(next, lab, draft.band));
   }
 
+  /** R3-001: a condition the chosen client kind cannot use is never left in the draft. */
+  function choosePlacedDeviceKind(next: PlacedDeviceKind): void {
+    setDraft((current) => ({
+      ...current,
+      placedDeviceKind: next,
+      via: placedViaSupported(next, current.via)
+        ? current.via
+        : (PLACED_VIAS.find((via) => placedViaSupported(next, via)) ?? current.via),
+    }));
+  }
+
   /** Choosing another device rewrites the name of a naming goal with the one it has now (D133). */
   function chooseDevice(id: string): void {
     setDraft((current) => ({
@@ -201,7 +213,7 @@ export function MissionBuilder({
                 value={draft.placedDeviceKind}
                 disabled={disabled}
                 onChange={(event) =>
-                  setDraft({ ...draft, placedDeviceKind: event.target.value as PlacedDeviceKind })
+                  choosePlacedDeviceKind(event.target.value as PlacedDeviceKind)
                 }
               >
                 {PLACED_DEVICE_KINDS.map((candidate) => (
@@ -238,7 +250,9 @@ export function MissionBuilder({
                 disabled={disabled}
                 onChange={(event) => setDraft({ ...draft, via: event.target.value as PlacedVia })}
               >
-                {PLACED_VIAS.map((candidate) => (
+                {PLACED_VIAS.filter((candidate) =>
+                  placedViaSupported(draft.placedDeviceKind, candidate),
+                ).map((candidate) => (
                   <option key={candidate} value={candidate}>
                     {t(`mission.via.${candidate}`)}
                   </option>
@@ -355,9 +369,15 @@ export function MissionBuilder({
                 <span className="goals__text">{sentence}</span>
                 {feasibility.status === 'ok' ? null : (
                   <p className="mission-builder__warning" id={warningId} role="note">
-                    {t(feasibility.status === 'impossible' ? 'mission.impossible' : 'mission.needsMove', {
-                      room: roomName(t, levelId, feasibility.room, lab.plan ?? null),
-                    })}
+                    {feasibility.status === 'needs-move'
+                      ? t('mission.needsMove', {
+                          room: roomName(t, levelId, feasibility.room, lab.plan ?? null),
+                        })
+                      : 'room' in feasibility
+                        ? t('mission.impossible', {
+                            room: roomName(t, levelId, feasibility.room, lab.plan ?? null),
+                          })
+                        : t('mission.impossibleVia')}
                   </p>
                 )}
               </div>
@@ -400,6 +420,7 @@ function draftFor(kind: MissionGoalKind, lab: Lab, band: WifiBand): Draft {
 /** The placement goal the draft describes, or `null` while its room or count is missing (D145). */
 function placedGoalOf(draft: Draft, roomId: string | null): MissionGoal | null {
   if (roomId === null) return null;
+  if (!placedViaSupported(draft.placedDeviceKind, draft.via)) return null;
   const count = placedCountOf(draft.count);
   if (count === null) return null;
   return { kind: 'placed', deviceKind: draft.placedDeviceKind, roomId, via: draft.via, count };

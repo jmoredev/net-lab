@@ -79,3 +79,33 @@ describe('a placement goal already in the list (D145)', () => {
     expect(onChange).toHaveBeenCalledWith([]);
   });
 });
+
+describe('a placement goal whose kind cannot use its condition (R3-001)', () => {
+  it('reports it impossible with its own message', () => {
+    const lab = houseLab();
+    const built: MissionGoal = {
+      kind: 'placed',
+      deviceKind: 'desktop',
+      roomId: 'living',
+      via: 'wifi',
+      count: 1,
+    };
+    render(
+      <LanguageProvider>
+        <MissionBuilder
+          title={ES['mission.goalsTitle']}
+          hint={ES['mission.goalsHint']}
+          goals={[built]}
+          max={12}
+          lab={lab}
+          lockedIds={[]}
+          levelId={null}
+          onChange={vi.fn()}
+        />
+      </LanguageProvider>,
+    );
+    expect(
+      screen.getByText('No se puede cumplir: ese tipo de equipo no admite esa condición.'),
+    ).not.toBeNull();
+  });
+});
