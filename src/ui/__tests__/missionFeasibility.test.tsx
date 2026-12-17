@@ -226,10 +226,21 @@ describe('the warning of an impossible goal (S142, D137)', () => {
     expect(noteOf(item).textContent).toBe(warning(ES['mission.needsMove'], BEDROOM));
   });
 
-  it('falls back to the room of a plan it does not know, and never throws', async () => {
+  it('names the room from the plan of the lab even when no level is active (D144)', async () => {
     const user = userEvent.setup();
-    // A case opened in the free lab: the plan is there, the level it belongs to is not (D120).
+    // A case opened in the free lab: the plan travels with the lab, so the room has its name.
     renderDialog({ levelId: null });
+
+    await addGoal(user, { kind: 'wired-online', device: 'Portátil-1' });
+
+    const item = goalItem(builder(), wiredSentence('Portátil-1'));
+    expect(noteOf(item).textContent).toBe(warning(ES['mission.needsMove'], BEDROOM));
+  });
+
+  it('falls back to the unknown-room word when neither the level nor the lab knows a plan', async () => {
+    const user = userEvent.setup();
+    const { plan: _plan, ...withoutPlan } = flat();
+    renderDialog({ levelId: null, source: withoutPlan });
 
     await addGoal(user, { kind: 'wired-online', device: 'Portátil-1' });
 

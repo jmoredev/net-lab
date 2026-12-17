@@ -35,7 +35,7 @@ function levelOf(id: LevelId): Level {
 
 /** The start lab of a house as the version before the sockets left it in the browser: no plan. */
 function beforeSockets(id: LevelId): Lab {
-  const { rooms: _rooms, sockets: _sockets, ...rest } = levelOf(id).startLab;
+  const { rooms: _rooms, sockets: _sockets, plan: _plan, ...rest } = levelOf(id).startLab;
   return rest;
 }
 
