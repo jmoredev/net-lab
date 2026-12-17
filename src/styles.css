@@ -2310,3 +2310,89 @@ body {
   font-size: 0.875rem;
   color: var(--text-muted);
 }
+
+/* D148: the hint line next to «Enunciado en PDF» in the menu and in «Compartir caso». */
+.menu__hint {
+  margin: 4px 4px 0;
+  padding: 6px 8px 4px;
+  border-top: 1px solid var(--border);
+  max-width: 260px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+/* D148, S152: the statement sheet exists only for the browser print dialog. On screen it is
+   hidden; while printing every other part of the app is hidden and only the sheet is laid out. */
+.print-sheet {
+  display: none;
+}
+
+@media print {
+  .app > *:not(.print-sheet) {
+    display: none;
+  }
+
+  .print-sheet {
+    display: block;
+    color: #000;
+    background: #fff;
+    font-size: 12pt;
+    line-height: 1.45;
+  }
+
+  .print-sheet__title {
+    margin: 0 0 8pt;
+    font-size: 20pt;
+  }
+
+  .print-sheet__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8pt;
+    margin-bottom: 10pt;
+  }
+
+  .print-sheet__title {
+    flex: 1 0 100%;
+  }
+
+  .print-sheet__meta {
+    display: flex;
+    align-items: center;
+    gap: 8pt;
+    margin: 0;
+  }
+
+  .print-sheet__author,
+  .print-sheet__brief,
+  .print-sheet__learn,
+  .print-sheet__material,
+  .dialog__hint,
+  .menu__hint {
+    margin: 0 0 8pt;
+  }
+
+  .print-sheet__subtitle {
+    margin: 12pt 0 6pt;
+    font-size: 13pt;
+  }
+
+  .print-sheet__goals,
+  .print-sheet__design-goals,
+  .print-sheet__room-list {
+    margin: 0 0 8pt;
+    padding-left: 18pt;
+  }
+
+  .print-sheet__goals li,
+  .print-sheet__design-goals li,
+  .print-sheet__room-list li {
+    margin-bottom: 3pt;
+  }
+
+  .print-sheet__room-list {
+    columns: 2;
+  }
+}

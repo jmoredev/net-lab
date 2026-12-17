@@ -67,6 +67,11 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // La barra del artboard 05 (D56): el resto de acciones vive detrás de este menú.
   'header.moreOptions': 'Más opciones',
   'header.menuHowItWorks': 'Cómo funciona',
+  // S152, S153, D148 y D149: la hoja del enunciado que se imprime con el diálogo del navegador.
+  'print.action': 'Enunciado en PDF',
+  'print.hint': 'En el diálogo de impresión, elige «Guardar como PDF».',
+  'print.sheetLabel': 'Enunciado para imprimir',
+  'print.roomsTitle': 'Habitaciones',
   'banner.dismiss': 'Descartar',
   // D127 y S135: el aviso de una casa guardada antes de las tomas, cuando el cable que no puede
   // pasar entre habitaciones se ha quitado. En singular y en plural, con el recuento en el segundo.

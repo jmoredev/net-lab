@@ -71,6 +71,11 @@ export type UiKey =
   // opened by its own name and lists «Cómo funciona» among its options (D55).
   | 'header.moreOptions'
   | 'header.menuHowItWorks'
+  // S152, S153, D148 and D149: the print-only statement sheet of a level, case or mission.
+  | 'print.action'
+  | 'print.hint'
+  | 'print.sheetLabel'
+  | 'print.roomsTitle'
   | 'banner.dismiss'
   // D127 and S135: the one notice of the load of a house saved before the sockets, in the singular
   // and in the plural, like the material of a house (D94). The plural is the one that carries the

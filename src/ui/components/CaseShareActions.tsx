@@ -42,6 +42,8 @@ export interface CaseShareActionsProps {
   /** Called before copying or downloading, so the dialog records the case it has just shared. */
   onShared: () => void;
   onClose: () => void;
+  /** D149: prints the mission being edited in the dialog, when the dialog offers that action. */
+  onPrintSheet?: () => void;
 }
 
 /**
@@ -66,6 +68,7 @@ export function CaseShareActions({
   blockedText,
   onShared,
   onClose,
+  onPrintSheet,
 }: CaseShareActionsProps) {
   const { t } = useI18n();
   const linkRef = useRef<HTMLTextAreaElement>(null);
@@ -144,10 +147,18 @@ export function CaseShareActions({
         <button type="button" className="button" disabled={!enabled} onClick={download}>
           {t('export.actionDownload')}
         </button>
+        {onPrintSheet === undefined ? null : (
+          <button type="button" className="button" onClick={onPrintSheet}>
+            {t('print.action')}
+          </button>
+        )}
         <button type="button" className="button" onClick={onClose}>
           {t('dialog.close')}
         </button>
       </div>
+
+      {/* D148: the line next to the buttons that turns the browser print into a PDF. */}
+      {onPrintSheet === undefined ? null : <p className="dialog__hint">{t('print.hint')}</p>}
 
       <p
         className={failure === null ? 'dialog__status' : 'dialog__status dialog__status--error'}

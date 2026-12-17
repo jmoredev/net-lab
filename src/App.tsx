@@ -20,6 +20,7 @@ import { ImportDialog } from './ui/components/ImportDialog';
 import { LevelsDialog } from './ui/components/LevelsDialog';
 import { MissionPanel } from './ui/components/MissionPanel';
 import { MoreOptionsMenu } from './ui/components/MoreOptionsMenu';
+import { PrintSheet } from './ui/components/PrintSheet';
 import { WelcomeDialog, firstLevelIn } from './ui/components/WelcomeDialog';
 import { DevicePalette } from './ui/components/DevicePalette';
 import { DevicePanel, type SendProblem } from './ui/components/DevicePanel';
@@ -130,6 +131,8 @@ function NetLab() {
   const [exportOpen, setExportOpen] = useState(false);
   /** D142: the dialog a student hands a received mission in with. */
   const [submitOpen, setSubmitOpen] = useState(false);
+  /** D148 and D149: the statement sheet is mounted when the student asks to print it. */
+  const [printRequest, setPrintRequest] = useState(0);
   /** The import dialog of S53 opens on the lab on screen, which it may replace (S55, S56). */
   const [importOpen, setImportOpen] = useState(false);
   /** What a `#c=` link carried when the app started, and why it was refused when it was (S58). */
@@ -194,6 +197,12 @@ function NetLab() {
   const lockedIds =
     activeLevel !== null ? lockedDeviceIds(activeLevel) : (storedCase.mission?.lockedIds ?? NO_LOCKS);
   const floorPlan = activeLevel === null ? undefined : floorPlanOf(activeLevel.id);
+  /**
+   * D149: the menu offers «Enunciado en PDF» with any of the 22 levels open, or a case with a title
+   * or a mission; in the free lab without one it stays disabled.
+   */
+  const caseHasTitle = storedCase.meta !== null && storedCase.meta.titulo.trim() !== '';
+  const canPrintStatement = activeLevel !== null || caseHasTitle || storedCase.mission !== null;
   // The animation state lives here and never enters the reducer (S23).
   const busy = travel !== null;
 
@@ -225,6 +234,13 @@ function NetLab() {
     openCase(startup.data);
     resetCanvasZoom();
   }, []);
+
+  // D148: the sheet is already in the document when this effect runs, so `window.print` opens the
+  // browser dialog over the prepared statement.
+  useEffect(() => {
+    if (printRequest === 0) return;
+    window.print();
+  }, [printRequest]);
 
   /**
    * The case of a lab that has just been put on screen: its brief, its mission and the devices it
@@ -477,6 +493,8 @@ function NetLab() {
             onImportCase={() => setImportOpen(true)}
             onShareCase={() => (receivedMission ? setSubmitOpen(true) : setExportOpen(true))}
             onEditAsMission={receivedMission ? editAsMission : undefined}
+            onPrintSheet={() => setPrintRequest((count) => count + 1)}
+            printSheetDisabled={!canPrintStatement}
           />
           <LanguageSwitch />
         </div>
@@ -652,6 +670,17 @@ function NetLab() {
           />
         </div>
       </div>
+
+      {/* D148: the print-only sheet of the statement on screen; hidden except under `@media print`. */}
+      {printRequest > 0 && !exportOpen && canPrintStatement ? (
+        <PrintSheet
+          level={activeLevel}
+          meta={activeLevel === null ? storedCase.meta : null}
+          mission={activeLevel === null ? storedCase.mission : null}
+          lab={state.lab}
+          levelId={activeLevel?.id ?? null}
+        />
+      ) : null}
     </div>
   );
 }
