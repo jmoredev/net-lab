@@ -19,6 +19,7 @@ import { useI18n } from '../../i18n/LanguageProvider';
 import { caseFileName } from '../caseLink';
 import { CaseShareActions } from './CaseShareActions';
 import { MissionBuilder } from './MissionBuilder';
+import { PrintSheet } from './PrintSheet';
 
 export interface ExportDialogProps {
   open: boolean;
@@ -79,6 +80,8 @@ export function ExportDialog({
   const [lockedIds, setLockedIds] = useState<string[]>([]);
   const [switches, setSwitches] = useState('');
   const [repeaters, setRepeaters] = useState('');
+  /** D148 and D149: the sheet is mounted when the student asks for the printable statement. */
+  const [printRequest, setPrintRequest] = useState(0);
   /** How many goals of the case in force talked about a device this lab no longer has (D133). */
   const [dropped, setDropped] = useState(0);
 
@@ -86,7 +89,10 @@ export function ExportDialog({
   // The component renders nothing while closed, so the brief of a closed dialog is never on
   // screen — not in a browser and not in a DOM that has no user-agent stylesheet.
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      setPrintRequest(0);
+      return;
+    }
     const dialog = dialogRef.current;
     if (dialog === null) return;
 
@@ -137,6 +143,13 @@ export function ExportDialog({
   );
   const encoded = useMemo(() => encodeCase({ meta, lab, mission }), [meta, lab, mission]);
 
+  // D149: the sheet of the dialog prints the mission being edited, without exporting anything.
+  // The effect runs after the sheet is in the document, so `window.print` finds it prepared.
+  useEffect(() => {
+    if (printRequest === 0) return;
+    window.print();
+  }, [printRequest]);
+
   /**
    * Editing a field changes the link on screen, and the shared actions drop their stamp with it:
    * the link that was copied or downloaded is not the one on screen any more (S52). The mission is
@@ -172,22 +185,24 @@ export function ExportDialog({
       enabled={encoded.ok}
       onShared={() => onExported(meta, mission)}
       onClose={onClose}
+      onPrintSheet={() => setPrintRequest((count) => count + 1)}
     />
   );
 
   if (!open) return null;
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="dialog dialog--export"
-      aria-labelledby="export-dialog-title"
-      onCancel={(event) => {
-        // Escape closes through the same door as the button, so the parent owns the state.
-        event.preventDefault();
-        onClose();
-      }}
-    >
+    <>
+      <dialog
+        ref={dialogRef}
+        className="dialog dialog--export"
+        aria-labelledby="export-dialog-title"
+        onCancel={(event) => {
+          // Escape closes through the same door as the button, so the parent owns the state.
+          event.preventDefault();
+          onClose();
+        }}
+      >
       <h2 className="dialog__title" id="export-dialog-title">
         {t('export.title')}
       </h2>
@@ -338,7 +353,13 @@ export function ExportDialog({
       {/* S49–S52, R2-002: the link, the two actions and the stamp, shared with the delivery
           dialog so the clipboard fallback and the messages can only be fixed once. */}
       {actions}
-    </dialog>
+      </dialog>
+
+      {/* D148: the print-only sheet of the mission as the dialog holds it right now. */}
+      {printRequest === 0 ? null : (
+        <PrintSheet meta={meta} mission={mission} lab={lab} levelId={levelId} />
+      )}
+    </>
   );
 }
 

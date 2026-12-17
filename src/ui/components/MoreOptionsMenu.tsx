@@ -16,6 +16,13 @@ export interface MoreOptionsMenuProps {
    * «Entregar solución» and this seventh option, «Editar como misión nueva», follows it.
    */
   onEditAsMission?: () => void;
+  /**
+   * D148 and D149: prints the statement sheet of the level or case on screen. It is offered
+   * even in the free lab, but disabled when there is no level and no case with a title or a
+   * mission to print.
+   */
+  onPrintSheet: () => void;
+  printSheetDisabled?: boolean;
 }
 
 /** One option of the menu: the catalogue key of its label, its action and whether it is off. */
@@ -43,6 +50,8 @@ export function MoreOptionsMenu({
   onImportCase,
   onShareCase,
   onEditAsMission,
+  onPrintSheet,
+  printSheetDisabled = false,
 }: MoreOptionsMenuProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -139,6 +148,7 @@ export function MoreOptionsMenu({
           { key: 'header.submitSolution' as const, run: onShareCase, disabled: busy },
           { key: 'header.editAsMission' as const, run: onEditAsMission, disabled: busy },
         ]),
+    { key: 'print.action', run: onPrintSheet, disabled: printSheetDisabled },
   ];
 
   return (
@@ -183,6 +193,8 @@ export function MoreOptionsMenu({
               {t(option.key)}
             </button>
           ))}
+          {/* D148: the line that tells the student how to turn the print dialog into a PDF. */}
+          <p className="menu__hint">{t('print.hint')}</p>
         </div>
       ) : null}
     </div>

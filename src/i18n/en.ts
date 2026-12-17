@@ -63,6 +63,11 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   // The bar of artboard 05 (D56): every other action lives behind this menu.
   'header.moreOptions': 'More options',
   'header.menuHowItWorks': 'How it works',
+  // S152, S153, D148 and D149: the statement sheet printed through the browser dialog.
+  'print.action': 'Statement as PDF',
+  'print.hint': 'In the print dialog, choose "Save as PDF".',
+  'print.sheetLabel': 'Printable statement',
+  'print.roomsTitle': 'Rooms',
   'banner.dismiss': 'Dismiss',
   // D127 and S135: the notice of a house saved before the sockets, when the cable that cannot pass
   // between rooms has been removed. Singular and plural, with the count in the second one.

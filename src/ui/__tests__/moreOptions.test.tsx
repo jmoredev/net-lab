@@ -20,7 +20,7 @@ import { startWithWelcomeSeen } from './storageSetup';
 
 type User = ReturnType<typeof userEvent.setup>;
 
-/** The six options of the menu, in the order the spec names them (D56). */
+/** The seven options of the menu, in the order the spec names them (D56, D149). */
 const OPTIONS = [
   'dictionary.title',
   'header.menuHowItWorks',
@@ -28,6 +28,7 @@ const OPTIONS = [
   'header.clearLab',
   'header.importCase',
   'header.shareCase',
+  'print.action',
 ] as const;
 
 function trigger(): HTMLElement {
@@ -95,7 +96,7 @@ describe('the header of the artboard 05 (D56)', () => {
     expect(screen.getByRole('group', { name: ES['lang.switcher'] })).not.toBeNull();
   });
 
-  it('offers the six options of the menu, in the order of the spec, and nothing more', async () => {
+  it('offers the seven options of the menu, in the order of the spec, and nothing more', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -122,7 +123,7 @@ describe('the header of the artboard 05 (D56)', () => {
     button.focus();
     await user.keyboard('{Enter}');
 
-    const items = within(menu() as HTMLElement).getAllByRole('menuitem');
+    const items = within(menu() as HTMLElement).getAllByRole('menuitem') as HTMLButtonElement[];
     // The first option carries the focus, so the menu is usable without the pointer.
     expect(document.activeElement).toBe(items[0]);
 
@@ -130,9 +131,11 @@ describe('the header of the artboard 05 (D56)', () => {
     expect(document.activeElement).toBe(items[1]);
     await user.keyboard('{ArrowUp}');
     expect(document.activeElement).toBe(items[0]);
-    // The walk wraps around, as a menu does.
+    // The walk wraps around its enabled options, as a menu does; the print option is disabled
+    // in the free lab without a case (D149), so the last enabled one is the previous share item.
+    const enabled = items.filter((item) => !item.disabled);
     await user.keyboard('{ArrowUp}');
-    expect(document.activeElement).toBe(items[items.length - 1]);
+    expect(document.activeElement).toBe(enabled[enabled.length - 1]);
 
     await user.keyboard('{Escape}');
 

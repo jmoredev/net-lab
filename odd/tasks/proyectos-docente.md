@@ -36,7 +36,7 @@ Estado: el usuario eligió las opciones de S150–S153 (L2). D143 en adelante so
 
 | ID | Specs | Ruta | Commit |
 | --- | --- | --- | --- |
-| T1 — Hoja del enunciado e impresión: niveles, casos y misiones; botón en `Más opciones` y en `Compartir caso`; i18n | S152, S153, D148, D149 | worker A (worktree `.wt/pdf`), test primero | |
+| T1 — Hoja del enunciado e impresión: niveles, casos y misiones; botón en `Más opciones` y en `Compartir caso`; i18n | S152, S153, D148, D149 | worker A (worktree `.wt/pdf`), test primero (RED 8/8 observado, 1454 tests en verde) | 4aa2a5a, c94819d, 8b88269 |
 | T2 — Dominio: `plan` en el laboratorio (casas, guardado, caso `casa`), objetivo `placed` (evaluar, frase, codificar/leer, versión 2), plano dibujado desde `plan`, `Diseñar proyecto` | S149–S151, D143–D146 | worker B (worktree `.wt/plan`), test primero; Risk: item 3 (formato del caso) | |
 | T3 — UI: `Entregar la casa vacía`, requisitos derivados y editables en el constructor, aviso de montaje, caso exportado vacío; integración con la hoja del enunciado | S150, S151, D145, D147 | tras T1+T2 | |
 | T4 — README, verificación independiente (item 3) y navegador | S149–S153 | inline + gentle-ai-verify | |
