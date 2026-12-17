@@ -25,6 +25,7 @@ const OPTIONS = [
   'dictionary.title',
   'header.menuHowItWorks',
   'header.loadExample',
+  'header.designProject',
   'header.clearLab',
   'header.importCase',
   'header.shareCase',

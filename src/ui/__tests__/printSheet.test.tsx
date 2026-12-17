@@ -162,6 +162,22 @@ describe('PrintSheet: the statement of a level (D148)', () => {
       expect(within(rooms).getByText(ES[key])).toBeTruthy();
     }
   });
+
+  it('names the rooms from the plan the lab carries when no level is open (D144, D148)', () => {
+    const level = levelOf('la-casa-familiar');
+    render(
+      <LanguageProvider>
+        <PrintSheet
+          meta={{ titulo: 'Mi proyecto', consigna: 'Monta la red', autor: '' } as CaseMeta}
+          lab={{ ...level.startLab, plan: 'la-casa-familiar' }}
+        />
+      </LanguageProvider>,
+    );
+
+    const rooms = within(sheet()).getByRole('region', { name: ES['print.roomsTitle'] });
+    expect(within(rooms).getByText(ES['room.cocina'])).toBeTruthy();
+    expect(within(rooms).getByText(ES['room.estudio'])).toBeTruthy();
+  });
 });
 
 describe('PrintSheet: the statement of a case (D148)', () => {
