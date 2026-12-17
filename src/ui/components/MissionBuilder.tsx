@@ -6,8 +6,8 @@ import {
   MISSION_GOAL_KINDS,
   eligibleDevicesFor,
   goalFeasibility,
+  type MissionBuilderGoalKind,
   type MissionGoal,
-  type MissionGoalKind,
 } from '../../domain/mission';
 import { MAX_NAME_LENGTH } from '../../domain/types';
 import { useI18n } from '../../i18n/LanguageProvider';
@@ -58,7 +58,7 @@ export interface MissionBuilderProps {
 
 /** What the three controls of the builder hold while a goal has not been added yet. */
 interface Draft {
-  kind: MissionGoalKind;
+  kind: MissionBuilderGoalKind;
   deviceId: string;
   band: WifiBand;
   name: string;
@@ -106,7 +106,7 @@ export function MissionBuilder({
   const warningPrefix = useId();
 
   /** A new kind resets the device to the first one that accepts it, and the name to its own (D131). */
-  function chooseKind(kind: MissionGoalKind): void {
+  function chooseKind(kind: MissionBuilderGoalKind): void {
     setDraft(draftFor(kind, lab, draft.band));
   }
 
@@ -139,7 +139,7 @@ export function MissionBuilder({
             className="field__input"
             value={draft.kind}
             disabled={disabled}
-            onChange={(event) => chooseKind(event.target.value as MissionGoalKind)}
+            onChange={(event) => chooseKind(event.target.value as MissionBuilderGoalKind)}
           >
             {MISSION_GOAL_KINDS.map((kind) => (
               <option key={kind} value={kind}>
@@ -232,7 +232,7 @@ export function MissionBuilder({
           return (
             <li
               className="goals__item mission-builder__item"
-              key={`${index}-${built.deviceId}`}
+              key={`${index}-${built.kind === 'placed' ? 'placed' : built.deviceId}`}
               aria-describedby={feasibility.status === 'ok' ? undefined : warningId}
             >
               <div className="mission-builder__goal">
@@ -264,7 +264,7 @@ export function MissionBuilder({
 }
 
 /** The draft of a kind: the first device it accepts, and the name that device has right now. */
-function draftFor(kind: MissionGoalKind, lab: Lab, band: WifiBand): Draft {
+function draftFor(kind: MissionBuilderGoalKind, lab: Lab, band: WifiBand): Draft {
   const device = eligibleDevicesFor(kind, lab)[0];
   return { kind, deviceId: device?.id ?? '', band, name: device?.name ?? '' };
 }
@@ -285,10 +285,20 @@ function goalOf(draft: Draft, deviceId: string): MissionGoal {
 
 /**
  * Whether two goals ask for exactly the same thing. The list never holds it twice: a repeated goal
- * says nothing a student could do twice, and `encodeCase` would write it out without a word.
+ * says nothing a student could do twice, and `encodeCase` would write it out without a word. D145:
+ * two placement goals with the same device kind, room and via are the same goal, whatever the count.
  */
 export function sameMissionGoal(one: MissionGoal, other: MissionGoal): boolean {
-  if (one.kind !== other.kind || one.deviceId !== other.deviceId) return false;
+  if (one.kind !== other.kind) return false;
+  if (one.kind === 'placed') {
+    return (
+      other.kind === 'placed' &&
+      one.deviceKind === other.deviceKind &&
+      one.roomId === other.roomId &&
+      one.via === other.via
+    );
+  }
+  if (other.kind === 'placed' || one.deviceId !== other.deviceId) return false;
   if (one.kind === 'band-is' && other.kind === 'band-is') return one.band === other.band;
   if (one.kind === 'device-named' && other.kind === 'device-named') return one.name === other.name;
   return true;

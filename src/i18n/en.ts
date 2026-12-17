@@ -50,6 +50,7 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
     'Only possible if the student moves a device: {room} has no wall socket.',
   'mission.impossible': 'Cannot be met: {room} has no wall socket.',
   // S138: the five goal kinds, with the name the card of the dialog shows.
+  'mission.kind.placed': 'Device placed in a room',
   'mission.kind.online': 'Reaches the Internet',
   'mission.kind.wired-online': 'Browses over a cable',
   'mission.kind.band-is': 'Browses over WiFi on a band',

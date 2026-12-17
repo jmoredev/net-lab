@@ -54,6 +54,7 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
     'Solo se puede cumplir si el alumno mueve un equipo: {room} no tiene toma de pared.',
   'mission.impossible': 'No se puede cumplir: {room} no tiene toma de pared.',
   // S138: los cinco tipos de objetivo, con el nombre que la tarjeta del diálogo enseña.
+  'mission.kind.placed': 'Equipo colocado en una habitación',
   'mission.kind.online': 'Llega a Internet',
   'mission.kind.wired-online': 'Navega por cable',
   'mission.kind.band-is': 'Navega por WiFi en una banda',

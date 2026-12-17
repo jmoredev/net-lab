@@ -149,7 +149,7 @@ const invalidField = JSON.stringify({
   },
 });
 
-const futureVersion = JSON.stringify({ v: 2, lab: { dispositivos: [], cables: [] } });
+const futureVersion = JSON.stringify({ v: 3, lab: { dispositivos: [], cables: [] } });
 
 beforeEach(() => startWithWelcomeSeen());
 afterEach(() => {

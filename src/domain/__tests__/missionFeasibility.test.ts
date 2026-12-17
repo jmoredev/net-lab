@@ -52,7 +52,7 @@ function withoutRouter(lab: Lab): Lab {
   return { ...lab, devices: lab.devices.filter((device) => device.kind !== 'router'), router: null };
 }
 
-function goal(kind: MissionGoalKind, deviceId: string): MissionGoal {
+function goal(kind: Exclude<MissionGoalKind, 'placed'>, deviceId: string): MissionGoal {
   if (kind === 'band-is') return { kind, deviceId, band: '2.4' };
   if (kind === 'device-named') return { kind, deviceId, name: 'Laptop-Ana' };
   return { kind, deviceId };

@@ -127,11 +127,11 @@ describe('case: JSON that is not a case at all (S44)', () => {
   }
 
   it('still reports version-no-soportada for an object with the wrong version', () => {
-    const result = decodeCase(code({ v: 2, lab: payload().lab }));
+    const result = decodeCase(code({ v: 3, lab: payload().lab }));
     expect(result.ok).toBe(false);
     if (!result.ok) {
       expect(result.failure.code).toBe('version-no-soportada');
-      expect(result.failure.params).toEqual({ v: 2 });
+      expect(result.failure.params).toEqual({ v: 3 });
     }
   });
 

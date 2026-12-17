@@ -1,7 +1,7 @@
 import type { WifiBand } from './coverage';
 import { INTERNET_ID, createLab, macFor, type Lab } from './lab';
 import { validateLab, type LabIssue } from './labSchema';
-import type { MaterialLimit } from './levels';
+import { isProjectLevelId, type LevelId, type MaterialLimit } from './levels';
 import {
   MAX_MISSION_DESIGN_GOALS,
   MAX_MISSION_GOALS,
@@ -17,6 +17,10 @@ import {
   CAPABILITIES,
   MAX_DEVICES,
   MAX_NAME_LENGTH,
+  MAX_PLACED_COUNT,
+  MIN_PLACED_COUNT,
+  isPlacedDeviceKind,
+  isPlacedVia,
   type AddressingMode,
   type CaseMessageCode,
   type Device,
@@ -24,6 +28,8 @@ import {
   type DomainMessageCode,
   type Link,
   type MessageParams,
+  type PlacedDeviceKind,
+  type PlacedVia,
   type PortRef,
   type Room,
   type RouterSettings,
@@ -95,8 +101,11 @@ export interface CaseFailure {
   detail?: { code: DomainMessageCode; params?: MessageParams };
 }
 
-/** The payload version this build writes and the only one it reads (S44). */
+/** The payload version of every case without a plan or a placement goal (S44). */
 export const CASE_VERSION = 1;
+
+/** D146: the payload version of a case that carries `casa` or a placement goal. */
+export const CASE_VERSION_PLAN = 2;
 
 /** Cap of the raw `#c=` string, measured before any base64 work (S47). */
 export const MAX_CASE_TEXT = 24_000;
@@ -205,16 +214,31 @@ interface PayloadLab {
   tomas?: PayloadSocket[];
 }
 
+/** The device-named kinds of a mission, the ones that point at a device in `dispositivos`. */
+type DeviceGoalKind = Exclude<MissionGoalKind, 'placed'>;
+
 /**
- * One goal of a mission (D128). `k` is the kind and `d` the index of the device in `dispositivos`,
- * the same index `cables` and `tomas` use; `banda` and `n` are the extra datum the kind asks for.
+ * One goal of a mission that names a device (D128). `k` is the kind and `d` the index of the
+ * device in `dispositivos`, the same index `cables` and `tomas` use; `banda` and `n` are the extra
+ * datum the kind asks for.
  */
-interface PayloadMissionGoal {
-  k: MissionGoalKind;
+interface PayloadDeviceGoal {
+  k: DeviceGoalKind;
   d: number;
   banda?: WifiBand;
   n?: string;
 }
+
+/** D146: one placement goal, written as `equipo` with its kind, room, via and count. */
+interface PayloadPlacedGoal {
+  k: 'equipo';
+  tipo: PlacedDeviceKind;
+  hab: string;
+  via: PlacedVia;
+  n: number;
+}
+
+type PayloadMissionGoal = PayloadDeviceGoal | PayloadPlacedGoal;
 
 /** The cap of material of a mission (D128): free switches and free repeaters, both required. */
 interface PayloadMaterial {
@@ -238,13 +262,16 @@ interface PayloadMission {
  * fixed device name their device by its id and not by its index in `dispositivos`. The lab stored
  * next to the case keeps its ids while the order of the payload may change — a device deleted
  * before the reload closes the gap — so an index would point at another device and an id cannot.
+ * D146: a placement goal has no device to name and keeps the same `equipo` block as the payload.
  */
-export interface StoredMissionGoal {
-  k: MissionGoalKind;
+interface StoredDeviceGoal {
+  k: DeviceGoalKind;
   d: string;
   banda?: WifiBand;
   n?: string;
 }
+
+export type StoredMissionGoal = StoredDeviceGoal | PayloadPlacedGoal;
 
 export interface StoredMission {
   objetivos: StoredMissionGoal[];
@@ -257,6 +284,8 @@ interface Payload {
   v: number;
   caso?: CaseMeta;
   lab: PayloadLab;
+  /** D146: the house whose plan travels with the lab; absent in every case without one. */
+  casa?: LevelId;
   /** Absent in every case that asks for nothing, which is every case without a mission (D128). */
   mision?: PayloadMission;
   /** Absent in every case that is not a student's solution of a mission (D139). */
@@ -334,7 +363,7 @@ function toPayload(value: CaseInput): { ok: true; value: Payload } | { ok: false
   return {
     ok: true,
     value: {
-      v: CASE_VERSION,
+      v: caseVersion(value.lab, mission),
       ...(value.meta === null ? {} : { caso: toCaseMeta(value.meta) }),
       lab: {
         ...router,
@@ -344,10 +373,23 @@ function toPayload(value: CaseInput): { ok: true; value: Payload } | { ok: false
         ...(value.lab.rooms === undefined ? {} : { habitaciones: value.lab.rooms.map(toPayloadRoom) }),
         ...(value.lab.sockets === undefined ? {} : { tomas: value.lab.sockets.map(toPayloadSocket) }),
       },
+      ...(value.lab.plan === undefined ? {} : { casa: value.lab.plan }),
       ...(mision === undefined ? {} : { mision }),
       ...(entrega === undefined ? {} : { entrega }),
     },
   };
+}
+
+/**
+ * D146: version 2 only when the case uses the plan or a placement goal; every other case keeps
+ * version 1 byte for byte.
+ */
+function caseVersion(lab: Lab, mission: Mission | null): number {
+  const hasPlan = lab.plan !== undefined;
+  const hasPlaced =
+    mission !== null &&
+    [...mission.goals, ...mission.designGoals].some((goal) => goal.kind === 'placed');
+  return hasPlan || hasPlaced ? CASE_VERSION_PLAN : CASE_VERSION;
 }
 
 /**
@@ -395,6 +437,10 @@ function toPayloadGoals(
 ): { ok: true; value: PayloadMissionGoal[] } | { ok: false; failure: CaseFailure } {
   const payload: PayloadMissionGoal[] = [];
   for (const [index, goal] of goals.entries()) {
+    if (goal.kind === 'placed') {
+      payload.push(placedGoalBlock(goal));
+      continue;
+    }
     const position = indexById.get(goal.deviceId);
     if (position === undefined) return invalidMission(`mission.${list}[${index}].deviceId`);
     payload.push(goalBlock(goal, position));
@@ -407,10 +453,18 @@ function toPayloadGoals(
  * travel and `banda` and `n` only when the kind has them. The payload and the stored case share it,
  * so the two can never spell a goal differently.
  */
-function goalBlock<D>(goal: MissionGoal, d: D): { k: MissionGoalKind; d: D; banda?: WifiBand; n?: string } {
+function goalBlock<D>(
+  goal: Exclude<MissionGoal, { kind: 'placed' }>,
+  d: D,
+): { k: DeviceGoalKind; d: D; banda?: WifiBand; n?: string } {
   if (goal.kind === 'band-is') return { k: goal.kind, d, banda: goal.band };
   if (goal.kind === 'device-named') return { k: goal.kind, d, n: goal.name };
   return { k: goal.kind, d };
+}
+
+/** D146: one placement goal, in the `equipo` block the payload and the stored case share. */
+function placedGoalBlock(goal: Extract<MissionGoal, { kind: 'placed' }>): PayloadPlacedGoal {
+  return { k: 'equipo', tipo: goal.deviceKind, hab: goal.roomId, via: goal.via, n: goal.count };
 }
 
 /**
@@ -420,11 +474,11 @@ function goalBlock<D>(goal: MissionGoal, d: D): { k: MissionGoalKind; d: D; band
  */
 export function writeStoredMission(mission: Mission): StoredMission {
   const material = mission.materialLimit;
+  const block = (goal: MissionGoal): StoredMissionGoal =>
+    goal.kind === 'placed' ? placedGoalBlock(goal) : goalBlock(goal, goal.deviceId);
   return {
-    objetivos: mission.goals.map((goal) => goalBlock(goal, goal.deviceId)),
-    ...(mission.designGoals.length === 0
-      ? {}
-      : { diseno: mission.designGoals.map((goal) => goalBlock(goal, goal.deviceId)) }),
+    objetivos: mission.goals.map(block),
+    ...(mission.designGoals.length === 0 ? {} : { diseno: mission.designGoals.map(block) }),
     ...(material === undefined
       ? {}
       : { material: { switch: material.switch, repetidor: material.repeater } }),
@@ -439,7 +493,7 @@ export function writeStoredMission(mission: Mission): StoredMission {
  * devices it talks about: a goal whose device the student deleted stays as it is, and reads unmet.
  */
 export function readStoredMission(value: unknown, lab: Lab): Mission | null {
-  const read = readMissionBlock(value, byDeviceId(lab));
+  const read = readMissionBlock(value, byDeviceId(lab), roomIdsOf(lab.rooms));
   return read.ok ? read.value : null;
 }
 
@@ -564,9 +618,14 @@ function readCase(value: unknown): Read<CaseData> {
   if (!isRecord(value)) return failure('formato-invalido');
   const payload = value;
 
-  // `v` comes first (S44): nothing else is interpreted until the version is understood.
+  // `v` comes first (S44): nothing else is interpreted until the version is understood. D146
+  // accepts both version 1 and the version 2 that carries the plan and the placement goals.
   const version = payload.v;
-  if (typeof version !== 'number' || !Number.isInteger(version) || version !== CASE_VERSION) {
+  if (
+    typeof version !== 'number' ||
+    !Number.isInteger(version) ||
+    (version !== CASE_VERSION && version !== CASE_VERSION_PLAN)
+  ) {
     return failure('version-no-soportada', { v: versionLabel(version) });
   }
 
@@ -616,10 +675,15 @@ function readCase(value: unknown): Read<CaseData> {
   const sockets = readSockets(rawLab.tomas);
   if (!sockets.ok) return sockets;
 
+  // D146: the house of the plan, refused as `esquema-invalido` when it is not one of the five.
+  const plan = readCasa(payload.casa);
+  if (!plan.ok) return plan;
+
   // D128: the mission, after every block that already existed, so a case with no mission and a
   // mistake in its lab fails exactly as it did before this block was added. It reads the devices
-  // of the payload because D131 asks about their kinds and because a goal names them by index.
-  const mission = readMission(payload.mision, devices);
+  // of the payload because D131 asks about their kinds and because a goal names them by index;
+  // D146 also reads the rooms so a placement goal names one of the lab.
+  const mission = readMission(payload.mision, devices, rooms.value);
   if (!mission.ok) return mission;
 
   // `devices` carries the Internet node, so the user count is one less; ids and MACs are
@@ -633,6 +697,7 @@ function readCase(value: unknown): Read<CaseData> {
     ...(walls.value === undefined ? {} : { walls: walls.value }),
     ...(rooms.value === undefined ? {} : { rooms: rooms.value }),
     ...(sockets.value === undefined ? {} : { sockets: sockets.value }),
+    ...(plan.value === undefined ? {} : { plan: plan.value }),
   };
 
   // One validator for the whole lab (S60): its issues come back with the path of the field.
@@ -654,6 +719,21 @@ function readCase(value: unknown): Read<CaseData> {
       submission: submission.value,
     },
   };
+}
+
+/**
+ * Reads the `casa` of a payload (D146): absent is a lab without a plan; anything else must be the
+ * id of one of the five houses of «Proyectos», or the case is `esquema-invalido`.
+ */
+function readCasa(value: unknown): Read<LevelId | undefined> {
+  if (value === undefined) return { ok: true, value: undefined };
+  if (typeof value === 'string' && isProjectLevelId(value)) return { ok: true, value };
+  return invalid('casa');
+}
+
+/** The room ids of a lab, for the placement goals of D146. */
+function roomIdsOf(rooms: readonly Room[] | undefined): Set<string> {
+  return new Set((rooms ?? []).map((room) => room.id));
 }
 
 /**
@@ -689,8 +769,8 @@ export function readSubmission(value: unknown): Submission | null {
  * writer is expected to hand over `null` instead. The same refusal is what makes `encodeCase`
  * reject an empty mission rather than dropping it.
  */
-function readMission(value: unknown, devices: Device[]): Read<Mission | null> {
-  return readMissionBlock(value, byPayloadIndex(devices));
+function readMission(value: unknown, devices: Device[], rooms: Room[] | undefined): Read<Mission | null> {
+  return readMissionBlock(value, byPayloadIndex(devices), roomIdsOf(rooms));
 }
 
 /**
@@ -720,13 +800,24 @@ function byDeviceId(lab: Lab): DeviceLookup {
   };
 }
 
-function readMissionBlock(value: unknown, lookup: DeviceLookup): Read<Mission | null> {
+function readMissionBlock(
+  value: unknown,
+  lookup: DeviceLookup,
+  roomIds: ReadonlySet<string>,
+): Read<Mission | null> {
   if (value === undefined || value === null) return { ok: true, value: null };
   if (!isRecord(value)) return invalidMission('mission');
 
-  const goals = readMissionGoals(value.objetivos, 'goals', MAX_MISSION_GOALS, lookup, true);
+  const goals = readMissionGoals(value.objetivos, 'goals', MAX_MISSION_GOALS, lookup, roomIds, true);
   if (!goals.ok) return goals;
-  const designGoals = readMissionGoals(value.diseno, 'designGoals', MAX_MISSION_DESIGN_GOALS, lookup, false);
+  const designGoals = readMissionGoals(
+    value.diseno,
+    'designGoals',
+    MAX_MISSION_DESIGN_GOALS,
+    lookup,
+    roomIds,
+    false,
+  );
   if (!designGoals.ok) return designGoals;
 
   const material = readMissionMaterial(value.material);
@@ -750,6 +841,7 @@ function readMissionGoals(
   list: 'goals' | 'designGoals',
   max: number,
   lookup: DeviceLookup,
+  roomIds: ReadonlySet<string>,
   required: boolean,
 ): Read<MissionGoal[]> {
   const path = `mission.${list}`;
@@ -761,7 +853,7 @@ function readMissionGoals(
 
   const goals: MissionGoal[] = [];
   for (const [index, raw] of value.entries()) {
-    const goal = readMissionGoal(raw, list, index, lookup);
+    const goal = readMissionGoal(raw, list, index, lookup, roomIds);
     if (!goal.ok) return goal;
     goals.push(goal.value);
   }
@@ -778,12 +870,16 @@ function readMissionGoal(
   list: 'goals' | 'designGoals',
   index: number,
   lookup: DeviceLookup,
+  roomIds: ReadonlySet<string>,
 ): Read<MissionGoal> {
   const path = `mission.${list}[${index}]`;
   if (!isRecord(value)) return invalidMission(path);
 
   const kind = value.k;
-  if (typeof kind !== 'string' || !isMissionGoalKind(kind)) return invalidMission(`${path}.kind`);
+  if (kind === 'equipo') return readPlacedGoal(value, path, roomIds);
+  if (typeof kind !== 'string' || !isMissionGoalKind(kind) || kind === 'placed') {
+    return invalidMission(`${path}.kind`);
+  }
 
   const device = lookup(value.d);
   if (device === undefined) return invalidMission(`${path}.deviceId`);
@@ -803,6 +899,34 @@ function readMissionGoal(
     return { ok: true, value: { kind, deviceId: device.id, name } };
   }
   return { ok: true, value: { kind, deviceId: device.id } };
+}
+
+/** D146: one placement goal of the `equipo` block, with its kind, room, via and count checked. */
+function readPlacedGoal(
+  value: Record<string, unknown>,
+  path: string,
+  roomIds: ReadonlySet<string>,
+): Read<MissionGoal> {
+  const tipo = value.tipo;
+  if (typeof tipo !== 'string' || !isPlacedDeviceKind(tipo)) {
+    return invalidMission(`${path}.deviceKind`);
+  }
+  const hab = value.hab;
+  if (typeof hab !== 'string' || hab === '' || !roomIds.has(hab)) {
+    return invalidMission(`${path}.roomId`);
+  }
+  const via = value.via;
+  if (typeof via !== 'string' || !isPlacedVia(via)) return invalidMission(`${path}.via`);
+  const n = value.n;
+  if (
+    typeof n !== 'number' ||
+    !Number.isInteger(n) ||
+    n < MIN_PLACED_COUNT ||
+    n > MAX_PLACED_COUNT
+  ) {
+    return invalidMission(`${path}.count`);
+  }
+  return { ok: true, value: { kind: 'placed', deviceKind: tipo, roomId: hab, via, count: n } };
 }
 
 /**
@@ -1189,6 +1313,9 @@ const MISSION_GOAL_FIELD: Record<string, string> = {
   deviceId: 'd',
   band: 'banda',
   name: 'n',
+  deviceKind: 'tipo',
+  roomId: 'hab',
+  count: 'n',
 };
 
 const MATERIAL_FIELD: Record<string, string> = { repeater: 'repetidor' };

@@ -122,6 +122,8 @@ describe('the devices each goal kind admits (D131)', () => {
     'manual-online': ['laptop', 'desktop', 'phone', 'tv', 'console', 'printer'],
     // Any device but the Internet node, which is the one that never travels in any payload.
     'device-named': ['router', 'switch', 'laptop', 'desktop', 'phone', 'repeater', 'tv', 'console', 'printer'],
+    // D145: a placement goal names no device of the lab, so it accepts none.
+    placed: [],
   };
 
   it('accepts exactly the devices of its column, for every kind and every device', () => {

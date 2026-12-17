@@ -1,8 +1,15 @@
 import type { WifiBand } from './coverage';
 import { getDevice, INTERNET_ID } from './lab';
 import { evaluateGoals, isLevelComplete, starsFor, type MaterialLimit, type Stars } from './levels';
-import { missingSocketBetween, roomsOf } from './rooms';
-import { CAPABILITIES, type Device, type DeviceKind, type Lab } from './types';
+import { deviceRoom, missingSocketBetween, roomSockets, roomsOf } from './rooms';
+import {
+  CAPABILITIES,
+  type Device,
+  type DeviceKind,
+  type Lab,
+  type PlacedDeviceKind,
+  type PlacedVia,
+} from './types';
 
 /**
  * The mission of a teacher's case (S136–S139, D128): the goals the case asks the student to make
@@ -18,8 +25,16 @@ import { CAPABILITIES, type Device, type DeviceKind, type Lab } from './types';
  * can put together in a dialog without designing a lab by hand.
  */
 
-/** The five goal kinds of a mission (S138), a subset of the ones a level may ask. */
-export type MissionGoalKind = 'online' | 'wired-online' | 'band-is' | 'manual-online' | 'device-named';
+/** The five goal kinds the builder of S138 offers. */
+export type MissionBuilderGoalKind =
+  | 'online'
+  | 'wired-online'
+  | 'band-is'
+  | 'manual-online'
+  | 'device-named';
+
+/** The goal kinds of a mission: the five of S138 and the placement goal of D145. */
+export type MissionGoalKind = MissionBuilderGoalKind | 'placed';
 
 /**
  * A goal of a mission, exactly the shape of the level goal of the same kind: a goal names a device
@@ -31,7 +46,8 @@ export type MissionGoal =
   | { kind: 'wired-online'; deviceId: string }
   | { kind: 'band-is'; deviceId: string; band: WifiBand }
   | { kind: 'manual-online'; deviceId: string }
-  | { kind: 'device-named'; deviceId: string; name: string };
+  | { kind: 'device-named'; deviceId: string; name: string }
+  | { kind: 'placed'; deviceKind: PlacedDeviceKind; roomId: string; via: PlacedVia; count: number };
 
 /**
  * The mission of a case (D128). `lockedIds` is the third of the extras of S139: the devices of the
@@ -64,7 +80,7 @@ export const MIN_MISSION_MATERIAL = 0;
 export const MAX_MISSION_MATERIAL = 20;
 
 /** The five kinds, in the order the dialog offers them (S138). */
-export const MISSION_GOAL_KINDS: readonly MissionGoalKind[] = [
+export const MISSION_GOAL_KINDS: readonly MissionBuilderGoalKind[] = [
   'online',
   'wired-online',
   'band-is',
@@ -78,7 +94,7 @@ export const MISSION_GOAL_KINDS: readonly MissionGoalKind[] = [
  * goal of a level that slipped into a case.
  */
 export function isMissionGoalKind(value: string): value is MissionGoalKind {
-  return (MISSION_GOAL_KINDS as readonly string[]).includes(value);
+  return value === 'placed' || (MISSION_GOAL_KINDS as readonly string[]).includes(value);
 }
 
 /**
@@ -103,6 +119,7 @@ const INFRASTRUCTURE_KINDS: readonly DeviceKind[] = ['internet', 'router', 'swit
  * make true again.
  */
 export function goalAcceptsDevice(kind: MissionGoalKind, device: Device): boolean {
+  if (kind === 'placed') return false;
   if (kind === 'device-named') return device.kind !== 'internet';
   if (INFRASTRUCTURE_KINDS.includes(device.kind)) return false;
 
@@ -198,6 +215,7 @@ export function goalFeasibility(
 ): GoalFeasibility {
   if (roomsOf(lab).length === 0) return FEASIBLE;
   if (goal.kind === 'device-named') return FEASIBLE;
+  if (goal.kind === 'placed') return placedFeasibility(goal, lab, lockedIds);
 
   const device = getDevice(lab, goal.deviceId);
   if (device === undefined) return FEASIBLE;
@@ -218,6 +236,37 @@ export function goalFeasibility(
   const cable = missingSocketBetween(lab, device, router);
   if (cable !== null) return verdict(cable, [device.id, router.id], lockedIds);
 
+  return FEASIBLE;
+}
+
+/**
+ * What the wall-socket rule says about a placement goal (D145).
+ *
+ * The fibre enters through the socket of the room of the router, exactly as in the goals that reach
+ * the Internet, so every placement goal needs that socket. A `wired` goal also needs a socket in
+ * the target room, unless the target room is the one of the router (the cable never crosses a
+ * wall). When the target room lacks its socket, the only device that could move to fix it is the
+ * router — the placed device does not exist yet and the goal pins its room — so a locked router is
+ * `impossible` and a free one is `needs-move`, naming the target room.
+ */
+function placedFeasibility(
+  goal: Extract<MissionGoal, { kind: 'placed' }>,
+  lab: Lab,
+  lockedIds: readonly string[],
+): GoalFeasibility {
+  const router = lab.router === null ? undefined : getDevice(lab, lab.router.deviceId);
+  const internet = getDevice(lab, INTERNET_ID);
+  if (router === undefined || internet === undefined) return FEASIBLE;
+
+  const fibre = missingSocketBetween(lab, router, internet);
+  if (fibre !== null) return verdict(fibre, [router.id], lockedIds);
+
+  if (goal.via !== 'wired') return FEASIBLE;
+  if (!roomsOf(lab).some((room) => room.id === goal.roomId)) return FEASIBLE;
+  if (deviceRoom(lab, router)?.id === goal.roomId) return FEASIBLE;
+  if (roomSockets(lab, goal.roomId).length === 0) {
+    return verdict(goal.roomId, [router.id], lockedIds);
+  }
   return FEASIBLE;
 }
 
