@@ -54,6 +54,8 @@ export const EN: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'mission.needsMove':
     'Only possible if the student moves a device: {room} has no wall socket.',
   'mission.impossible': 'Cannot be met: {room} has no wall socket.',
+  // R3-001: the condition the device kind does not support (a phone by cable, a PC over WiFi).
+  'mission.impossibleVia': 'Cannot be met: that device type does not support that condition.',
   // S138 and D145: the five goal kinds and the placement goal, with the name the card shows.
   'mission.kind.placed': 'Device in a room',
   'mission.kind.online': 'Reaches the Internet',

@@ -71,6 +71,7 @@ export type UiKey =
   // se puede cumplir. Los dos nombran la habitación que no tiene toma de pared (D120).
   | 'mission.needsMove'
   | 'mission.impossible'
+  | 'mission.impossibleVia'
   // The five kinds of S138 and the placement goal of D145, named after the goal kind.
   | `mission.kind.${MissionGoalKind}`
   // D145: the labels of the condition select of a placement goal.

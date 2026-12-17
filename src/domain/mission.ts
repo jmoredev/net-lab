@@ -166,16 +166,30 @@ export function missionStars(mission: Mission, lab: Lab, startingIds: readonly s
  * satisfy»: it is also the answer when the rule has nothing to judge at all, as it does in a lab
  * with no rooms, in a lab with no router or no Internet node, and in a goal whose device the lab
  * does not have. `needs-move` is a goal the rule refuses but a move of a device could still fix;
- * `impossible` a goal it refuses with every device involved fixed. The last two carry the id of the
+ * `impossible` a goal it refuses with every device involved fixed. A socket refusal carries the id of the
  * room — or `OUTSIDE_ROOMS` — that has no wall socket, and the dialog turns it into a name with
- * `roomName` (D120, D44).
+ * `roomName` (D120, D44); an `impossible` goal with `reason: 'unsupported-via'` is a placement
+ * goal whose client kind cannot use its condition at all (R3-001).
  */
 export type GoalFeasibility =
   | { status: 'ok' }
-  | { status: 'needs-move' | 'impossible'; room: string };
+  | { status: 'needs-move' | 'impossible'; room: string }
+  | { status: 'impossible'; reason: 'unsupported-via' };
 
 /** The answer of a goal there is nothing to object to. */
 const FEASIBLE: GoalFeasibility = { status: 'ok' };
+
+/**
+ * Whether a placement goal of that client kind may ask for that condition (R3-001, D145): the
+ * same `CAPABILITIES` table `goalAcceptsDevice` reads. A wired condition needs an Ethernet port,
+ * a WiFi condition needs a radio, and reaching the Internet needs one of the two links.
+ */
+export function placedViaSupported(deviceKind: PlacedDeviceKind, via: PlacedVia): boolean {
+  const capabilities = CAPABILITIES[deviceKind];
+  if (via === 'wired') return capabilities.ports.includes('eth');
+  if (via === 'wifi' || via === '5ghz') return capabilities.wifi;
+  return capabilities.wifi || capabilities.ports.includes('eth');
+}
 
 /**
  * Whether a goal can be met at all, read with the rule of the wall sockets (S142, D137, D120).
@@ -254,6 +268,10 @@ function placedFeasibility(
   lab: Lab,
   lockedIds: readonly string[],
 ): GoalFeasibility {
+  if (!placedViaSupported(goal.deviceKind, goal.via)) {
+    return { status: 'impossible', reason: 'unsupported-via' };
+  }
+
   const router = lab.router === null ? undefined : getDevice(lab, lab.router.deviceId);
   const internet = getDevice(lab, INTERNET_ID);
   if (router === undefined || internet === undefined) return FEASIBLE;
@@ -261,7 +279,8 @@ function placedFeasibility(
   const fibre = missingSocketBetween(lab, router, internet);
   if (fibre !== null) return verdict(fibre, [router.id], lockedIds);
 
-  if (goal.via !== 'wired') return FEASIBLE;
+  const needsCable = goal.via === 'wired' || !CAPABILITIES[goal.deviceKind].wifi;
+  if (!needsCable) return FEASIBLE;
   if (!roomsOf(lab).some((room) => room.id === goal.roomId)) return FEASIBLE;
   if (deviceRoom(lab, router)?.id === goal.roomId) return FEASIBLE;
   if (roomSockets(lab, goal.roomId).length === 0) {
