@@ -38,7 +38,8 @@ Estado: el usuario eligió las opciones de S150–S153 (L2). D143 en adelante so
 | --- | --- | --- | --- |
 | T1 — Hoja del enunciado e impresión: niveles, casos y misiones; botón en `Más opciones` y en `Compartir caso`; i18n | S152, S153, D148, D149 | worker A (worktree `.wt/pdf`), test primero (RED 8/8 observado, 1454 tests en verde) | 4aa2a5a, c94819d, 8b88269 |
 | T2 — Dominio: `plan` en el laboratorio (casas, guardado, caso `casa`), objetivo `placed` (evaluar, frase, codificar/leer, versión 2), plano dibujado desde `plan`, `Diseñar proyecto` | S149–S151, D143–D146 | worker B (worktree `.wt/plan`), test primero (RED por regla observado); Risk: item 3 (formato del caso, commit propio 6ae8231); fusión con T1: plano desde `lab.plan` en la hoja, menú de 8 opciones; 1496 tests en verde | f6fcf61, 2d65f32, 6ae8231, 4c3524d, 117bb1b, fusión |
-| T3 — UI: `Entregar la casa vacía`, requisitos derivados y editables en el constructor, aviso de montaje, caso exportado vacío; integración con la hoja del enunciado | S150, S151, D145, D147 | tras T1+T2: T3a constructor del requisito de colocación y T3b «Entregar la casa vacía», workers en paralelo | |
+| T3 — UI: `Entregar la casa vacía`, requisitos derivados y editables en el constructor, aviso de montaje, caso exportado vacío; integración con la hoja del enunciado | S150, S151, D145, D147 | T3a constructor `Equipo en una habitación` y T3b «Entregar la casa vacía», workers en paralelo (RED observado en ambos); 1521 tests en verde; assess medio, revisión no debida | 8c8a99d, db99285, 567334e, fusiones 2a0b14a, 02dc8e7 |
+| T5 — Avisos de la revisión nativa de 6ae8231 (aprobada, `review-7935c5130d5a2ac8`): R3-001, un requisito de colocación de un equipo sin radio (sobremesa) exige cable y toma aunque su vía sea «llega a Internet»; R3-002, el prellenado descarta un requisito cuya habitación ya no existe | D145, D147 | worker, test primero | |
 | T4 — README, verificación independiente (item 3) y navegador | S149–S153 | inline + gentle-ai-verify | |
 
 ## Log
@@ -48,3 +49,5 @@ Estado: el usuario eligió las opciones de S150–S153 (L2). D143 en adelante so
 **L2 — Decisiones del usuario.** 1. «Monta la solución y se vacía al exportar (recomendado)». 2. «El docente decide equipo a equipo (recomendado)». 3. «Imprimir → «Guardar como PDF»». 4. «Todo: los 22 desafíos y las misiones».
 
 **L3 — Evidencia.** T1 y T2 fusionados en `feat/proyectos-docente`; suite 1496/1496, typecheck y build en verde. Feasibility de `placed` (worker B): toma en la habitación del router para todas las vías; `wired` además toma en la habitación destino salvo que sea la del router; router fijo → imposible, libre → necesita moverlo.
+
+**L4 — Evidencia.** T3a y T3b fusionados: 1521/1521, build en verde. Decisiones del worker T3b: un cliente fuera de toda habitación no genera requisito y muestra aviso; un grupo de más de 9 pide 9. Revisión nativa del commit de formato 6ae8231 aprobada con dos avisos (R3-001, R3-002) → T5.
