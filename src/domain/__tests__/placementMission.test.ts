@@ -97,7 +97,7 @@ describe('the feasibility of a placement goal (D145)', () => {
     expect(goalFeasibility(placed('living', 'online', 'desktop'), lab, locked)).toEqual({ status: 'ok' });
     expect(goalFeasibility(placed('hall', 'online', 'desktop'), lab, locked)).toEqual({ status: 'ok' });
 
-    // A laptop has a radio, so «online» does not ask for a target-room socket.
+    // A laptop has a radio, so Â«onlineÂ» does not ask for a target-room socket.
     expect(goalFeasibility(placed('bedroom-front', 'online', 'laptop'), lab, locked)).toEqual({
       status: 'ok',
     });

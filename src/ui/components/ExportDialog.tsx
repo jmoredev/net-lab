@@ -647,7 +647,7 @@ interface Prefilled {
  * The mission of the case in force as the form holds it (D133), with the goals of a device the lab
  * no longer has left out and counted: `encodeCase` refuses a goal it cannot index, and a teacher who
  * deleted a device would otherwise get a case that never encodes. A placement goal whose room the
- * lab no longer has — or any placement goal in a lab with no plan — is dropped and counted the
+ * lab no longer has â€” or any placement goal in a lab with no plan â€” is dropped and counted the
  * same way (R3-002).
  */
 function prefillMission(mission: Mission | null, lab: Lab): Prefilled {

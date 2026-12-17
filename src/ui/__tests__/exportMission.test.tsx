@@ -529,7 +529,7 @@ describe('a placement goal prefilled against the plan (R3-002)', () => {
 
     expect(screen.getByText(ES['mission.droppedOne'])).toBeTruthy();
     expect(
-      within(builder()).queryByText('Un port·til en esa habitaciÛn que llegue a Internet'),
+      within(builder()).queryByText('Un port√°til en esa habitaci√≥n que llegue a Internet'),
     ).toBeNull();
     expect(
       within(builder()).getByText('Una Smart TV en la cocina que llegue a Internet'),

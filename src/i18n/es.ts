@@ -58,8 +58,8 @@ export const ES: Record<UiKey | DomainMessageCode | CaseMessageCode, string> = {
   'mission.needsMove':
     'Solo se puede cumplir si el alumno mueve un equipo: {room} no tiene toma de pared.',
   'mission.impossible': 'No se puede cumplir: {room} no tiene toma de pared.',
-  // R3-001: la condici髇 que el tipo de equipo no admite (un m髒il por cable, un PC por WiFi).
-  'mission.impossibleVia': 'No se puede cumplir: ese tipo de equipo no admite esa condici髇.',
+  // R3-001: la condici贸n que el tipo de equipo no admite (un m贸vil por cable, un PC por WiFi).
+  'mission.impossibleVia': 'No se puede cumplir: ese tipo de equipo no admite esa condici贸n.',
   // S138 y D145: los cinco tipos de objetivo y el requisito de colocaci贸n, con el nombre que
   // la tarjeta del di谩logo ense帽a.
   'mission.kind.placed': 'Equipo en una habitaci贸n',

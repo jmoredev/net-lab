@@ -105,7 +105,7 @@ describe('a placement goal whose kind cannot use its condition (R3-001)', () => 
       </LanguageProvider>,
     );
     expect(
-      screen.getByText('No se puede cumplir: ese tipo de equipo no admite esa condición.'),
+      screen.getByText('No se puede cumplir: ese tipo de equipo no admite esa condiciÃ³n.'),
     ).not.toBeNull();
   });
 });
