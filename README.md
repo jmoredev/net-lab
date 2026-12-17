@@ -18,14 +18,14 @@ La WiFi llega hasta donde llega: cada emisor dibuja en el lienzo sus dos círcul
 
 La primera vez que se abre la aplicación aparece una bienvenida que explica qué es Net-Lab en tres pasos y ofrece el primer desafío; se recuerda en el navegador, no vuelve a salir y nunca se abre encima de un enlace de caso. La barra superior deja una sola acción principal, `Desafíos`, con `Deshacer` y `Rehacer` al lado y el resto —`Diccionario de redes`, `Cómo funciona`, `Cargar ejemplo`, `Diseñar proyecto`, `Vaciar laboratorio`, `Abrir caso`, `Compartir caso` y `Enunciado en PDF`— dentro de `Más opciones` (con una misión recibida en pantalla, `Compartir caso` pasa a ser `Entregar solución` y se añade `Editar como misión nueva`), un menú que se abre con Enter o Espacio, se recorre con las flechas y se cierra con Escape. El diccionario reúne en un solo diálogo todas las analogías del panel, con la temática de correos y las ventajas y desventajas de cada banda, cada concepto plegado y en el idioma en pantalla. Los objetivos de cada nivel se leen como pasos numerados, con su palabra visible («Conseguido», «Estás aquí» en el primero que queda, «Pendiente» en el resto) y una línea de qué se practica en ese nivel, tanto en la franja como en su tarjeta. La franja es compacta y plegable, y usa todo el ancho de la ventana (véase *El panel del nivel*).
 
-**Estado:** en construcción sobre una especificación cerrada. Dominio y UI funcionando, con 1528 tests en verde.
+**Estado:** en construcción sobre una especificación cerrada. Dominio y UI funcionando, con 1535 tests en verde.
 
 ## Uso en el aula
 
 ```
 pnpm install
 pnpm dev        # laboratorio en http://localhost:5173
-pnpm test       # 1528 tests: dominio, estado de UI, animación, casos y niveles
+pnpm test       # 1535 tests: dominio, estado de UI, animación, casos y niveles
 pnpm build      # estático listo para publicar
 ```
 
