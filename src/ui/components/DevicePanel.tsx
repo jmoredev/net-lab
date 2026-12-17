@@ -104,7 +104,7 @@ export function DevicePanel({
   const panelFailure: PanelFailure | null =
     state.panelFailure === null
       ? null
-      : { ...state.panelFailure, params: withRoomName(t, levelId, state.panelFailure.params) };
+      : { ...state.panelFailure, params: withRoomName(t, levelId, state.panelFailure.params, lab.plan ?? null) };
   /** The term whose «?» is open: only one glossary at a time (D46). */
   const [openTerm, setOpenTerm] = useState<AnalogyKey | null>(null);
   // A glossary belongs to the device whose term it explains: it never follows the student.

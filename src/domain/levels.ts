@@ -1158,6 +1158,7 @@ function studentsFlat(names: DeviceNames): Lab {
     walls: wallsOfHouse(FLAT_WALLS),
     rooms: roomsOfHouse(FLAT_ROOMS),
     sockets: socketsOfHouse(FLAT_SOCKETS),
+    plan: 'el-piso-de-estudiantes',
   };
 }
 
@@ -1183,6 +1184,7 @@ function familyHouse(names: DeviceNames): Lab {
     walls: wallsOfHouse(FAMILY_WALLS),
     rooms: roomsOfHouse(FAMILY_ROOMS),
     sockets: socketsOfHouse(FAMILY_SOCKETS),
+    plan: 'la-casa-familiar',
   };
 }
 
@@ -1213,6 +1215,7 @@ function houseWithOffice(names: DeviceNames): Lab {
     walls: wallsOfHouse(OFFICE_WALLS),
     rooms: roomsOfHouse(OFFICE_ROOMS),
     sockets: socketsOfHouse(OFFICE_SOCKETS),
+    plan: 'la-casa-con-oficina',
   };
 }
 
@@ -1238,6 +1241,7 @@ function grandparentsHouse(names: DeviceNames): Lab {
     walls: wallsOfHouse(GRANDPARENTS_WALLS),
     rooms: roomsOfHouse(GRANDPARENTS_ROOMS),
     sockets: socketsOfHouse(GRANDPARENTS_SOCKETS),
+    plan: 'la-casa-de-los-abuelos',
   };
 }
 
@@ -1269,6 +1273,7 @@ function sharedFlat(names: DeviceNames): Lab {
     walls: wallsOfHouse(SHARED_FLAT_WALLS),
     rooms: roomsOfHouse(SHARED_FLAT_ROOMS),
     sockets: socketsOfHouse(SHARED_FLAT_SOCKETS),
+    plan: 'el-piso-compartido',
   };
 }
 

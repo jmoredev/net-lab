@@ -30,9 +30,15 @@ type Translate = (key: UiKey, params?: MessageParams) => string;
  * It is read, never copied: the plan belongs to `floorPlans.ts` and to another task of this
  * change.
  */
-export function roomName(t: Translate, levelId: LevelId | null, roomId: string): string {
+export function roomName(
+  t: Translate,
+  levelId: LevelId | null,
+  roomId: string,
+  plan: LevelId | null = null,
+): string {
   if (roomId === OUTSIDE_ROOMS) return t('cables.outsideRooms');
-  const rooms = levelId === null ? undefined : floorPlanOf(levelId)?.rooms;
+  const planId = levelId ?? plan;
+  const rooms = planId === null ? undefined : floorPlanOf(planId)?.rooms;
   const room = rooms?.find((candidate) => candidate.id === roomId);
   return room === undefined ? t('cables.unknownRoom') : t(room.name);
 }
@@ -47,9 +53,10 @@ export function withRoomName(
   t: Translate,
   levelId: LevelId | null,
   params: MessageParams | undefined,
+  plan: LevelId | null = null,
 ): MessageParams | undefined {
   if (params === undefined) return undefined;
   const room = params.room;
   if (typeof room !== 'string') return params;
-  return { ...params, room: roomName(t, levelId, room) };
+  return { ...params, room: roomName(t, levelId, room, plan) };
 }

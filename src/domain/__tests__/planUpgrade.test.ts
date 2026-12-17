@@ -29,7 +29,7 @@ function levelOf(id: LevelId): Level {
 
 /** The start lab of a house as the version before the sockets stored it: the walls and no plan. */
 function beforeSockets(id: LevelId): Lab {
-  const { rooms: _rooms, sockets: _sockets, ...rest } = levelOf(id).startLab;
+  const { rooms: _rooms, sockets: _sockets, plan: _plan, ...rest } = levelOf(id).startLab;
   return rest;
 }
 
@@ -90,7 +90,17 @@ describe('a house saved before the sockets receives its plan (D127, S135)', () =
     // The plan of its own house, and the fields after the walls, as the builders write them.
     expect(lab.rooms).toEqual(house.rooms);
     expect(lab.sockets).toEqual(house.sockets);
-    expect(Object.keys(lab)).toEqual(['devices', 'links', 'router', 'seq', 'walls', 'rooms', 'sockets']);
+    expect(lab.plan).toBe('la-casa-familiar');
+    expect(Object.keys(lab)).toEqual([
+      'devices',
+      'links',
+      'router',
+      'seq',
+      'walls',
+      'rooms',
+      'sockets',
+      'plan',
+    ]);
 
     // S135: only the cable the rule refuses goes, the laptop of the room without a socket.
     expect(removedCables).toBe(1);

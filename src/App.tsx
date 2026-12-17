@@ -193,7 +193,9 @@ function NetLab() {
    */
   const lockedIds =
     activeLevel !== null ? lockedDeviceIds(activeLevel) : (storedCase.mission?.lockedIds ?? NO_LOCKS);
-  const floorPlan = activeLevel === null ? undefined : floorPlanOf(activeLevel.id);
+  // D144: the active level's plan first, then the plan that travels with the lab.
+  const planId = activeLevel !== null ? activeLevel.id : state.lab.plan;
+  const floorPlan = planId === undefined ? undefined : floorPlanOf(planId);
   // The animation state lives here and never enters the reducer (S23).
   const busy = travel !== null;
 
@@ -491,7 +493,7 @@ function NetLab() {
             {state.messageCode
               ? t(
                   state.messageCode,
-                  withRoomName(t, activeLevel?.id ?? null, state.messageParams),
+                  withRoomName(t, activeLevel?.id ?? null, state.messageParams, state.lab.plan ?? null),
                 )
               : resolveStoredMessage(lang, state.message)}
           </p>

@@ -1,3 +1,5 @@
+import type { LevelId } from './levels';
+
 export type DeviceKind =
   | 'router'
   | 'switch'
@@ -123,6 +125,13 @@ export interface Lab {
    * room and stands on one of its walls; the rule of D120 only asks whether a room has one.
    */
   sockets?: WallSocket[];
+  /**
+   * D144: the house whose decorative plan the canvas draws and whose rooms have names. It travels
+   * with the lab so a free project — no active level — keeps its floor plan and its room names.
+   * Absent in every lab that has no plan, which is every classic challenge, the example and the
+   * free editor.
+   */
+  plan?: LevelId;
 }
 
 /** Raw values a message interpolates, so the UI can build the sentence in any language. */

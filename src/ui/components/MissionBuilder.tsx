@@ -240,7 +240,7 @@ export function MissionBuilder({
                 {feasibility.status === 'ok' ? null : (
                   <p className="mission-builder__warning" id={warningId} role="note">
                     {t(feasibility.status === 'impossible' ? 'mission.impossible' : 'mission.needsMove', {
-                      room: roomName(t, levelId, feasibility.room),
+                      room: roomName(t, levelId, feasibility.room, lab.plan ?? null),
                     })}
                   </p>
                 )}
